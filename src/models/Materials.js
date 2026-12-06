@@ -1,0 +1,210 @@
+// 共用材質與程序化貼圖（避免每幀/每實體建立新材質）
+import * as THREE from 'three';
+
+function std(color, o = {}) {
+  return new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.05, ...o });
+}
+
+let _cache = null;
+
+/** 基礎材質（不含陣營差異） */
+export function baseMaterials() {
+  if (_cache) return _cache;
+  _cache = {
+    bone: std(0xe6dcc4, { roughness: 0.65 }),
+    boneDark: std(0xa89a80, { roughness: 0.8 }),
+    metal: std(0x55565e, { metalness: 0.75, roughness: 0.45 }),
+    darkMetal: std(0x2c2c34, { metalness: 0.8, roughness: 0.4 }),
+    rust: std(0x6b4a3a, { metalness: 0.4, roughness: 0.8 }),
+    cloth: std(0x221c28, { roughness: 0.95, side: THREE.DoubleSide }),
+    clothPurple: std(0x45285e, { roughness: 0.85, side: THREE.DoubleSide }),
+    leather: std(0x1a1512, { roughness: 0.7 }),
+    silver: std(0xcfd0dc, { metalness: 0.9, roughness: 0.28 }),
+    gold: std(0xb8902a, { metalness: 0.85, roughness: 0.35 }),
+    hair: std(0xeceef6, { roughness: 0.55, side: THREE.DoubleSide }),
+    skin: std(0xeadcd8, { roughness: 0.6 }),
+    flesh: std(0x5f6b55, { roughness: 0.9 }),
+    wood: std(0x2e2018, { roughness: 0.9 }),
+    feather: std(0x16121c, { roughness: 0.6, side: THREE.DoubleSide }),
+    membrane: new THREE.MeshStandardMaterial({ color: 0x3a2050, roughness: 0.8, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false }),
+    lips: std(0x5a2848, { roughness: 0.5 }),
+    toxic: new THREE.MeshStandardMaterial({ color: 0x1a3008, emissive: 0x7dff3a, emissiveIntensity: 2.0, roughness: 0.4 }),
+    plagueCloth: std(0x2c3328, { roughness: 0.95, side: THREE.DoubleSide }),
+    oldLeather: std(0x3a2a1e, { roughness: 0.75 }),
+    mask: std(0xbfae8a, { roughness: 0.55 }),
+    witchSkin: std(0x8a9a78, { roughness: 0.8 }),
+    gargoyleStone: std(0x6a6872, { roughness: 0.95 }),
+    blackGold: std(0x3a3442, { metalness: 0.8, roughness: 0.32 }),
+    holyFire: new THREE.MeshStandardMaterial({ color: 0x301000, emissive: 0xffa030, emissiveIntensity: 2.4 }),
+  };
+  return _cache;
+}
+
+const variants = {};
+/** 陣營材質：enemy（暗紅）/ friendly（幽紫）/ player */
+export function factionMaterials(faction) {
+  if (variants[faction]) return variants[faction];
+  const b = baseMaterials();
+  const v = { ...b };
+  if (faction === 'enemy') {
+    v.eye = new THREE.MeshBasicMaterial({ color: 0xff2a1a });
+    v.glow = new THREE.MeshStandardMaterial({ color: 0x400808, emissive: 0xff3010, emissiveIntensity: 2.2 });
+  } else {
+    v.eye = new THREE.MeshBasicMaterial({ color: 0xd890ff });
+    v.glow = new THREE.MeshStandardMaterial({ color: 0x200830, emissive: 0xa040ff, emissiveIntensity: 2.4 });
+    // 友軍骨骼帶淡紫冷光，與敵人區分
+    v.bone = std(0xd8cfe8, { roughness: 0.6, emissive: 0x3a1a5a, emissiveIntensity: 0.35 });
+    v.boneDark = std(0x9c90b0, { roughness: 0.8, emissive: 0x24103a, emissiveIntensity: 0.3 });
+    v.flesh = std(0x5a5068, { roughness: 0.9, emissive: 0x1a0a2a, emissiveIntensity: 0.4 });
+    v.rust = std(0x4a3a58, { metalness: 0.5, roughness: 0.7 });
+    v.metal = std(0x4c4a60, { metalness: 0.8, roughness: 0.4, emissive: 0x120620, emissiveIntensity: 0.4 });
+  }
+  if (faction === 'silhouette') {
+    const black = new THREE.MeshBasicMaterial({ color: 0x08060c });
+    for (const k of Object.keys(v)) v[k] = black;
+  }
+  variants[faction] = v;
+  return v;
+}
+
+// ---------- 程序化貼圖 ----------
+function canvasTex(w, h, draw, repeat = 1) {
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(repeat, repeat);
+  t.anisotropy = 4;
+  return t;
+}
+
+function rng(seed) {
+  let s = seed >>> 0;
+  return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
+}
+
+export function stoneTexture(seed = 1, base = [70, 68, 74]) {
+  return canvasTex(256, 256, (g, w, h) => {
+    const r = rng(seed);
+    g.fillStyle = `rgb(${base})`; g.fillRect(0, 0, w, h);
+    // 石磚
+    const bh = 32;
+    for (let y = 0; y < h; y += bh) {
+      const off = (y / bh) % 2 ? 32 : 0;
+      for (let x = -off; x < w; x += 64) {
+        const v = (r() - 0.5) * 26;
+        g.fillStyle = `rgb(${base[0] + v},${base[1] + v},${base[2] + v})`;
+        g.fillRect(x + 2, y + 2, 60, bh - 4);
+      }
+    }
+    for (let i = 0; i < 1600; i++) {
+      const v = r() * 40 - 20;
+      g.fillStyle = `rgba(${120 + v},${118 + v},${124 + v},0.12)`;
+      g.fillRect(r() * w, r() * h, 2, 2);
+    }
+    g.strokeStyle = 'rgba(10,10,14,0.5)';
+    for (let i = 0; i < 14; i++) {
+      g.beginPath();
+      let x = r() * w, y = r() * h;
+      g.moveTo(x, y);
+      for (let k = 0; k < 4; k++) { x += (r() - 0.5) * 30; y += r() * 20; g.lineTo(x, y); }
+      g.stroke();
+    }
+  });
+}
+
+export function groundTexture(seed = 7) {
+  return canvasTex(512, 512, (g, w, h) => {
+    const r = rng(seed);
+    g.fillStyle = '#2a2a26'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) {
+      const v = r();
+      const c = v < 0.5 ? `rgba(60,64,48,${0.25 * r()})` : v < 0.8 ? `rgba(40,36,34,${0.3 * r()})` : `rgba(80,84,70,${0.2 * r()})`;
+      g.fillStyle = c;
+      const s = 2 + r() * 6;
+      g.fillRect(r() * w, r() * h, s, s);
+    }
+    // 枯草
+    g.strokeStyle = 'rgba(90,92,62,0.35)';
+    for (let i = 0; i < 1400; i++) {
+      const x = r() * w, y = r() * h;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + (r() - 0.5) * 4, y - 3 - r() * 5); g.stroke();
+    }
+  }, 14);
+}
+
+export function runeCircleTexture(color = '#b060ff') {
+  return canvasTex(512, 512, (g, w, h) => {
+    const cx = w / 2, cy = h / 2;
+    g.clearRect(0, 0, w, h);
+    g.strokeStyle = color; g.fillStyle = color;
+    g.shadowColor = color; g.shadowBlur = 14;
+    g.lineWidth = 6;
+    g.beginPath(); g.arc(cx, cy, 240, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 3;
+    g.beginPath(); g.arc(cx, cy, 214, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(cx, cy, 120, 0, Math.PI * 2); g.stroke();
+    // 五芒星
+    g.lineWidth = 4; g.beginPath();
+    for (let i = 0; i <= 5; i++) {
+      const a = -Math.PI / 2 + (i * 4 * Math.PI) / 5;
+      const x = cx + Math.cos(a) * 210, y = cy + Math.sin(a) * 210;
+      i ? g.lineTo(x, y) : g.moveTo(x, y);
+    }
+    g.stroke();
+    // 符文
+    g.font = 'bold 26px serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const runes = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊᛏᛒᛖᛗᛚᛜᛞᛟ';
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      g.save(); g.translate(cx + Math.cos(a) * 227, cy + Math.sin(a) * 227); g.rotate(a + Math.PI / 2);
+      g.fillText(runes[i % runes.length], 0, 0); g.restore();
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      g.beginPath(); g.arc(cx + Math.cos(a) * 120, cy + Math.sin(a) * 120, 12, 0, Math.PI * 2); g.stroke();
+    }
+  });
+}
+
+export function softDotTexture() {
+  return canvasTex(64, 64, (g, w, h) => {
+    const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,255,255,1)');
+    gr.addColorStop(0.35, 'rgba(255,255,255,0.55)');
+    gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  });
+}
+
+export function fogTexture(seed = 3) {
+  return canvasTex(256, 256, (g, w, h) => {
+    const r = rng(seed);
+    g.clearRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) {
+      const x = 40 + r() * 176, y = 40 + r() * 176, rad = 30 + r() * 60;
+      const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+      gr.addColorStop(0, 'rgba(200,190,230,0.10)');
+      gr.addColorStop(1, 'rgba(200,190,230,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }
+  });
+}
+
+export function stainedGlassTexture(seed = 11) {
+  return canvasTex(128, 256, (g, w, h) => {
+    const r = rng(seed);
+    const cols = ['#6a1a8a', '#2a3aa0', '#a01a3a', '#c08a20', '#1a7a6a', '#5a2ab0'];
+    g.fillStyle = '#0a0a10'; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 16) for (let x = 0; x < w; x += 16) {
+      g.fillStyle = cols[Math.floor(r() * cols.length)];
+      g.fillRect(x + 1, y + 1, 14, 14);
+    }
+    g.strokeStyle = '#050508'; g.lineWidth = 3;
+    g.beginPath(); g.arc(w / 2, h * 0.3, 40, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.stroke();
+  }, 1);
+}

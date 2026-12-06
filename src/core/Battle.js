@@ -1,0 +1,370 @@
+// 戰鬥場景：整合所有系統的關卡實例
+import * as THREE from 'three';
+import { Player } from '../entities/Player.js';
+import { WorldManager } from '../worlds/WorldManager.js';
+import { CollisionSystem, SpatialHash } from '../systems/CollisionSystem.js';
+import { CombatSystem } from '../systems/CombatSystem.js';
+import { SkillSystem } from '../systems/SkillSystem.js';
+import { SummonSystem } from '../systems/SummonSystem.js';
+import { ArmyAISystem } from '../systems/ArmyAISystem.js';
+import { LootSystem } from '../systems/LootSystem.js';
+import { BoneCaptureSystem } from '../systems/BoneCaptureSystem.js';
+import { SpawnSystem } from '../systems/SpawnSystem.js';
+import { ItemSystem } from '../systems/ItemSystem.js';
+import { ParticleSystem, BoneShards } from '../effects/ParticleSystem.js';
+import { SlashEffects, WeaponTrail } from '../effects/SlashEffect.js';
+import { MagicEffects } from '../effects/SummonEffect.js';
+import { UnitRenderer } from '../models/UnitRenderer.js';
+import { Unit } from '../entities/Unit.js';
+import { factionMaterials } from '../models/Materials.js';
+
+const _ray = new THREE.Raycaster();
+const _plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const _hit = new THREE.Vector3();
+
+export class Battle {
+  constructor(game, chapter) {
+    this.game = game;
+    this.chapter = chapter;
+    this.scene = new THREE.Scene();
+    this.ended = false;
+    this.bossActive = false;
+    this.bossDefeated = false;
+    this.bossCaptured = false;
+    this.stageCaptures = 0;
+    this.elapsed = 0;
+    this.altar = null;
+    const q = game.quality;
+    const ctx = {
+      game, data: game.data, input: game.input, audio: game.audio, hud: game.hud, loop: game.loop,
+      progression: game.progression, quality: q, scene: this.scene, camera: game.camera, cameraCtl: game.cameraCtl,
+      enemies: [], summons: [], structures: [], battle: this, time: 0, mouseGround: null, uiBlocking: false,
+    };
+    this.ctx = ctx;
+    ctx.collision = new CollisionSystem();
+    ctx.grid = new SpatialHash(4);
+    this.world = WorldManager.build(chapter.world, this.scene, ctx.collision, q);
+    ctx.world = this.world;
+    ctx.particles = new ParticleSystem(this.scene, 5000);
+    ctx.particles.limit = q.particles;
+    ctx.bones = new BoneShards(this.scene, 700, factionMaterials('enemy').bone);
+    ctx.slashes = new SlashEffects(this.scene);
+    ctx.magic = new MagicEffects(this.scene);
+    ctx.trail = new WeaponTrail(this.scene, 18);
+    ctx.combat = new CombatSystem(ctx);
+    ctx.skills = new SkillSystem(ctx, this.scene);
+    ctx.summon = new SummonSystem(ctx);
+    ctx.army = new ArmyAISystem(ctx);
+    ctx.loot = new LootSystem(ctx, this.scene);
+    ctx.capture = new BoneCaptureSystem(ctx);
+    ctx.spawn = new SpawnSystem(ctx, this.scene);
+    ctx.items = new ItemSystem(ctx, this.scene);
+    ctx.player = new Player(ctx, this.scene);
+    ctx.trail.setColor(ctx.player.weaponColor);
+    const st = chapter.start || [this.world.start.x, this.world.start.z];
+    ctx.player.pos.set(st[0], 0, st[1]);
+    ctx.player.yaw = Math.PI;
+    this.renderer = new UnitRenderer(this.scene, { shadows: q.shadows });
+    this.renderer.warm(chapter.enemyTypes || ['skeleton', 'hound', 'ghoul'], ['enemy']);
+    game.cameraCtl.yaw = 0;
+    game.cameraCtl.extraTarget = 0;
+    game.cameraCtl.extraDist = 0;
+    game.cameraCtl.snap(ctx.player.pos);
+    game.cameraCtl.setOccluders(this.world.occluders);
+    this._levelListener = (ev, pl) => { if (ev === 'levelUp' && this.game.mode === this) this.onLevelUp(pl.level); };
+    game.progression.on(this._levelListener);
+    this.frame = 0;
+    // 開場
+    ctx.player.setState('victory');
+    ctx.player.stateT = 0;
+    this.introT = 2.2;
+    game.hud.showBattle(this);
+    game.hud.chapterTitle(chapter.subtitle, chapter.name);
+    game.audio.playMusic('battle');
+    ctx.particles.emit({ x: st[0], y: 0.5, z: st[1] - 2, count: 60, radius: 1.5, speed: 2, up: 3, color: 0xa050ff, size: 0.5, life: 1.4 });
+    // 若已有軍團配置，開場自動召喚（首次遊玩時軍團為空，必須親手建立）
+    setTimeout(() => { if (!this.ended && this.game.mode === this) ctx.summon.summonLoadout(false); }, 2400);
+  }
+
+  // ================================================================ 事件回呼
+  onEnemyKilled(u) {
+    const ctx = this.ctx;
+    const prog = ctx.progression;
+    prog.profile.stats.kills++;
+    prog.addExp(u.data.exp * (u.isElite ? 3 : 1));
+    ctx.loot.rollBone(u);
+    ctx.items.rollDrop(u);
+    ctx.spawn.onEnemyKilled(u);
+    ctx.hud.ko();
+    if (u.isBoss) this.onBossKilled(u);
+  }
+  finishDeath(u) {
+    const ctx = this.ctx;
+    u.active = false;
+    if (u.faction === 'enemy') {
+      // 骨骼散落 + 幽紫色靈魂消散
+      ctx.bones.burst(u.pos.x, u.y + 0.4, u.pos.z, u.isBoss ? 30 : u.model === 'hound' ? 5 : 7, u.scale, u.isBoss ? 1.6 : 1);
+      ctx.particles.emit({ x: u.pos.x, y: 1 + u.y, z: u.pos.z, count: u.isBoss ? 60 : 10, radius: 0.5 * u.scale, speed: 0.6, up: 2.8, color: 0x9a50ff, size: 0.45, size1: 0.1, life: 1.3, drag: 0.6 });
+      if (Math.random() < 0.3) ctx.audio.play('boneBreak');
+    } else {
+      ctx.particles.emit({ x: u.pos.x, y: 1, z: u.pos.z, count: 18, speed: 1, up: 2, color: 0xa050ff, size: 0.4, life: 1 });
+      ctx.bones.burst(u.pos.x, u.y + 0.4, u.pos.z, 4, u.scale, 0.8);
+    }
+  }
+  onSummonKilled(u) {
+    this.ctx.summon.onDeath(u);
+    this.ctx.hud.refreshArmy();
+  }
+  onStructureDestroyed(u) {
+    const ctx = this.ctx;
+    u.alive = false;
+    if (u.type === 'portal') {
+      ctx.spawn.onPortalDestroyed(u);
+      this.scene.remove(u.group);
+      const col = u.group.userData.cauldron ? 0x7dff3a : 0xff4020;
+      ctx.particles.emit({ x: u.pos.x, y: 2, z: u.pos.z, count: 80, speed: 9, up: 3, color: col, size: 0.6, life: 0.8 });
+      ctx.slashes.spawn({ x: u.pos.x, y: 0.3, z: u.pos.z, radius: 1, ring: true, grow: 8, color: col, duration: 0.6 });
+      ctx.cameraCtl.shake(0.6);
+      ctx.audio.play('explode');
+      ctx.hud.toast(`${u.data.name}已摧毀！`, 'good');
+      ctx.items.drop(Math.random() < 0.5 ? 'healthPotion' : 'soulChalice', u.pos.x, u.pos.z + 2.5);
+      ctx.progression.addExp(60);
+      ctx.player.energy = Math.min(100, ctx.player.energy + 15);
+    } else if (u.type === 'altar') {
+      ctx.hud.banner('祭壇遭到破壞！重新守護', 'boss');
+      ctx.audio.play('roar', { big: true });
+      u.alive = true; u.hp = u.maxHp; u.dying = false;
+      ctx.spawn.ev.remain = Math.min(ctx.spawn.event.duration, ctx.spawn.ev.remain + 15);
+    }
+    const i = ctx.structures.indexOf(u);
+    if (i >= 0 && !u.alive) ctx.structures.splice(i, 1);
+  }
+  activateAltar(x, z, hp) {
+    const u = new Unit();
+    u.init('altar', { name: '亡靈祭壇', model: null, radius: 3, scale: 1, hp, atk: 0, speed: 0 }, 'friendly', { x, z });
+    u.structure = true;
+    u.state = 'idle';
+    u.stateT = 1;
+    u.superArmor = true;
+    u.armor = 0.5; // 祭壇受到的傷害減半
+    this.altar = u;
+    this.ctx.structures.push(u);
+    this.ctx.magic.circle({ x, z, radius: 6, duration: 40, spin: 0.5 });
+    this.ctx.hud.setAltar(u);
+  }
+  altarSurvived() {
+    const ctx = this.ctx;
+    ctx.hud.banner('祭壇守護成功', 'good');
+    ctx.progression.addExp(150);
+    ctx.loot.crystalsGained += 40; ctx.progression.profile.boneCrystals += 40;
+    ctx.hud.notify('骨晶 +40', 'loot');
+    if (this.altar) {
+      ctx.particles.emit({ x: this.altar.pos.x, y: 3, z: this.altar.pos.z, count: 120, speed: 10, up: 4, color: 0xc080ff, size: 0.6, life: 1 });
+      const i = ctx.structures.indexOf(this.altar); if (i >= 0) ctx.structures.splice(i, 1);
+    }
+    this.altar = null;
+    ctx.hud.setAltar(null);
+    // 祭壇賜福：恢復與能量
+    ctx.player.hp = ctx.player.maxHp; ctx.player.mp = ctx.player.maxMp;
+    ctx.player.energy = Math.min(100, ctx.player.energy + 40);
+    const ap = ctx.spawn.event && ctx.spawn.event.altar;
+    if (ap) ctx.items.drop('soulChalice', ap[0], ap[1] + 4);
+  }
+  purgeSuccess(bonus) {
+    const ctx = this.ctx;
+    ctx.hud.banner('限時殲滅成功！', 'good');
+    if (bonus && bonus.boneCrystals) { ctx.progression.profile.boneCrystals += bonus.boneCrystals; ctx.loot.crystalsGained += bonus.boneCrystals; ctx.hud.notify(`骨晶 +${bonus.boneCrystals}`, 'loot'); }
+    ctx.progression.addExp(120);
+  }
+  setBoss(boss, name) {
+    this.boss = boss;
+    this.bossActive = true;
+    this.ctx.hud.setBoss(boss, name);
+    this.game.cameraCtl.setExtra(5);
+    this.game.cameraCtl.shake(0.8);
+    this.ctx.audio.play('bossAppear');
+    this.game.audio.playMusic('boss');
+    this.bossName = name;
+    this.renderer.warm([boss.model], ['enemy']);
+  }
+  onBossKilled(u) {
+    this.bossDefeated = true;
+    this.bossActive = false;
+    this.ctx.hud.setBoss(null);
+    this.game.cameraCtl.setExtra(0);
+    this.ctx.hud.banner(`${this.bossName || u.data.name} 已被擊敗`, 'good');
+    this.game.loop.hitStop(0.35, 0.1);
+    this.game.cameraCtl.shake(1);
+    this.game.audio.playMusic('battle');
+  }
+  onCapture(type) {
+    if (this.bossDefeated && this.chapter.boss === type) this.bossCaptured = true;
+  }
+  onLevelUp(level) {
+    const ctx = this.ctx;
+    const prevCap = ctx.player.stats.summonCap, prevSoul = ctx.player.stats.soulCap;
+    ctx.player.applyStats(ctx.progression.stats());
+    ctx.player.hp = ctx.player.maxHp;
+    ctx.player.mp = ctx.player.maxMp;
+    const st = ctx.player.stats;
+    let extra = '';
+    if (st.summonCap > prevCap || st.soulCap > prevSoul) extra = `召喚上限 ${st.summonCap}・靈魂容量 ${st.soulCap}`;
+    ctx.hud.levelUp(level, extra, ctx.progression.title());
+    ctx.audio.play('levelUp');
+    ctx.particles.emit({ x: ctx.player.pos.x, y: 0.2, z: ctx.player.pos.z, count: 80, radius: 1, speed: 3, up: 6, color: 0xffd070, size: 0.4, life: 1.2 });
+    ctx.magic.beam({ x: ctx.player.pos.x, z: ctx.player.pos.z, radius: 1.4, height: 12, duration: 1.2, color: 0xffc860, follow: ctx.player.pos });
+    this.game.autosave();
+  }
+  onPlayerDeath() {
+    if (this.ended) return;
+    this.ended = true;
+    this.ctx.audio.play('death');
+    this.game.audio.playMusic(null);
+    this.game.autosave();
+    setTimeout(() => this.game.hud.showDefeat(this), 2200);
+  }
+  victory() {
+    if (this.ended) return;
+    this.ended = true;
+    const ctx = this.ctx;
+    const prof = ctx.progression.profile;
+    ctx.player.setState('victory');
+    ctx.player.invulnT = 999;
+    const reward = this.chapter.reward || { exp: 0, boneCrystals: 0 };
+    const prev = prof.stages[this.chapter.id];
+    const first = !prev || !prev.cleared;
+    const time = this.elapsed;
+    prof.stages[this.chapter.id] = { cleared: true, bestTime: prev && prev.bestTime ? Math.min(prev.bestTime, time) : time, clears: (prev?.clears || 0) + 1 };
+    prof.castleStage = Math.max(prof.castleStage, this.chapter.index);
+    prof.boneCrystals += reward.boneCrystals;
+    if (ctx.combat.maxCombo > prof.stats.maxCombo) prof.stats.maxCombo = ctx.combat.maxCombo;
+    ctx.progression.addExp(reward.exp);
+    this.game.audio.playMusic(null);
+    ctx.audio.play('victory');
+    ctx.hud.banner(`${this.chapter.name} 解放`, 'victory');
+    this.game.autosave();
+    const result = { time, kos: ctx.combat.kos, maxCombo: ctx.combat.maxCombo, captures: this.stageCaptures, crystals: ctx.loot.crystalsGained + reward.boneCrystals, exp: reward.exp, first, level: prof.level };
+    setTimeout(() => this.game.hud.showResults(this, result), 2600);
+  }
+
+  // ================================================================ 主更新
+  update(dt, rawDt) {
+    const ctx = this.ctx;
+    const game = this.game;
+    const inp = game.input;
+    this.frame++;
+    ctx.time += dt;
+    if (!this.ended) this.elapsed += rawDt;
+    ctx.progression.profile.stats.playTime += rawDt;
+    ctx.uiBlocking = game.hud.isBlocking();
+
+    // 滑鼠地面座標
+    _ray.setFromCamera(inp.mouse, game.camera);
+    ctx.mouseGround = _ray.ray.intersectPlane(_plane, _hit) ? _hit : null;
+
+    // 指令鍵
+    if (!ctx.uiBlocking && ctx.player.alive && !this.ended) {
+      if (inp.wasPressed('KeyQ')) ctx.army.commandFocus();
+      if (inp.wasPressed('KeyE')) ctx.army.commandReturn();
+      if (inp.wasPressed('KeyR')) ctx.army.cycleMode();
+      if (inp.wasPressed('Digit1') || inp.wasPressed('Numpad1')) ctx.items.use('healthPotion');
+      if (inp.wasPressed('Digit2') || inp.wasPressed('Numpad2')) ctx.items.use('soulChalice');
+    }
+    if (inp.wasPressed('Tab')) game.hud.toggleBestiary(this);
+    if (inp.wasPressed('KeyM')) game.hud.toggleMap();
+    if (inp.wasPressed('Escape')) game.hud.togglePause(this);
+    if (inp.wasPressed('Backquote') || inp.wasPressed('F3')) game.togglePerf();
+    if (!ctx.uiBlocking) {
+      if (inp.wheel) game.cameraCtl.zoom(inp.wheel);
+      if (inp.dragDX) game.cameraCtl.rotate(-inp.dragDX * 0.006);
+      if (inp.isDown('KeyZ')) game.cameraCtl.rotate(rawDt * 1.6);
+      if (inp.isDown('KeyX')) game.cameraCtl.rotate(-rawDt * 1.6);
+    }
+    if (game.paused) { this.render(); return; }
+
+    // 開場甦醒
+    if (this.introT > 0) {
+      this.introT -= dt;
+      if (this.introT <= 0) { ctx.player.setState('idle'); ctx.spawn.start(this.chapter); ctx.hud.tip('WASD 移動・J/左鍵 攻擊・K/右鍵 蓄力・F 收伏骸骨'); }
+    }
+
+    // 空間網格重建
+    const grid = ctx.grid;
+    grid.clear();
+    for (const e of ctx.enemies) if (e.active && !e.dying) grid.insert(e);
+    for (const s of ctx.summons) if (s.active && !s.dying) grid.insert(s);
+    for (const s of ctx.structures) if (s.alive) grid.insert(s);
+
+    ctx.player.update(dt);
+    ctx.army.update(dt);
+    // AI：依距離決定思考頻率，分批處理
+    const pp = ctx.player.pos;
+    const f = this.frame;
+    for (let i = 0; i < ctx.enemies.length; i++) {
+      const e = ctx.enemies[i];
+      if (!e.active) continue;
+      const d2 = (e.pos.x - pp.x) ** 2 + (e.pos.z - pp.z) ** 2;
+      const every = d2 < 625 ? 2 : d2 < 2500 ? 4 : 8;
+      e.time = ctx.time;
+      e.update(dt, ctx, (f + e.aiTick) % every === 0);
+    }
+    for (let i = 0; i < ctx.summons.length; i++) {
+      const s = ctx.summons[i];
+      if (!s.active) continue;
+      s.time = ctx.time;
+      s.update(dt, ctx, (f + s.aiTick) % 3 === 0);
+    }
+    // 移除已結束的單位（回收至物件池）
+    let w = 0;
+    for (let i = 0; i < ctx.enemies.length; i++) { const e = ctx.enemies[i]; if (e.active) ctx.enemies[w++] = e; else ctx.spawn.release(e); }
+    ctx.enemies.length = w;
+    w = 0;
+    for (let i = 0; i < ctx.summons.length; i++) { const s = ctx.summons[i]; if (s.active) ctx.summons[w++] = s; else ctx.summon.release(s); }
+    ctx.summons.length = w;
+
+    ctx.combat.update(dt);
+    ctx.skills.update(dt);
+    ctx.summon.update(dt);
+    ctx.loot.update(dt);
+    ctx.items.update(dt);
+    ctx.capture.update(dt);
+    ctx.spawn.update(dt);
+    ctx.particles.update(dt);
+    ctx.bones.update(dt);
+    ctx.slashes.update(dt);
+    ctx.magic.update(dt);
+    this.world.update(dt, ctx, ctx.time);
+    game.cameraCtl.update(rawDt, ctx.player.pos);
+    if (this.altar && this.altar.flash > 0) this.altar.flash -= dt * 4;
+    game.hud.updateBattle(this, rawDt);
+    this.render();
+  }
+  render() {
+    const all = this._units || (this._units = []);
+    all.length = 0;
+    for (const e of this.ctx.enemies) all.push(e);
+    for (const s of this.ctx.summons) all.push(s);
+    this.renderer.render(all, this.game.camera, this.ctx.time);
+    this.game.renderScene(this.scene);
+  }
+  get enemyCount() { let n = 0; for (const e of this.ctx.enemies) if (!e.dying) n++; return n; }
+
+  dispose() {
+    const ctx = this.ctx;
+    const pl = this.game.progression.listeners;
+    const i = pl.indexOf(this._levelListener);
+    if (i >= 0) pl.splice(i, 1);
+    ctx.skills.clear();
+    ctx.spawn.clear();
+    ctx.loot.clear();
+    ctx.items.clear();
+    ctx.magic.clear();
+    ctx.slashes.clear();
+    this.renderer.dispose();
+    ctx.player.dispose();
+    this.world.dispose();
+    ctx.particles.dispose(this.scene);
+    this.game.cameraCtl.setOccluders([]);
+    this.scene.clear();
+  }
+}

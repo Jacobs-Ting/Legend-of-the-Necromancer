@@ -1,0 +1,574 @@
+// 技能系統：女主角技能（斬擊波、死亡漩渦、亡者之握、死神降臨）＋ 魔物技能、投射物、持續區域
+import * as THREE from 'three';
+
+const _arr = [];
+
+export class SkillSystem {
+  constructor(ctx, scene) {
+    this.ctx = ctx;
+    this.scene = scene;
+    this.timers = [];
+    this.projectiles = [];
+    this.zones = [];
+    this.waves = [];
+    this.gripCdMax = ctx.data.skills.grip.cooldown;
+    const geo = new THREE.SphereGeometry(0.22, 10, 8);
+    this.projMats = {
+      enemy: new THREE.MeshBasicMaterial({ color: 0xff4030 }),
+      friendly: new THREE.MeshBasicMaterial({ color: 0xd090ff }),
+    };
+    this.projPool = [];
+    this.projGeo = geo;
+    this.darken = 0;
+    this.ultimateActive = false;
+  }
+  after(t, fn) { this.timers.push({ t, fn }); }
+
+  // ================================================================ 女主角
+  /** 第五段：扇形幽冥斬擊波 */
+  spawnWave(p, w, atk) {
+    const dx = Math.sin(p.yaw), dz = Math.cos(p.yaw);
+    const fx = this.ctx.slashes.spawn({ x: p.pos.x + dx * 1.2, y: 0.9, z: p.pos.z + dz * 1.2, yaw: p.yaw, radius: w.width / 2, arc: 120, color: p.weaponColor, duration: w.life, vx: dx * w.speed, vz: dz * w.speed });
+    void fx;
+    this.waves.push({ x: p.pos.x, z: p.pos.z, dx, dz, speed: w.speed, life: w.life, r: w.width / 2, dmg: atk * w.mult, hit: new Set(), src: p });
+    this.ctx.audio.play('wave');
+  }
+  /** 蓄力：死亡漩渦 */
+  startVortex(p, k) {
+    const ctx = this.ctx;
+    const c = ctx.data.skills.charge;
+    const st = p.stats;
+    const r = c.radiusMin + (c.radiusMax - c.radiusMin) * k;
+    const mult = st.chargePct * (1 + k * 0.6);
+    ctx.audio.play('vortex');
+    ctx.magic.circle({ x: p.pos.x, z: p.pos.z, radius: r, duration: c.ticks * c.tickInterval + 0.6, spin: 5, follow: p.pos });
+    for (let i = 0; i < c.ticks; i++) {
+      this.after(i * c.tickInterval, () => {
+        const cx = p.pos.x, cz = p.pos.z;
+        // 吸引
+        const list = ctx.combat.enemiesIn(cx, cz, r, []);
+        for (const u of list) {
+          const dx = cx - u.pos.x, dz = cz - u.pos.z, d = Math.hypot(dx, dz) || 1;
+          if (d > 1.2) { const res = u.isBoss ? 0.1 : 1; u.vel.x += (dx / d) * c.pull * res; u.vel.z += (dz / d) * c.pull * res; }
+          ctx.combat.damage(u, st.atk * c.tickMult * mult, { source: p, crit: st.crit, critDmg: st.critDmg, stagger: true });
+        }
+        ctx.slashes.spawn({ x: cx, y: 0.6 + (i % 3) * 0.4, z: cz, yaw: i * 2.1, radius: r * 0.85, arc: 200, color: p.weaponColor, duration: 0.25, flip: i % 2 === 1 });
+        ctx.particles.emit({ x: cx, y: 0.8, z: cz, count: 18, radius: r, inward: 9, up: 1.2, color: 0x9a50ff, size: 0.45, life: 0.5, drag: 0.5 });
+        if (list.length) { ctx.audio.play('hit', { count: 1, soft: true }); ctx.combat.hitStop(0.025); }
+      });
+    }
+    this.after(c.ticks * c.tickInterval + 0.05, () => {
+      const cx = p.pos.x, cz = p.pos.z;
+      ctx.combat.area(cx, cz, r + 0.8, st.atk * c.explodeMult * mult, { source: p, crit: st.crit, critDmg: st.critDmg, knock: c.explodeKnock, lift: c.explodeLift, stagger: true, fromPlayer: true });
+      ctx.slashes.spawn({ x: cx, y: 0.3, z: cz, radius: r * 0.5, ring: true, grow: r * 0.9, color: 0xd070ff, duration: 0.5 });
+      ctx.slashes.spawn({ x: cx, y: 1.2, z: cz, radius: r, arc: 360, color: p.weaponColor, duration: 0.35 });
+      ctx.particles.emit({ x: cx, y: 1, z: cz, count: 80, radius: 1, speed: 14, up: 3, color: 0xc070ff, size: 0.5, life: 0.6 });
+      ctx.cameraCtl.shake(0.7);
+      ctx.combat.hitStop(0.09);
+      ctx.audio.play('explode');
+    });
+  }
+  /** L：亡者之握 */
+  tryGrip() {
+    const ctx = this.ctx;
+    const p = ctx.player;
+    const g = ctx.data.skills.grip;
+    if (p.gripCd > 0) { ctx.hud.toast(`亡者之握冷卻中（${p.gripCd.toFixed(1)} 秒）`, 'warn'); return; }
+    if (p.mp < g.mpCost) { ctx.hud.toast('魔力不足', 'warn'); return; }
+    let tx = p.pos.x + Math.sin(p.yaw) * 6, tz = p.pos.z + Math.cos(p.yaw) * 6;
+    const mg = ctx.mouseGround;
+    if (mg && performance.now() / 1000 - ctx.input.lastMouseMove < 4) {
+      const dx = mg.x - p.pos.x, dz = mg.z - p.pos.z, d = Math.hypot(dx, dz);
+      const k = d > g.range ? g.range / d : 1;
+      tx = p.pos.x + dx * k; tz = p.pos.z + dz * k;
+    }
+    p.mp -= g.mpCost;
+    p.gripCd = g.cooldown;
+    p.yaw = Math.atan2(tx - p.pos.x, tz - p.pos.z);
+    p.cast('summon', 0.45, () => {
+      const st = p.stats;
+      const dur = g.duration + st.gripTime;
+      ctx.magic.circle({ x: tx, z: tz, radius: g.radius, duration: dur, spin: 0.6 });
+      ctx.magic.gripHands(tx, tz, g.radius, dur);
+      ctx.audio.play('grip');
+      this.zones.push({ kind: 'grip', x: tx, z: tz, r: g.radius, t: 0, dur, tick: 0, interval: g.tickInterval, dmg: st.atk * g.tickMult * st.magicPct, src: p, targetFaction: 'enemy' });
+    }, false);
+  }
+  /** I：死神降臨 */
+  tryUltimate() {
+    const ctx = this.ctx;
+    const p = ctx.player;
+    const u = ctx.data.skills.ultimate;
+    if (p.energy < u.energyMax) { ctx.hud.toast('無雙能量不足', 'warn'); return; }
+    p.energy = 0;
+    p.setState('ultimate');
+    p.lockT = u.duration;
+    p.invulnT = u.duration + 0.3;
+    this.ultimateActive = true;
+    const reaper = ctx.magic.getReaper();
+    reaper.visible = true;
+    reaper.userData.t = 0;
+    ctx.cameraCtl.setExtra(7);
+    ctx.cameraCtl.shake(0.8);
+    ctx.audio.play('ultimate');
+    ctx.hud.banner('死神降臨', 'ultimate');
+    ctx.magic.circle({ x: p.pos.x, z: p.pos.z, radius: u.radius, duration: u.duration + 0.4, color: 'purple', spin: 0.8, fadeIn: 0.4 });
+    ctx.magic.circle({ x: p.pos.x, z: p.pos.z, radius: u.radius * 0.55, y: 0.08, duration: u.duration + 0.4, color: 'gold', spin: -1.4, fadeIn: 0.6 });
+    // 強化並治療召喚魔物
+    for (const s of ctx.summons) if (s.alive && !s.dying) {
+      s.buffT = u.summonBuffTime;
+      s.hp = Math.min(s.maxHp, s.hp + s.maxHp * u.summonHeal);
+      ctx.particles.emit({ x: s.pos.x, y: 1, z: s.pos.z, count: 16, radius: 0.6, up: 3, speed: 1, color: 0xd090ff, size: 0.4, life: 1 });
+    }
+    const st = p.stats;
+    for (let i = 0; i < u.slashes; i++) {
+      this.after(0.6 + i * 0.52, () => {
+        const yaw = Math.random() * Math.PI * 2;
+        const cx = p.pos.x, cz = p.pos.z;
+        ctx.combat.area(cx, cz, u.radius, st.atk * u.mult * st.magicPct, { source: p, crit: st.crit, critDmg: st.critDmg, knock: 6, lift: i === u.slashes - 1 ? 8 : 3, stagger: true, fromPlayer: true });
+        ctx.slashes.spawn({ x: cx, y: 1.5 + i * 0.4, z: cz, yaw, radius: u.radius, arc: 200, color: i % 2 ? 0xd060ff : 0x8a50ff, duration: 0.42, flip: i % 2 === 0, tilt: (Math.random() - 0.5) * 0.4 });
+        ctx.slashes.spawn({ x: cx, y: 0.3, z: cz, radius: 3, ring: true, grow: u.radius, color: 0xb070ff, duration: 0.5 });
+        for (let k = 0; k < 4; k++) ctx.particles.emit({ x: cx + (Math.random() - 0.5) * u.radius * 1.4, y: 1, z: cz + (Math.random() - 0.5) * u.radius * 1.4, count: 14, speed: 6, up: 3, color: 0xb060ff, size: 0.5, life: 0.7 });
+        ctx.cameraCtl.shake(0.6);
+        ctx.combat.hitStop(0.06);
+        ctx.audio.play('ultSlash');
+        reaper.userData.swing = 0;
+      });
+    }
+    this.after(u.duration, () => {
+      this.ultimateActive = false;
+      ctx.cameraCtl.setExtra(ctx.battle.bossActive ? 5 : 0);
+    });
+  }
+
+  // ================================================================ 魔物技能
+  enemySkill(u, tg, d) { return this._unitSkill(u, tg, d, 'friendly'); }
+  summonSkill(u, tg, d) { return this._unitSkill(u, tg, d, 'enemy'); }
+
+  _unitSkill(u, tg, d, targetFaction) {
+    const skills = u.data.skills;
+    if (!skills || !skills.length) return false;
+    // 召喚魔物：主技能永遠可用，其餘技能在魔物升級後解鎖
+    const avail = u.faction === 'friendly' && !u.skillUnlocked ? 1 : skills.length;
+    const idx = u.skillIdx % avail;
+    const s = skills[idx];
+    if (s.id === 'shadowBolt') { u.skillIdx++; return false; }
+    const ok = this._cast(u, s, tg, d, targetFaction);
+    if (ok) {
+      u.skillIdx++;
+      u.skillCd = s.cooldown * (u.faction === 'enemy' ? 1.3 : 1) * (0.8 + Math.random() * 0.4);
+    } else u.skillCd = 0.6;
+    return ok;
+  }
+  _begin(u, dur, anim, pending) {
+    u.setState(u.faction === 'friendly' ? 'CastSkill' : 'skill');
+    u.skillDur = dur;
+    u.setAnim(anim);
+    let t = 0;
+    const fired = new Set();
+    u.pending = (dt) => { t += dt; pending(t, fired); };
+  }
+  _hitArea(u, x, z, r, mult, targetFaction, extra = {}) {
+    return this.ctx.combat.area(x, z, r, u.atk * mult, { source: u, targetFaction, ...extra });
+  }
+  _cast(u, s, tg, d, tf) {
+    const ctx = this.ctx;
+    const reach = u.data.attackRange + tg.radius + u.radius + 0.4;
+    const fx = () => Math.sin(u.yaw), fz = () => Math.cos(u.yaw);
+    const enemy = u.faction === 'enemy';
+    const col = enemy ? 0xff4030 : 0xb060ff;
+    switch (s.id) {
+      case 'comboSlash': {
+        if (d > reach) return false;
+        this._begin(u, 1.0, 'skill', (t, f) => {
+          for (const [i, at] of [0.35, 0.55, 0.78].entries()) if (t >= at && !f.has(i)) {
+            f.add(i);
+            const m = i === 2 ? s.mult : 0.7;
+            this._hitArea(u, u.pos.x + fx() * 1.0, u.pos.z + fz() * 1.0, 1.4, m, tf, { knock: i === 2 ? 4 : 1, stagger: true });
+            ctx.slashes.spawn({ x: u.pos.x, y: 1, z: u.pos.z, yaw: u.yaw, radius: 2, arc: 120, color: col, duration: 0.18, flip: i % 2 === 1 });
+          }
+        });
+        return true;
+      }
+      case 'pounce': {
+        if (d < 2.5 || d > 10) return false;
+        const sx = u.pos.x, sz = u.pos.z, tx = tg.pos.x, tz = tg.pos.z;
+        u.yaw = Math.atan2(tx - sx, tz - sz);
+        this._begin(u, 0.65, 'skill', (t, f) => {
+          const k = Math.min(1, t / 0.45);
+          u.pos.x = sx + (tx - sx) * k * 0.92; u.pos.z = sz + (tz - sz) * k * 0.92;
+          u.y = Math.sin(k * Math.PI) * 1.4;
+          if (k >= 1 && !f.has(0)) {
+            f.add(0); u.y = 0;
+            this._hitArea(u, u.pos.x, u.pos.z, 1.8, s.mult, tf, { knock: 5, stagger: true });
+            ctx.particles.emit({ x: u.pos.x, y: 0.3, z: u.pos.z, count: 12, speed: 4, up: 1, color: 0x8a7a6a, size: 0.6, life: 0.5 });
+          }
+        });
+        return true;
+      }
+      case 'poisonCloud': {
+        if (d > 5) return false;
+        this._begin(u, 0.8, 'cast', (t, f) => {
+          if (t > 0.45 && !f.has(0)) {
+            f.add(0);
+            this.zones.push({ kind: 'poison', x: tg.pos.x, z: tg.pos.z, r: 2.6, t: 0, dur: 4, tick: 0, interval: 0.5, dmg: u.atk * s.mult, src: u, targetFaction: tf });
+            ctx.audio.play('poison');
+          }
+        });
+        return true;
+      }
+      case 'curse': {
+        if (d > 12) return false;
+        this._begin(u, 1.0, 'cast', (t, f) => {
+          if (t > 0.6 && !f.has(0)) {
+            f.add(0);
+            ctx.magic.circle({ x: tg.pos.x, z: tg.pos.z, radius: 3.5, duration: 5, color: enemy ? 'red' : 'purple', spin: 1.5 });
+            this.zones.push({ kind: 'curse', x: tg.pos.x, z: tg.pos.z, r: 3.5, t: 0, dur: 5, tick: 0, interval: 0.5, dmg: u.atk * s.mult * 0.3, src: u, targetFaction: tf });
+            ctx.audio.play('magic');
+          }
+        });
+        return true;
+      }
+      case 'groundSlam': case 'quake': {
+        if (d > reach + 1) return false;
+        const r = s.id === 'quake' ? 5 : 4;
+        const cx = u.pos.x + fx() * 1.5, cz = u.pos.z + fz() * 1.5;
+        if (enemy) ctx.magic.telegraph({ x: cx, z: cz, radius: r, duration: 0.8 });
+        this._begin(u, 1.2, 'skill', (t, f) => {
+          if (t > 0.7 && !f.has(0)) {
+            f.add(0);
+            this._hitArea(u, cx, cz, r, s.mult, tf, { knock: 7, lift: 4, stagger: true, shake: 0.4 });
+            ctx.slashes.spawn({ x: cx, y: 0.2, z: cz, radius: r * 0.5, ring: true, grow: r * 0.6, color: col, duration: 0.4 });
+            ctx.particles.emit({ x: cx, y: 0.3, z: cz, count: 30, radius: r * 0.6, speed: 4, up: 3, color: 0x8a7a6a, size: 0.8, life: 0.7, gravity: 3 });
+            ctx.audio.play('slam');
+            if (!enemy) ctx.cameraCtl.shake(0.2);
+          }
+        });
+        return true;
+      }
+      case 'fanSlash': {
+        if (d > 5) return false;
+        const yaw = u.yaw;
+        if (enemy) ctx.magic.telegraph({ x: u.pos.x, z: u.pos.z, yaw, radius: 5, arcDeg: 120, duration: 0.6 });
+        this._begin(u, 1.0, 'attack', (t, f) => {
+          if (t > 0.55 && !f.has(0)) {
+            f.add(0);
+            this._hitArea(u, u.pos.x, u.pos.z, 5, s.mult, tf, { yaw, halfArc: 1.05, knock: 5, stagger: true });
+            ctx.slashes.spawn({ x: u.pos.x, y: 1.4, z: u.pos.z, yaw, radius: 5, arc: 120, color: col, duration: 0.3 });
+          }
+        });
+        return true;
+      }
+      case 'charge': {
+        if (d < 3 || d > 11) return false;
+        const sx = u.pos.x, sz = u.pos.z;
+        const yaw = Math.atan2(tg.pos.x - sx, tg.pos.z - sz);
+        u.yaw = yaw;
+        const hit = new Set();
+        this._begin(u, 0.9, 'walk', (t) => {
+          if (t < 0.15) return;
+          const k = Math.min(1, (t - 0.15) / 0.6);
+          u.pos.x = sx + Math.sin(yaw) * 8 * k; u.pos.z = sz + Math.cos(yaw) * 8 * k;
+          u.phase += 0.5;
+          const list = tf === 'enemy' ? ctx.combat.enemiesIn(u.pos.x, u.pos.z, 1.8, _arr) : ctx.combat.friendliesIn(u.pos.x, u.pos.z, 1.8, _arr);
+          for (const e of list) if (!hit.has(e)) { hit.add(e); ctx.combat.damage(e, u.atk * s.mult, { source: u, kx: Math.sin(yaw), kz: Math.cos(yaw), knock: 9, lift: 4, stagger: true }); }
+          ctx.particles.emit({ x: u.pos.x, y: 0.3, z: u.pos.z, count: 2, speed: 2, up: 1, color: 0x8a7a6a, size: 0.7, life: 0.5 });
+        });
+        return true;
+      }
+      case 'taunt': {
+        const list = tf === 'enemy' ? ctx.combat.enemiesIn(u.pos.x, u.pos.z, 8, []) : [];
+        if (list.length < 3) return false;
+        this._begin(u, 0.9, 'cast', (t, f) => {
+          if (t > 0.3 && !f.has(0)) {
+            f.add(0);
+            for (const e of list) { e.tauntT = 4; e.tauntBy = u; }
+            ctx.slashes.spawn({ x: u.pos.x, y: 0.3, z: u.pos.z, radius: 1, ring: true, grow: 7, color: 0xffa040, duration: 0.5 });
+            ctx.audio.play('roar');
+          }
+        });
+        return true;
+      }
+      case 'dive': case 'skyDive': {
+        if (d > 12 || d < 2) return false;
+        const tx = tg.pos.x, tz = tg.pos.z, sx = u.pos.x, sz = u.pos.z;
+        const r = s.id === 'skyDive' ? 6 : 2.8;
+        if (enemy) ctx.magic.telegraph({ x: tx, z: tz, radius: r, duration: 0.7 });
+        this._begin(u, 1.0, 'skill', (t, f) => {
+          const k = Math.min(1, t / 0.7);
+          u.pos.x = sx + (tx - sx) * k; u.pos.z = sz + (tz - sz) * k;
+          u.y = Math.sin(k * Math.PI) * 3 - k * u.fly;
+          if (k >= 1 && !f.has(0)) {
+            f.add(0); u.y = 0;
+            this._hitArea(u, tx, tz, r, s.mult, tf, { knock: 7, lift: 4, stagger: true });
+            ctx.slashes.spawn({ x: tx, y: 0.2, z: tz, radius: r * 0.5, ring: true, grow: r * 0.6, color: col, duration: 0.4 });
+            ctx.audio.play('slam');
+          }
+        });
+        return true;
+      }
+      case 'featherBlades': {
+        if (d > 10) return false;
+        this._begin(u, 0.8, 'cast', (t, f) => {
+          if (t > 0.4 && !f.has(0)) {
+            f.add(0);
+            for (let i = 0; i < 10; i++) {
+              const a = u.yaw + (i / 10) * Math.PI * 2;
+              this.projectile(u, u.pos.x, 1.5 + u.fly, u.pos.z, Math.sin(a) * 14, Math.cos(a) * 14, u.atk * s.mult, null, 0.9);
+            }
+          }
+        });
+        return true;
+      }
+      case 'swordWave': case 'tailSweep': {
+        if (d > 5) return false;
+        this._begin(u, 0.9, 'attack', (t, f) => {
+          if (t > 0.5 && !f.has(0)) {
+            f.add(0);
+            this._hitArea(u, u.pos.x, u.pos.z, 5, s.mult, tf, { knock: 6, stagger: true });
+            ctx.slashes.spawn({ x: u.pos.x, y: 1.0, z: u.pos.z, yaw: u.yaw, radius: 5, arc: 360, color: col, duration: 0.35 });
+          }
+        });
+        return true;
+      }
+      case 'toxicFlask': {
+        if (d > 11 || d < 2) return false;
+        const tx = tg.pos.x, tz = tg.pos.z;
+        if (enemy) ctx.magic.telegraph({ x: tx, z: tz, radius: 2.4, duration: 1.1, color: 0x7dff3a });
+        this._begin(u, 0.9, 'cast', (t, f) => {
+          if (t > 0.45 && !f.has(0)) {
+            f.add(0);
+            const dx = tx - u.pos.x, dz = tz - u.pos.z, dd = Math.hypot(dx, dz) || 1, sp = 10;
+            this.projectile(u, u.pos.x, 1.6 * u.scale + u.fly, u.pos.z, (dx / dd) * sp, (dz / dd) * sp, u.atk * 0.6, null, dd / sp, {
+              onHit: (x, z) => this.poisonPool(u, x, z, 2.4, 4, u.atk * s.mult, tf),
+            });
+          }
+        });
+        return true;
+      }
+      case 'cursedBolts': {
+        if (d > 13) return false;
+        this._begin(u, 0.9, 'cast', (t, f) => {
+          if (t > 0.45 && !f.has(0)) {
+            f.add(0);
+            const base = Math.atan2(tg.pos.x - u.pos.x, tg.pos.z - u.pos.z);
+            for (let i = -2; i <= 2; i++) {
+              const a = base + i * 0.22;
+              this.projectile(u, u.pos.x, 1.8 * u.scale + u.fly, u.pos.z, Math.sin(a) * 12, Math.cos(a) * 12, u.atk * s.mult, i === 0 ? tg : null, 1.6);
+            }
+            ctx.audio.play('magic');
+          }
+        });
+        return true;
+      }
+      case 'plagueRain': {
+        if (d > 14) return false;
+        const list = (tf === 'enemy' ? ctx.combat.enemiesIn(tg.pos.x, tg.pos.z, 8, []) : ctx.combat.friendliesIn(tg.pos.x, tg.pos.z, 8, [])).slice(0, 3);
+        if (!list.includes(tg)) list.unshift(tg);
+        const spots = list.slice(0, 3).map((e) => [e.pos.x, e.pos.z]);
+        if (enemy) for (const [x, z] of spots) ctx.magic.telegraph({ x, z, radius: 2.6, duration: 1.2, color: 0x7dff3a });
+        this._begin(u, 1.3, 'cast', (t, f) => {
+          if (t > 1.15 && !f.has(0)) {
+            f.add(0);
+            for (const [x, z] of spots) {
+              this._hitArea(u, x, z, 2.6, s.mult * 2, tf, { stagger: true });
+              this.poisonPool(u, x, z, 2.6, 4.5, u.atk * s.mult * 0.5, tf);
+            }
+          }
+          if (t < 1.15 && Math.random() < 0.6) for (const [x, z] of spots) ctx.particles.emit({ x, y: 7, z, count: 1, radius: 2.4, speed: 0.2, up: -9, color: 0x7dff3a, size: 0.4, life: 0.8, drag: 0 });
+        });
+        return true;
+      }
+      case 'blink': {
+        if (d > 4) return false;
+        const ox = u.pos.x, oz = u.pos.z;
+        this._begin(u, 0.6, 'cast', (t, f) => {
+          if (t > 0.3 && !f.has(0)) {
+            f.add(0);
+            this.poisonPool(u, ox, oz, 2.8, 4, u.atk * s.mult, tf);
+            const a = Math.atan2(u.pos.x - tg.pos.x, u.pos.z - tg.pos.z) + (Math.random() - 0.5) * 1.2;
+            u.pos.x += Math.sin(a) * 9; u.pos.z += Math.cos(a) * 9;
+            ctx.collision.resolve(u.pos, u.radius);
+            ctx.particles.emit({ x: u.pos.x, y: 1.2, z: u.pos.z, count: 30, radius: 1, speed: 3, up: 1.5, color: 0x6aff40, size: 0.9, life: 0.7 });
+          }
+        });
+        return true;
+      }
+      case 'holySmite': {
+        if (d > 16) return false;
+        const col2 = enemy ? 0xffb040 : 0xc080ff;
+        this._begin(u, 1.5, 'cast', (t, f) => {
+          for (const [i, at] of [0.2, 0.6, 1.0].entries()) if (t >= at && !f.has(i)) {
+            f.add(i);
+            if (!tg.alive || tg.dying) continue;
+            const x = tg.pos.x + (Math.random() - 0.5) * 1.2, z = tg.pos.z + (Math.random() - 0.5) * 1.2;
+            if (enemy) ctx.magic.telegraph({ x, z, radius: 3, duration: 0.85, color: 0xffb040 });
+            this.after(0.85, () => {
+              this._hitArea(u, x, z, 3, s.mult, tf, { stagger: true, knock: 4, shake: 0.35 });
+              ctx.magic.beam({ x, z, radius: 1.6, height: 18, duration: 0.7, color: col2 });
+              ctx.slashes.spawn({ x, y: 0.2, z, radius: 1.2, ring: true, grow: 2.5, color: col2, duration: 0.4 });
+              ctx.particles.emit({ x, y: 0.5, z, count: 30, radius: 1.5, speed: 4, up: 4, color: col2, size: 0.45, life: 0.7 });
+              ctx.audio.play('smite');
+            });
+          }
+        });
+        return true;
+      }
+      case 'breath': {
+        if (d > 10) return false;
+        const yaw = u.yaw;
+        this._begin(u, 1.8, 'cast', (t, f) => {
+          const step = Math.floor((t - 0.3) / 0.25);
+          if (t > 0.3 && step < 6 && !f.has(step)) {
+            f.add(step);
+            this._hitArea(u, u.pos.x, u.pos.z, 10, s.mult, tf, { yaw, halfArc: 0.5 });
+          }
+          if (t > 0.3 && t < 1.8) {
+            const a = yaw + (Math.random() - 0.5) * 0.8;
+            ctx.particles.emit({ x: u.pos.x + Math.sin(yaw) * 2, y: u.fly + 2, z: u.pos.z + Math.cos(yaw) * 2, count: 3, speed: 0.5, up: -1, dir: [Math.sin(a) * 12, -2, Math.cos(a) * 12], color: col, size: 0.9, size1: 1.8, life: 0.7, drag: 0.3 });
+          }
+        });
+        return true;
+      }
+    }
+    return false;
+  }
+  /** 暗影魔彈（巫妖普攻） */
+  shadowBolt(u, tg) {
+    const dx = tg.pos.x - u.pos.x, dz = tg.pos.z - u.pos.z, d = Math.hypot(dx, dz) || 1;
+    const sp = 11;
+    this.projectile(u, u.pos.x + (dx / d) * 0.5, 1.8 * u.scale + u.fly, u.pos.z + (dz / d) * 0.5, (dx / d) * sp, (dz / d) * sp, u.atk, tg, 2.0);
+    this.ctx.audio.play('magic', { soft: true });
+  }
+  projectile(src, x, y, z, vx, vz, dmg, target, life, opts = {}) {
+    let m = this.projPool.pop();
+    if (!m) { m = new THREE.Mesh(this.projGeo); m.frustumCulled = false; }
+    const color = opts.color || (src.data && src.data.projColor) || null;
+    if (color) {
+      if (!this.projMats[color]) this.projMats[color] = new THREE.MeshBasicMaterial({ color });
+      m.material = this.projMats[color];
+    } else m.material = this.projMats[src.faction === 'enemy' ? 'enemy' : 'friendly'];
+    m.position.set(x, y, z);
+    this.scene.add(m);
+    this.projectiles.push({ m, x, y, z, vx, vz, dmg, target, life, src, faction: src.faction, color: color ? new THREE.Color(color).getHex() : null, onHit: opts.onHit });
+  }
+  /** 在指定位置建立毒池（敵我通用） */
+  poisonPool(src, x, z, r, dur, dmg, targetFaction) {
+    this.zones.push({ kind: 'poison', x, z, r, t: 0, dur, tick: 0.3, interval: 0.5, dmg, src, targetFaction });
+    this.ctx.particles.emit({ x, y: 0.4, z, count: 24, radius: r * 0.8, speed: 2, up: 2, color: 0x7dff3a, size: 0.6, life: 0.7 });
+    this.ctx.audio.play('poison');
+  }
+
+  update(dt) {
+    const ctx = this.ctx;
+    // 計時事件
+    for (let i = this.timers.length - 1; i >= 0; i--) {
+      const t = this.timers[i];
+      t.t -= dt;
+      if (t.t <= 0) { this.timers.splice(i, 1); t.fn(); }
+    }
+    // 斬擊波
+    for (let i = this.waves.length - 1; i >= 0; i--) {
+      const w = this.waves[i];
+      w.life -= dt;
+      w.x += w.dx * w.speed * dt; w.z += w.dz * w.speed * dt;
+      const list = ctx.combat.enemiesIn(w.x, w.z, w.r, _arr);
+      for (const u of list) if (!w.hit.has(u)) {
+        w.hit.add(u);
+        ctx.combat.damage(u, w.dmg, { source: w.src, crit: w.src.stats.crit, critDmg: w.src.stats.critDmg, kx: w.dx, kz: w.dz, knock: 9, lift: 4, stagger: true });
+      }
+      ctx.particles.emit({ x: w.x, y: 0.8, z: w.z, count: 3, radius: w.r * 0.7, speed: 1, up: 1, color: 0xb070ff, size: 0.4, life: 0.4 });
+      if (w.life <= 0) this.waves.splice(i, 1);
+    }
+    // 投射物
+    for (let i = this.projectiles.length - 1; i >= 0; i--) {
+      const p = this.projectiles[i];
+      p.life -= dt;
+      if (p.target && p.target.alive && !p.target.dying) { // 輕度追蹤
+        const dx = p.target.pos.x - p.x, dz = p.target.pos.z - p.z, d = Math.hypot(dx, dz) || 1;
+        const sp = Math.hypot(p.vx, p.vz);
+        p.vx += ((dx / d) * sp - p.vx) * Math.min(1, dt * 3);
+        p.vz += ((dz / d) * sp - p.vz) * Math.min(1, dt * 3);
+        p.y += ((1.1 + (p.target.fly || 0)) - p.y) * Math.min(1, dt * 2);
+      }
+      p.x += p.vx * dt; p.z += p.vz * dt;
+      p.m.position.set(p.x, p.y, p.z);
+      ctx.particles.emit({ x: p.x, y: p.y, z: p.z, count: 1, speed: 0.3, up: 0, color: p.color ?? (p.faction === 'enemy' ? 0xff3020 : 0xb060ff), size: 0.5, life: 0.3 });
+      let hit = false;
+      if (p.faction === 'enemy') {
+        const pl = ctx.player;
+        if (pl.alive && (pl.pos.x - p.x) ** 2 + (pl.pos.z - p.z) ** 2 < 0.8) { ctx.combat.damagePlayer(p.dmg, p.src, {}); hit = true; }
+        else {
+          const list = ctx.combat.friendliesIn(p.x, p.z, 0.5, _arr);
+          if (list.length) { ctx.combat.damage(list[0], p.dmg, { source: p.src }); hit = true; }
+        }
+      } else {
+        const list = ctx.combat.enemiesIn(p.x, p.z, 0.5, _arr);
+        if (list.length) { ctx.combat.damage(list[0], p.dmg, { source: p.src, stagger: true, knock: 1.5, kx: p.vx / 11, kz: p.vz / 11 }); hit = true; }
+      }
+      if ((hit || p.life <= 0) && p.onHit) p.onHit(p.x, p.z);
+      if (hit || p.life <= 0) {
+        if (hit) ctx.particles.emit({ x: p.x, y: p.y, z: p.z, count: 10, speed: 4, up: 1, color: p.faction === 'enemy' ? 0xff4030 : 0xc080ff, size: 0.35, life: 0.35 });
+        this.scene.remove(p.m);
+        this.projPool.push(p.m);
+        this.projectiles.splice(i, 1);
+      }
+    }
+    // 持續區域
+    for (let i = this.zones.length - 1; i >= 0; i--) {
+      const z = this.zones[i];
+      z.t += dt;
+      z.tick -= dt;
+      if (z.kind === 'poison' && Math.random() < dt * 25) ctx.particles.emit({ x: z.x, y: 0.3, z: z.z, count: 1, radius: z.r, speed: 0.3, up: 0.6, color: 0x60d040, size: 1.0, size1: 1.6, life: 1.2, drag: 1 });
+      if (z.tick <= 0) {
+        z.tick = z.interval;
+        const list = z.targetFaction === 'enemy' ? ctx.combat.enemiesIn(z.x, z.z, z.r, []) : ctx.combat.friendliesIn(z.x, z.z, z.r, []);
+        for (const u of list) {
+          if (z.kind === 'grip') {
+            if (u.isBoss) u.slowT = Math.max(u.slowT, 0.7);
+            else u.rootT = Math.max(u.rootT, 0.7);
+            u.gripT = 0.7;
+            ctx.combat.damage(u, z.dmg, { source: z.src, fromPlayer: true });
+          } else if (z.kind === 'poison') {
+            ctx.combat.damage(u, z.dmg, { source: z.src });
+          } else if (z.kind === 'curse') {
+            u.curseT = 0.8;
+          }
+        }
+        if (z.targetFaction === 'friendly' && z.kind !== 'curse') {
+          const pl = ctx.player;
+          if ((pl.pos.x - z.x) ** 2 + (pl.pos.z - z.z) ** 2 < z.r * z.r) ctx.combat.damagePlayer(z.dmg, z.src, {});
+        }
+      }
+      if (z.t >= z.dur) this.zones.splice(i, 1);
+    }
+    // 死神幻影
+    const reaper = ctx.magic.reaper;
+    if (reaper && reaper.visible) {
+      const ud = reaper.userData;
+      ud.t += dt;
+      const dur = ctx.data.skills.ultimate.duration;
+      const p = ctx.player;
+      const a = ud.t < 0.5 ? ud.t / 0.5 : ud.t > dur - 0.4 ? Math.max(0, (dur - ud.t) / 0.4) : 1;
+      reaper.position.set(p.pos.x - Math.sin(p.yaw) * 3.2, 0.5 + Math.sin(ud.t * 2) * 0.2, p.pos.z - Math.cos(p.yaw) * 3.2);
+      reaper.rotation.y = p.yaw;
+      reaper.scale.setScalar(1.25 + a * 0.35);
+      ud.mats[0].opacity = a * 0.38; ud.mats[1].opacity = a * 0.6; ud.mats[2].opacity = a;
+      ud.swing = (ud.swing ?? 1) + dt * 3;
+      const sw = Math.min(1, ud.swing);
+      ud.arm.rotation.set(-1.4 + Math.sin(sw * Math.PI) * 0.5, 0, -0.5 + sw * 2.0);
+      if (ud.t >= dur) reaper.visible = false;
+    }
+    // 無雙時環境變暗
+    const target = this.ultimateActive ? 1 : 0;
+    this.darken += (target - this.darken) * Math.min(1, dt * 4);
+  }
+  clear() {
+    this.timers.length = 0;
+    for (const p of this.projectiles) { this.scene.remove(p.m); this.projPool.push(p.m); }
+    this.projectiles.length = 0;
+    this.zones.length = 0;
+    this.waves.length = 0;
+    this.ultimateActive = false;
+  }
+}

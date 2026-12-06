@@ -1,0 +1,97 @@
+{
+  "combo": [
+    { "name": "橫斬",     "duration": 0.38, "hitTime": 0.14, "range": 3.0, "arc": 150, "mult": 1.0, "knock": 2.5, "lift": 0,   "window": 0.45, "move": 1.2 },
+    { "name": "反斬",     "duration": 0.38, "hitTime": 0.14, "range": 3.0, "arc": 150, "mult": 1.1, "knock": 2.5, "lift": 0,   "window": 0.45, "move": 1.2 },
+    { "name": "迴鐮",     "duration": 0.48, "hitTime": 0.2,  "range": 3.2, "arc": 360, "mult": 1.3, "knock": 3.5, "lift": 2,   "window": 0.45, "move": 0.6 },
+    { "name": "大迴旋斬", "duration": 0.6,  "hitTime": 0.26, "range": 4.4, "arc": 360, "mult": 1.6, "knock": 5,   "lift": 4,   "window": 0.5,  "move": 0.8, "hits": 2 },
+    { "name": "幽冥斬擊波","duration": 0.75, "hitTime": 0.3,  "range": 4.0, "arc": 200, "mult": 2.2, "knock": 11,  "lift": 6,   "window": 0.0,  "move": 1.6, "wave": { "speed": 22, "life": 0.55, "width": 6, "mult": 1.5 } }
+  ],
+  "charge": {
+    "name": "死亡漩渦", "minHold": 0.25, "maxHold": 1.6, "mpCost": 15,
+    "radiusMin": 4.5, "radiusMax": 9.5, "ticks": 6, "tickInterval": 0.18, "tickMult": 0.55,
+    "pull": 10, "explodeMult": 2.8, "explodeKnock": 14, "explodeLift": 7
+  },
+  "grip": {
+    "name": "亡者之握", "key": "L", "mpCost": 25, "cooldown": 9, "range": 14, "radius": 5.5,
+    "duration": 3.5, "tickInterval": 0.5, "tickMult": 0.35, "summonBonus": 0.5, "bossSlow": 0.5
+  },
+  "dodge": {
+    "name": "暗影步", "key": "Space", "cooldown": 0.9, "distance": 7, "duration": 0.28, "iframes": 0.38
+  },
+  "ultimate": {
+    "name": "死神降臨", "key": "I", "energyMax": 100, "duration": 3.4, "slashes": 5, "radius": 16,
+    "mult": 3.2, "summonBuff": 0.6, "summonBuffTime": 12, "summonHeal": 0.4,
+    "energyPerHit": 0.35, "energyPerKill": 1.0, "energyPerCapture": 12
+  },
+  "summonCommand": {
+    "mpRegen": 3.0, "focusRange": 30
+  },
+  "items": {
+    "healthPotion": {
+      "name": "生命藥水", "key": "1", "color": "#ff3a4a", "carryMax": 3, "startCount": 2,
+      "heal": 0.35, "dropChance": 0.035, "lowHpDropMult": 3, "desc": "立即恢復 35% 最大生命。"
+    },
+    "soulChalice": {
+      "name": "亡魂聖杯", "key": "2", "color": "#b060ff", "carryMax": 2, "startCount": 1,
+      "mpRestore": 0.5, "summonHeal": 0.5, "dropChance": 0.022,
+      "desc": "恢復 50% 魔力、清除所有召喚冷卻、治療軍團 50%，並免費補齊出戰軍團。"
+    },
+    "pickupRadius": 1.0, "magnetRadius": 3.2, "lifetime": 40, "useCooldown": 0.6
+  },
+  "weapons": [
+    { "tier": 1, "name": "初始白骨鐮刀", "atkBonus": 0,   "critBonus": 0,    "rangeMult": 1.0,  "color": "#9c5cff", "cost": 0 },
+    { "tier": 2, "name": "幽冥鐮刀",     "atkBonus": 12,  "critBonus": 0.03, "rangeMult": 1.08, "color": "#7a7cff", "cost": 120 },
+    { "tier": 3, "name": "深淵收割者",   "atkBonus": 30,  "critBonus": 0.06, "rangeMult": 1.16, "color": "#d040ff", "cost": 320 },
+    { "tier": 4, "name": "死神之鐮",     "atkBonus": 60,  "critBonus": 0.09, "rangeMult": 1.24, "color": "#ff3a6a", "cost": 700 },
+    { "tier": 5, "name": "永夜王權",     "atkBonus": 110, "critBonus": 0.12, "rangeMult": 1.34, "color": "#ffcc44", "cost": 1400 }
+  ],
+  "weaponUpgrade": {
+    "maxEnhance": 10,
+    "atkPctPerLevel": 0.05,
+    "critDmgPerLevel": 0.04,
+    "enhanceCost": [30, 40, 55, 70, 90, 120, 150, 190, 240, 300],
+    "costTierMult": 0.5,
+    "successRate": [1, 1, 1, 1, 1, 0.85, 0.75, 0.65, 0.55, 0.45],
+    "failBonus": 0.08,
+    "evolveRequire": 5,
+    "evolveKeepRatio": 0.5,
+    "runeCost": 60,
+    "runeSlotsByTier": [1, 2, 2, 3, 3],
+    "runes": [
+      { "id": "bloodthirst", "name": "嗜血符文", "desc": "女主角造成傷害的 3% 轉為生命", "stat": "lifesteal", "value": 0.03, "color": "#ff3a4a" },
+      { "id": "soulrend", "name": "裂魂符文", "desc": "暴擊率 +6%", "stat": "crit", "value": 0.06, "color": "#ffcc44" },
+      { "id": "hellfire", "name": "冥火符文", "desc": "蓄力、亡者之握、無雙傷害 +15%", "stat": "skillPct", "value": 0.15, "color": "#ff7020" },
+      { "id": "soulbind", "name": "魂縛符文", "desc": "召喚魔物攻擊力 +12%", "stat": "summonAtk", "value": 0.12, "color": "#b060ff" },
+      { "id": "wellspring", "name": "靈泉符文", "desc": "魔力恢復 +35%", "stat": "mpRegen", "value": 0.35, "color": "#4aa8ff" }
+    ]
+  },
+  "talents": {
+    "reaper": {
+      "name": "白骨死神", "desc": "強化鐮刀攻擊、近戰傷害、蓄力及暴擊。",
+      "nodes": [
+        { "id": "scytheMastery", "name": "鐮刀精通", "desc": "攻擊力 +6%／級", "max": 5, "stat": "atkPct", "per": 0.06 },
+        { "id": "cruelEdge",     "name": "殘酷之刃", "desc": "暴擊率 +3%／級", "max": 5, "stat": "crit", "per": 0.03 },
+        { "id": "deathBlow",     "name": "致命一擊", "desc": "暴擊傷害 +15%／級", "max": 5, "stat": "critDmg", "per": 0.15 },
+        { "id": "vortexLord",    "name": "漩渦之主", "desc": "蓄力攻擊傷害 +12%／級", "max": 5, "stat": "chargePct", "per": 0.12 }
+      ]
+    },
+    "queen": {
+      "name": "亡靈女王", "desc": "強化召喚數量、靈魂容量、魔物傷害及軍團能力。",
+      "nodes": [
+        { "id": "undeadMight",  "name": "亡者之力", "desc": "召喚魔物傷害 +8%／級", "max": 5, "stat": "summonAtk", "per": 0.08 },
+        { "id": "boneArmor",    "name": "骸骨重鎧", "desc": "召喚魔物生命 +10%／級", "max": 5, "stat": "summonHp", "per": 0.10 },
+        { "id": "soulVessel",   "name": "靈魂容器", "desc": "靈魂容量 +1／級", "max": 3, "stat": "soulCap", "per": 1 },
+        { "id": "legionCall",   "name": "軍團號令", "desc": "召喚上限 +1／級", "max": 2, "stat": "summonCap", "per": 1 }
+      ]
+    },
+    "witch": {
+      "name": "深淵女巫", "desc": "強化暗影魔法、範圍技能、控制效果及魔力恢復。",
+      "nodes": [
+        { "id": "shadowPower", "name": "暗影之力", "desc": "亡者之握／無雙傷害 +10%／級", "max": 5, "stat": "magicPct", "per": 0.10 },
+        { "id": "graspTime",   "name": "永恆之握", "desc": "亡者之握持續 +0.4 秒／級", "max": 5, "stat": "gripTime", "per": 0.4 },
+        { "id": "manaFlow",    "name": "魔力湧泉", "desc": "魔力恢復 +20%／級", "max": 5, "stat": "mpRegen", "per": 0.2 },
+        { "id": "darkTide",    "name": "暗潮", "desc": "無雙能量獲取 +10%／級", "max": 5, "stat": "energyGain", "per": 0.1 }
+      ]
+    }
+  }
+}

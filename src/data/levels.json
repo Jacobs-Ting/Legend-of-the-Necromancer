@@ -1,0 +1,41 @@
+{
+  "player": {
+    "base": { "hp": 300, "mp": 100, "atk": 30, "def": 5, "crit": 0.08, "critDmg": 1.6, "speed": 6, "mpRegen": 4, "summonPower": 1.0 },
+    "perLevel": { "hp": 22, "mp": 6, "atk": 3.2, "def": 0.8 },
+    "maxLevel": 50,
+    "expCurve": { "base": 40, "pow": 1.6 },
+    "enemyScalePerLevel": { "hp": 0.04, "atk": 0.03 },
+    "talentPointsPerLevel": 1
+  },
+  "spawnPacing": {
+    "queueInterval": 0.18,
+    "ambientInterval": 1.2,
+    "ambientGroupMin": 2,
+    "ambientGroupMax": 3,
+    "portalInterval": 7,
+    "portalCount": 2
+  },
+  "armyCaps": [
+    { "level": 1,  "summonCap": 3,  "soulCap": 3 },
+    { "level": 5,  "summonCap": 4,  "soulCap": 5 },
+    { "level": 10, "summonCap": 5,  "soulCap": 8 },
+    { "level": 20, "summonCap": 8,  "soulCap": 16 },
+    { "level": 30, "summonCap": 12, "soulCap": 28 },
+    { "level": 40, "summonCap": 16, "soulCap": 45 },
+    { "level": 50, "summonCap": 20, "soulCap": 60 }
+  ],
+  "titles": [
+    { "level": 1,  "title": "甦醒的死靈法師" },
+    { "level": 5,  "title": "墓園的低語者" },
+    { "level": 10, "title": "骸骨支配者" },
+    { "level": 20, "title": "亡靈統帥" },
+    { "level": 30, "title": "深淵女爵" },
+    { "level": 40, "title": "白骨女王" },
+    { "level": 50, "title": "永夜女王" }
+  ],
+  "quality": {
+    "low":    { "name": "低", "pixelRatio": 0.75, "shadows": false, "bloom": false, "maxEnemies": 70,  "particles": 1500, "fogParticles": 0,  "antialias": false },
+    "medium": { "name": "中", "pixelRatio": 1.0,  "shadows": false, "bloom": true,  "maxEnemies": 110, "particles": 3000, "fogParticles": 14, "antialias": true },
+    "high":   { "name": "高", "pixelRatio": 1.5,  "shadows": true,  "bloom": true,  "maxEnemies": 220, "particles": 5000, "fogParticles": 24, "antialias": true }
+  }
+}

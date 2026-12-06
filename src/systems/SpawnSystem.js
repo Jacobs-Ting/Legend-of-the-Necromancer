@@ -1,0 +1,237 @@
+// 敵人分批生成（物件池）＋ 關卡事件導演（伏擊、包圍、精英、傳送門、守護祭壇、限時殲滅、Boss）
+import { Enemy } from '../entities/Enemy.js';
+import { Boss } from '../entities/Boss.js';
+import { WitchBoss } from '../entities/WitchBoss.js';
+import { ArchangelBoss } from '../entities/ArchangelBoss.js';
+
+// Boss 種類對應的 AI 類別（新 Boss 在此註冊）
+const BOSS_CLASSES = { guardian: Boss, plagueWitch: WitchBoss, fallenArchangel: ArchangelBoss };
+import { Unit } from '../entities/Unit.js';
+import { GothicBuildingFactory } from '../models/GothicBuildingFactory.js';
+
+export class SpawnSystem {
+  constructor(ctx, scene) {
+    this.ctx = ctx;
+    this.scene = scene;
+    this.pool = [];
+    this.queue = []; // 分批生成佇列
+    this.ambientT = 0;
+    this.eventIdx = -1;
+    this.event = null;
+    this.ev = {};
+    this.portals = [];
+    this.done = false;
+  }
+  get maxEnemies() { return this.ctx.quality.maxEnemies; }
+  aliveCount() { let n = 0; for (const e of this.ctx.enemies) if (!e.dying) n++; return n; }
+
+  spawnEnemy(type, x, z, opts = {}) {
+    const ctx = this.ctx;
+    const data = ctx.data.monsters.monsters[type];
+    const e = opts.boss ? new (BOSS_CLASSES[type] || Boss)() : (this.pool.pop() || new Enemy());
+    // 敵人強度隨女主角等級成長，避免後期毫無威脅
+    const sc = ctx.data.levels.player.enemyScalePerLevel || { hp: 0, atk: 0 };
+    const lv = ctx.progression.profile.level - 1;
+    const hpMult = (opts.hpMult || 1) * (1 + sc.hp * lv);
+    const atkMult = (opts.atkMult || 1) * (1 + sc.atk * lv);
+    e.init(type, data, { x, z, aggro: opts.aggro ?? true, elite: opts.elite, targetAltar: opts.targetAltar, hp: Math.round(data.hp * hpMult), atk: Math.round(data.atk * atkMult), boss: opts.boss });
+    ctx.collision.resolve(e.pos, e.radius);
+    ctx.enemies.push(e);
+    const s = ctx.progression.profile.seen;
+    if (!s[type]) s[type] = 1;
+    return e;
+  }
+  /** 分批：每幀最多生成數隻，避免單幀卡頓 */
+  enqueue(type, x, z, opts) { this.queue.push({ type, x, z, opts }); }
+  release(e) { if (!(e instanceof Boss)) this.pool.push(e); }
+
+  /** 在女主角周圍畫面外的位置找生成點 */
+  ringPoint(minR, maxR, bias = null) {
+    const p = this.ctx.player.pos;
+    const b = this.ctx.collision.bounds;
+    for (let k = 0; k < 8; k++) {
+      let a = Math.random() * Math.PI * 2;
+      if (bias && Math.random() < 0.6) a = Math.atan2(bias.x - p.x, bias.z - p.z) + (Math.random() - 0.5) * 1.6;
+      const r = minR + Math.random() * (maxR - minR);
+      const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
+      if (x > b.minX + 2 && x < b.maxX - 2 && z > b.minZ + 2 && z < b.maxZ - 2) return { x, z };
+    }
+    return { x: Math.max(b.minX + 3, Math.min(b.maxX - 3, p.x + 20)), z: p.z };
+  }
+
+  // ================================================================ 關卡事件
+  start(chapter) {
+    this.chapter = chapter;
+    this.events = chapter.events;
+    this.eventIdx = -1;
+    this.done = false;
+    this.next();
+  }
+  next() {
+    const ctx = this.ctx;
+    this.eventIdx++;
+    if (this.eventIdx >= this.events.length) { this.done = true; this.event = null; ctx.battle.victory(); return; }
+    const ev = this.events[this.eventIdx];
+    this.event = ev;
+    this.ev = { t: 0, kills0: ctx.combat.kos, portalsLeft: 0, elitesLeft: 0, captures0: ctx.battle.stageCaptures };
+    if (ev.banner) ctx.hud.banner(ev.banner, ev.boss ? 'boss' : 'event');
+    if (ev.id !== 'awaken') ctx.audio.play('eventHorn');
+    for (const s of ev.spawn || []) {
+      for (let i = 0; i < s.count; i++) {
+        const a = Math.random() * Math.PI * 2, r = Math.random() * (s.spread || 3);
+        this.enqueue(s.type, s.at[0] + Math.cos(a) * r, s.at[1] + Math.sin(a) * r, { aggro: ev.id !== 'awaken' });
+      }
+    }
+    if (ev.surround) {
+      const p = ctx.player.pos;
+      for (let i = 0; i < ev.surround.count; i++) {
+        const a = (i / ev.surround.count) * Math.PI * 2;
+        const r = ev.surround.radius + (i % 3) * 1.6;
+        const t = ev.surround.types[i % ev.surround.types.length];
+        this.enqueue(t, p.x + Math.sin(a) * r, p.z + Math.cos(a) * r, { aggro: true });
+      }
+      ctx.magic.circle({ x: p.x, z: p.z, radius: ev.surround.radius, duration: 2, color: 'red', spin: 1 });
+      ctx.cameraCtl.shake(0.4);
+    }
+    if (ev.portals) {
+      for (const [x, z] of ev.portals) this.makePortal(x, z, ev.portalHp, ev.portalStyle);
+      this.ev.portalsLeft = ev.portals.length;
+      this.ev.portalsTotal = ev.portals.length;
+    }
+    if (ev.altar) {
+      ctx.battle.activateAltar(ev.altar[0], ev.altar[1], ev.altarHp);
+      this.ev.remain = ev.duration;
+    }
+    if (ev.elites) {
+      for (const el of ev.elites) this.spawnEnemy(el.type, el.at[0], el.at[1], { elite: true, hpMult: el.hpMult ?? 2.6, atkMult: el.atkMult ?? 1.1, aggro: true });
+      this.ev.elitesLeft = ev.elites.length;
+      this.ev.elitesTotal = ev.elites.length;
+    }
+    if (ev.duration && ev.kills) { this.ev.remain = ev.duration; this.ev.purge = true; }
+    if (ev.boss) {
+      const m = ctx.data.monsters.monsters[ev.boss.type];
+      const boss = this.spawnEnemy(ev.boss.type, ev.boss.at[0], ev.boss.at[1], { boss: true, hpMult: 3.6, atkMult: 1.0 });
+      boss.yaw = 0;
+      ctx.battle.setBoss(boss, m.name);
+    }
+    ctx.hud.setObjective(this.objectiveText());
+  }
+  objectiveText() {
+    const ev = this.event;
+    if (!ev) return '';
+    const ctx = this.ctx;
+    const e = this.ev;
+    return ev.objective
+      .replace('{a}', String(Math.min(3, this.ctx.summon.usage().count)))
+      .replace('{k}', String(ev.complete.timedKills ? ctx.combat.kos - e.kills0 : Math.min(ev.complete.kills || 0, ctx.combat.kos - e.kills0)))
+      .replace('{p}', String((e.portalsTotal || 0) - e.portalsLeft))
+      .replace('{e}', String((e.elitesTotal || 0) - e.elitesLeft))
+      .replace('{t}', String(Math.max(0, Math.ceil(e.remain || 0))));
+  }
+  makePortal(x, z, hp, style) {
+    const ctx = this.ctx;
+    const g = style === 'cauldron' ? GothicBuildingFactory.plagueCauldron() : style === 'idol' ? GothicBuildingFactory.darkIdol() : GothicBuildingFactory.portal();
+    g.position.set(x, 0, z);
+    this.scene.add(g);
+    const u = new Unit();
+    u.init('portal', { name: style === 'cauldron' ? '瘟疫煉鍋' : style === 'idol' ? '黑暗聖像' : '魔物傳送門', model: null, radius: 2, scale: 1, hp, atk: 0, speed: 0 }, 'enemy', { x, z });
+    u.structure = true;
+    u.state = 'idle';
+    u.stateT = 1;
+    u.superArmor = true;
+    u.group = g;
+    u.spawnT = 1.5;
+    ctx.collision.addCircle(x, z, 1.6);
+    this.portals.push(u);
+    ctx.structures.push(u);
+    ctx.magic.circle({ x, z, radius: 4, duration: 1.5, color: 'red', spin: 2 });
+  }
+  onEnemyKilled(u) {
+    const e = this.ev;
+    if (u.isElite && this.event && this.event.elites) e.elitesLeft = Math.max(0, e.elitesLeft - 1);
+  }
+  onPortalDestroyed(u) {
+    this.ev.portalsLeft = Math.max(0, this.ev.portalsLeft - 1);
+    const i = this.portals.indexOf(u);
+    if (i >= 0) this.portals.splice(i, 1);
+  }
+
+  update(dt) {
+    const ctx = this.ctx;
+    // 分批生成：依 spawnPacing 間隔逐隻出現，避免瞬間湧出大量敵人
+    const pace = ctx.data.levels.spawnPacing;
+    this.queueT = (this.queueT || 0) - dt;
+    if (this.queue.length && this.queueT <= 0 && this.aliveCount() < this.maxEnemies) {
+      const q = this.queue.shift();
+      this.spawnEnemy(q.type, q.x, q.z, q.opts);
+      this.queueT = pace.queueInterval;
+    }
+    const ev = this.event;
+    if (!ev || ctx.battle.ended) return;
+    const e = this.ev;
+    e.t += dt;
+    // 背景持續生成，維持戰場密度
+    if (ev.ambient) {
+      this.ambientT -= dt;
+      const target = Math.floor(this.maxEnemies * ev.ambient.density);
+      if (this.ambientT <= 0 && this.aliveCount() + this.queue.length < target) {
+        this.ambientT = pace.ambientInterval * (0.8 + Math.random() * 0.4);
+        const bias = ev.portals ? null : (ev.boss ? { x: ev.boss.at[0], z: ev.boss.at[1] } : null);
+        const pt = this.ringPoint(20, 30, bias);
+        const grp = pace.ambientGroupMin + Math.floor(Math.random() * (pace.ambientGroupMax - pace.ambientGroupMin + 1));
+        const type = ev.ambient.types[Math.floor(Math.random() * ev.ambient.types.length)];
+        for (let i = 0; i < grp; i++) {
+          const altar = ev.ambient.targetAltar && Math.random() < ev.ambient.targetAltar;
+          let x = pt.x + (Math.random() - 0.5) * 3, z = pt.z + (Math.random() - 0.5) * 3;
+          if (altar && ctx.battle.altar) { const a = Math.random() * Math.PI * 2; x = ctx.battle.altar.pos.x + Math.cos(a) * 24; z = ctx.battle.altar.pos.z + Math.sin(a) * 24; }
+          this.enqueue(type, x, z, { aggro: true, targetAltar: altar });
+        }
+      }
+    }
+    // 傳送門持續吐出魔物
+    for (const p of this.portals) {
+      p.spawnT -= dt;
+      if (p.group.userData.swirl) p.group.userData.swirl.rotation.z += dt * 3;
+      const pc = p.group.userData.cauldron ? 0x7dff3a : 0xff3020;
+      if (Math.random() < dt * 10) ctx.particles.emit({ x: p.pos.x, y: p.group.userData.cauldron ? 1.6 : 2.4, z: p.pos.z, count: 1, radius: 1.5, up: p.group.userData.cauldron ? 2 : 0.5, speed: 1, color: pc, size: 0.5, life: 0.8 });
+      if (p.spawnT <= 0 && this.aliveCount() < this.maxEnemies) {
+        p.spawnT = pace.portalInterval;
+        const types = this.chapter.enemyTypes;
+        for (let i = 0; i < pace.portalCount; i++) this.enqueue(types[Math.floor(Math.random() * types.length)], p.pos.x + (Math.random() - 0.5) * 3, p.pos.z + 2 + Math.random() * 2, { aggro: true });
+        ctx.particles.emit({ x: p.pos.x, y: 2.4, z: p.pos.z, count: 25, speed: 5, up: 1, color: pc, size: 0.6, life: 0.6 });
+      }
+    }
+    // 計時
+    if (e.remain !== undefined) e.remain -= dt;
+    // 完成條件
+    const c = ev.complete || {};
+    let done = false;
+    if (c.captures && ctx.battle.stageCaptures - e.captures0 >= c.captures) done = true;
+    // 保險機制：沒有背景生成的事件，若敵人全滅、場上無骸骨且無進行中的儀式超過 4 秒，直接推進
+    if (!ev.ambient && !ev.boss && !this.queue.length && this.aliveCount() === 0 && !ctx.loot.piles.length && !ctx.capture.rituals.length) {
+      e.idleT = (e.idleT || 0) + dt;
+      if (e.idleT > 4) done = true;
+    } else e.idleT = 0;
+    if (c.activeSummons && ctx.summon.usage().count >= c.activeSummons) done = true;
+    if (c.orTime && e.t >= c.orTime) done = true;
+    if (c.kills && ctx.combat.kos - e.kills0 >= c.kills) done = true;
+    if (c.portals && e.portalsLeft <= 0 && e.t > 1) done = true;
+    if (c.elites && e.elitesLeft <= 0 && e.t > 1) done = true;
+    if (c.survive && e.remain <= 0) { done = true; ctx.battle.altarSurvived(); }
+    if (c.timedKills) {
+      const k = ctx.combat.kos - e.kills0;
+      if (k >= ev.kills) { done = true; ctx.battle.purgeSuccess(ev.bonus); }
+      else if (e.remain <= 0) { done = true; ctx.hud.toast('限時殲滅未達成，繼續前進', 'warn'); }
+    }
+    if (c.boss && ctx.battle.bossDefeated) done = true;
+    if (c.bossCaptured && ctx.battle.bossCaptured) done = true;
+    if (this._objT === undefined || (this._objT -= dt) <= 0) { this._objT = 0.25; ctx.hud.setObjective(this.objectiveText()); }
+    if (done) this.next();
+  }
+  clear() {
+    this.queue.length = 0;
+    for (const p of this.portals) this.scene.remove(p.group);
+    this.portals.length = 0;
+    this.event = null;
+  }
+}
