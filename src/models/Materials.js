@@ -36,6 +36,15 @@ export function baseMaterials() {
     gargoyleStone: std(0x6a6872, { roughness: 0.95 }),
     blackGold: std(0x3a3442, { metalness: 0.8, roughness: 0.32 }),
     holyFire: new THREE.MeshStandardMaterial({ color: 0x301000, emissive: 0xffa030, emissiveIntensity: 2.4 }),
+    // 第四章：深淵魔窟
+    obsidian: std(0x3a3442, { metalness: 0.3, roughness: 0.3, emissive: 0x200604, emissiveIntensity: 0.5 }),
+    lava: new THREE.MeshStandardMaterial({ color: 0x3a0c00, emissive: 0xff5a10, emissiveIntensity: 2.6, roughness: 0.5 }),
+    abyssCrystal: new THREE.MeshStandardMaterial({ color: 0x3a1050, emissive: 0xb050ff, emissiveIntensity: 1.3, roughness: 0.15, metalness: 0.3 }),
+    chitin: std(0x2a2430, { roughness: 0.55, metalness: 0.2 }),
+    // 第五章：永夜皇城
+    crimson: new THREE.MeshStandardMaterial({ color: 0x6a0e1a, roughness: 0.85, side: THREE.DoubleSide }),
+    bloodGlow: new THREE.MeshStandardMaterial({ color: 0x300008, emissive: 0xff2038, emissiveIntensity: 2.2 }),
+    royalPlate: std(0x2c2834, { metalness: 0.75, roughness: 0.35 }),
   };
   return _cache;
 }
@@ -58,6 +67,10 @@ export function factionMaterials(faction) {
     v.flesh = std(0x5a5068, { roughness: 0.9, emissive: 0x1a0a2a, emissiveIntensity: 0.4 });
     v.rust = std(0x4a3a58, { metalness: 0.5, roughness: 0.7 });
     v.metal = std(0x4c4a60, { metalness: 0.8, roughness: 0.4, emissive: 0x120620, emissiveIntensity: 0.4 });
+    // 收伏後的熔岩魔物：地火轉為冥紫色
+    v.lava = new THREE.MeshStandardMaterial({ color: 0x240830, emissive: 0xb048ff, emissiveIntensity: 2.4, roughness: 0.5 });
+    v.bloodGlow = new THREE.MeshStandardMaterial({ color: 0x200830, emissive: 0xc050ff, emissiveIntensity: 2.2 });
+    v.crimson = new THREE.MeshStandardMaterial({ color: 0x3a1450, roughness: 0.85, side: THREE.DoubleSide });
   }
   if (faction === 'silhouette') {
     const black = new THREE.MeshBasicMaterial({ color: 0x08060c });

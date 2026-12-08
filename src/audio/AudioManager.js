@@ -189,6 +189,16 @@ export class AudioManager {
         this._osc('sine', 120, 40, t, 0.5, 0.5);
         break;
       }
+      case 'fireBreath': { // 龍息：低頻轟鳴＋嘶嘶火焰
+        const g = this._noise(t, 1.6, 0.55, 'lowpass', 1400, 500, 0.9, null, 0.15); this._wet(g);
+        this._osc('sawtooth', 60, 38, t, 1.4, 0.18, null, 0.2);
+        break;
+      }
+      case 'crystal': { // 魔晶碎裂：清脆高頻
+        [1760, 2349, 2960].forEach((f, i) => { const g = this._osc('triangle', f, f * 0.7, t + i * 0.03, 0.35, 0.06).g; this._wet(g); });
+        this._noise(t, 0.25, 0.35, 'highpass', 4000, 2000, 1);
+        break;
+      }
       case 'choir': this._pad([220, 277.2, 329.6, 440], t, 2.4, 0.12, 'triangle'); break;
       case 'cackle': {
         // 女巫尖笑：一串音高下滑的短促「哈」

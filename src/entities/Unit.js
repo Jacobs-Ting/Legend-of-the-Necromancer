@@ -56,6 +56,9 @@ export class Unit {
     this.curseT = 0;
     this.poisonT = 0;
     this.tauntT = 0;
+    // 寶石流派／永夜模式狀態
+    this.hexBleedT = 0; this.hexSlowT = 0; this.hexStacks = 0; this.hexTick = 0;
+    this.affixes = null; this.affixRaged = false; this.resonant = false;
     this.tauntBy = null;
     this.buffT = 0;
     this.isBoss = !!opts.boss;

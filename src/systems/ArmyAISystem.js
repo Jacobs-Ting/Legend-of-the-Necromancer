@@ -108,8 +108,14 @@ export class ArmyAISystem {
       u.state = 'MoveToTarget';
       return;
     }
-    // 目標仍有效則維持
-    if (u.target && u.target.alive && !u.target.dying) {
+    // 流派共鳴：弓手攔截／狂戰士護衛（優先攻擊靠近女主角的敵人）
+    if (ctx.school && this.mode !== 'focus') {
+      const it = ctx.school.pickTarget(u);
+      if (it) { u.target = it; u.state = 'MoveToTarget'; return; }
+    }
+    // 目標仍有效則維持（咒師：目前目標沒被詛咒時重新搜尋）
+    const hexRetarget = ctx.school && ctx.school.id === 'hexer' && u.target && !(u.target.hexBleedT > 0 || u.target.hexSlowT > 0) && !u.target.isBoss && !u.target.structure;
+    if (!hexRetarget && u.target && u.target.alive && !u.target.dying) {
       const d2 = u.dist2To(u.target);
       const okDefend = this.mode !== 'defend' || p.pos.distanceToSquared(u.target.pos) < 64;
       if (d2 < 18 * 18 && okDefend) { u.state = 'MoveToTarget'; return; }
@@ -120,6 +126,7 @@ export class ArmyAISystem {
     const list = ctx.grid.query(cx, cz, r, _list, isEnemy);
     let best = null, bd = Infinity;
     const preferRanged = u.model === 'hound';
+    const hexer = ctx.school && ctx.school.id === 'hexer';
     for (const e of list) {
       let d = (e.pos.x - u.pos.x) ** 2 + (e.pos.z - u.pos.z) ** 2;
       if (preferRanged) { // 骸犬：優先遠程與低血量目標
@@ -127,6 +134,7 @@ export class ArmyAISystem {
         d *= 0.5 + e.hp / e.maxHp;
       }
       if (e.gripT > 0) d *= 0.7;
+      if (hexer && (e.hexBleedT > 0 || e.hexSlowT > 0)) d *= 0.25; // 咒師：優先攻擊被詛咒的敵人
       if (d < bd) { bd = d; best = e; }
     }
     u.target = best;

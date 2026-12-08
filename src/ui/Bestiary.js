@@ -35,7 +35,7 @@ export class MonsterViewer {
     if (this.group) this.scene.remove(this.group.root);
     const mats = factionMaterials(known ? 'friendly' : 'silhouette');
     this.group = MonsterFactory.buildGroup(data.model, mats);
-    const s = data.model === 'dragon' ? 0.55 : data.model === 'guardian' || data.model === 'minotaur' ? 0.85 : 1;
+    const s = data.model === 'dragon' ? 0.55 : data.model === 'guardian' || data.model === 'minotaur' ? 0.85 : data.model === 'crystalSpider' ? 0.8 : data.model === 'eternalEmperor' ? 0.62 : 1;
     this.group.root.scale.setScalar(s * (advanced ? 1.08 : 1));
     this.scene.add(this.group.root);
     const h = this.group.def.height * s;

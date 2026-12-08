@@ -1,0 +1,341 @@
+{
+  "unlockChapter": "ch4",
+  "introQuality": 1,
+  "qualities": [
+    {
+      "id": 0,
+      "name": "碎裂",
+      "color": "#9a9a9a"
+    },
+    {
+      "id": 1,
+      "name": "完整",
+      "color": "#d8d8d8"
+    },
+    {
+      "id": 2,
+      "name": "無瑕",
+      "color": "#7ad0ff"
+    },
+    {
+      "id": 3,
+      "name": "完美",
+      "color": "#c080ff"
+    },
+    {
+      "id": 4,
+      "name": "皇家",
+      "color": "#ffcf50"
+    }
+  ],
+  "synthCost": [
+    100,
+    200,
+    400,
+    800
+  ],
+  "synthNeed": 3,
+  "types": {
+    "ruby": {
+      "name": "紅寶石",
+      "school": "berserker",
+      "schoolName": "狂戰士",
+      "color": "#ff2a3a",
+      "hex": 16722490,
+      "desc": "自己衝第一線：越殘血越強，擊殺回血。",
+      "resonanceRoles": [
+        "ranged"
+      ],
+      "resonanceName": "遠程魔物",
+      "skillNames": {
+        "combo": "血刃狂舞",
+        "charge": "旋風斬",
+        "dodge": "血路衝鋒",
+        "ult": "血月狂宴"
+      },
+      "comboSpeed": 0.85,
+      "finisher": {
+        "range": 3.6,
+        "arc": 360,
+        "mult": 2.5,
+        "knock": 9,
+        "lift": 5
+      },
+      "whirl": {
+        "minDur": 1.0,
+        "maxDur": 3.0,
+        "interval": 0.25,
+        "radius": 3.4,
+        "mult": 0.6,
+        "moveMult": 0.75
+      },
+      "rageMax": [
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.75
+      ],
+      "rageFullAt": 0.2,
+      "killHeal": [
+        0.01,
+        0.015,
+        0.02,
+        0.025,
+        0.03
+      ],
+      "dashMult": 1.2,
+      "bloodMoon": {
+        "duration": 8,
+        "attackSpeed": 0.5,
+        "lifesteal": 0.1,
+        "blastRadius": 8,
+        "blastMult": 2.5
+      },
+      "damageTaken": 0.15
+    },
+    "emerald": {
+      "name": "綠寶石",
+      "school": "archer",
+      "schoolName": "弓手",
+      "color": "#30ff8a",
+      "hex": 3211146,
+      "desc": "遠程輸出：骨箭攻擊，距離越遠傷害越高。",
+      "resonanceRoles": [
+        "melee",
+        "assault",
+        "air"
+      ],
+      "resonanceName": "近戰／突擊／空中魔物",
+      "skillNames": {
+        "combo": "骨箭連射",
+        "charge": "穿透扇射",
+        "dodge": "鷹步",
+        "ult": "骨箭暴雨"
+      },
+      "arrow": {
+        "range": 14,
+        "speed": 30,
+        "mult": 0.72,
+        "pierceEvery": 3,
+        "finisherCount": 3,
+        "finisherSpread": 0.22,
+        "aimRange": 16
+      },
+      "volley": {
+        "minCount": 1,
+        "maxCount": 5,
+        "spread": 0.55,
+        "mult": 1.5
+      },
+      "farDist": 6,
+      "farBonus": [
+        0.15,
+        0.2,
+        0.25,
+        0.3,
+        0.4
+      ],
+      "critBonus": [
+        0.05,
+        0.075,
+        0.1,
+        0.125,
+        0.15
+      ],
+      "empowerTime": 2,
+      "rain": {
+        "duration": 4,
+        "radius": 10,
+        "interval": 0.08,
+        "hitRadius": 1.5,
+        "mult": 0.7
+      },
+      "closeDist": 3,
+      "closeDamageTaken": 0.2
+    },
+    "sapphire": {
+      "name": "藍寶石",
+      "school": "hexer",
+      "schoolName": "咒師",
+      "color": "#3a9aff",
+      "hex": 3840767,
+      "desc": "自己不造成物理傷害：詛咒敵人，讓軍團打出三倍傷害。",
+      "resonanceRoles": [
+        "tank"
+      ],
+      "resonanceName": "坦克魔物",
+      "skillNames": {
+        "combo": "損血咒",
+        "charge": "遲緩咒",
+        "dodge": "詛咒陣",
+        "ult": "冥咒新星"
+      },
+      "bleed": {
+        "pct": [
+          0.1,
+          0.12,
+          0.14,
+          0.17,
+          0.2
+        ],
+        "duration": 6,
+        "maxStacks": 3,
+        "tick": 0.5,
+        "range": 6
+      },
+      "slow": {
+        "radiusMin": 4,
+        "radiusMax": 7,
+        "durMin": 4,
+        "durMax": 7,
+        "bossSlowScale": 0.6,
+        "attackSlow": 0.6
+      },
+      "summonMult": 3,
+      "field": {
+        "duration": 3,
+        "radius": 2.6,
+        "interval": 0.5
+      },
+      "nova": {
+        "radius": 26,
+        "slowDur": 6,
+        "stacks": 2,
+        "summonBuffTime": 8
+      },
+      "wave": {
+        "speed": 20,
+        "life": 0.65,
+        "width": 3.2,
+        "stacks": 2
+      }
+    }
+  },
+  "resonance": {
+    "berserker": {
+      "summonDmg": 0.25,
+      "combatWindow": 4,
+      "guardRadius": 7
+    },
+    "archer": {
+      "hpBonus": 0.3,
+      "interceptRadius": 6
+    },
+    "hexer": {
+      "hpBonus": 0.4,
+      "tauntRadius": 7,
+      "tauntEvery": 2,
+      "tauntTime": 2.5,
+      "atkBonus": 0.5
+    }
+  },
+  "nightmare": {
+    "tiers": [
+      {
+        "tier": 1,
+        "name": "永夜 I",
+        "hp": 1.6,
+        "atk": 1.25,
+        "affixes": 1,
+        "reward": 1.5,
+        "gemWeights": [
+          0.6,
+          0.4,
+          0,
+          0,
+          0
+        ]
+      },
+      {
+        "tier": 2,
+        "name": "永夜 II",
+        "hp": 2.2,
+        "atk": 1.5,
+        "affixes": 1,
+        "reward": 2.0,
+        "gemWeights": [
+          0,
+          0.6,
+          0.4,
+          0,
+          0
+        ]
+      },
+      {
+        "tier": 3,
+        "name": "永夜 III",
+        "hp": 3.0,
+        "atk": 1.8,
+        "affixes": 2,
+        "reward": 2.5,
+        "gemWeights": [
+          0,
+          0,
+          0.6,
+          0.4,
+          0
+        ]
+      },
+      {
+        "tier": 4,
+        "name": "永夜 IV",
+        "hp": 4.0,
+        "atk": 2.2,
+        "affixes": 2,
+        "reward": 3.0,
+        "gemWeights": [
+          0,
+          0,
+          0.15,
+          0.85,
+          0
+        ]
+      },
+      {
+        "tier": 5,
+        "name": "永夜 V",
+        "hp": 5.5,
+        "atk": 2.6,
+        "affixes": 3,
+        "reward": 4.0,
+        "gemWeights": [
+          0,
+          0,
+          0,
+          0.7,
+          0.3
+        ]
+      }
+    ],
+    "portalHpScale": 0.45,
+    "eliteGemChance": 0.25,
+    "affixes": [
+      {
+        "id": "molten",
+        "name": "熔火",
+        "desc": "死亡時留下火池"
+      },
+      {
+        "id": "swift",
+        "name": "迅捷",
+        "desc": "移動速度 +40%"
+      },
+      {
+        "id": "stalwart",
+        "name": "堅韌",
+        "desc": "受控制時間減半"
+      },
+      {
+        "id": "hexward",
+        "name": "咒抗",
+        "desc": "詛咒持續時間減半"
+      },
+      {
+        "id": "vengeful",
+        "name": "復仇",
+        "desc": "生命低於 30% 時狂暴"
+      }
+    ]
+  }
+}

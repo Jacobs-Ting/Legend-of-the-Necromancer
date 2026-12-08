@@ -1,10 +1,50 @@
 // 選單與面板：標題、暫停、圖鑑/軍團/天賦、結算、失敗、城堡設施（王座、鍛造、傳送門）
 import { Bestiary } from './Bestiary.js';
+import titleArt from '../assets/title_art.webp'; // 標題主視覺（建置時內嵌）
 import { ArmyEditor } from './ArmyEditor.js';
 import { Settings } from './Settings.js';
 import { WeaponViewer } from './WeaponViewer.js';
 
 const fmtTime = (s) => `${Math.floor(s / 60)} 分 ${String(Math.floor(s % 60)).padStart(2, '0')} 秒`;
+
+const _pct = (v) => `${Math.round(v * 1000) / 10}%`;
+/** 寶石流派效果說明（依品質帶入數值） */
+export function schoolEffects(gd, type, q) {
+  const t = gd.types[type];
+  const v = (a) => (Array.isArray(a) ? a[q] : a);
+  if (t.school === 'berserker') return [
+    `J ${t.skillNames.combo}：連段加快，第 5 段為半徑 ${t.finisher.range} 的範圍劈砍（${Math.round(t.finisher.mult * 100)}%）`,
+    `K ${t.skillNames.charge}：最長 ${t.whirl.maxDur} 秒，可邊轉邊移動，每 ${t.whirl.interval} 秒 ${Math.round(t.whirl.mult * 100)}% 傷害`,
+    `血怒：生命越低攻擊越高，最高 +${_pct(v(t.rageMax))}`,
+    `嗜殺：每次擊殺回復 ${_pct(v(t.killHeal))} 最大生命`,
+    `閃避：${t.skillNames.dodge}，路徑上的敵人受到 ${Math.round(t.dashMult * 100)}% 傷害`,
+    `I ${t.skillNames.ult}：${t.bloodMoon.duration} 秒內攻速 +${_pct(t.bloodMoon.attackSpeed)}、吸血 ${_pct(t.bloodMoon.lifesteal)}`,
+    `代價：受到的傷害 +${_pct(t.damageTaken)}`,
+  ];
+  if (t.school === 'archer') return [
+    `J ${t.skillNames.combo}：射出骨箭（射程 ${t.arrow.range}），每 ${t.arrow.pierceEvery} 箭穿透一次`,
+    `K ${t.skillNames.charge}：最多 ${t.volley.maxCount} 支扇形穿透骨箭（每支 ${Math.round(t.volley.mult * 100)}%）`,
+    `遠射：距離敵人 ≥${t.farDist} 時傷害 +${_pct(v(t.farBonus))}`,
+    `鷹眼：暴擊率 +${_pct(v(t.critBonus))}`,
+    `閃避：${t.skillNames.dodge}，之後 ${t.empowerTime} 秒內下一箭必定暴擊`,
+    `I ${t.skillNames.ult}：半徑 ${t.rain.radius} 的箭雨，持續 ${t.rain.duration} 秒`,
+    `代價：敵人近身（${t.closeDist} 以內）時受到的傷害 +${_pct(t.closeDamageTaken)}`,
+  ];
+  return [
+    `J ${t.skillNames.combo}：每秒損失 ${_pct(v(t.bleed.pct))} 攻擊力 × 層數的生命（${t.bleed.duration} 秒，最多 ${t.bleed.maxStacks} 層）；第 5 段射出詛咒波`,
+    `K ${t.skillNames.charge}：半徑 ${t.slow.radiusMin}～${t.slow.radiusMax} 的敵人減速 ${t.slow.durMin}～${t.slow.durMax} 秒（攻擊也變慢）`,
+    `冥咒印記：被詛咒的敵人受到召喚物攻擊時傷害 ×${t.summonMult}`,
+    `閃避：留下 ${t.field.duration} 秒的${t.skillNames.dodge}，經過的敵人中損血咒`,
+    `I ${t.skillNames.ult}：全場敵人中兩種詛咒，軍團強化 ${t.nova.summonBuffTime} 秒`,
+    `代價：女主角本身不造成物理傷害（仍可破壞傳送門等結構）`,
+  ];
+}
+export function resonanceDesc(gd, type) {
+  const t = gd.types[type], r = gd.resonance[t.school];
+  if (t.school === 'berserker') return `${t.resonanceName}：女主角戰鬥中傷害 +${_pct(r.summonDmg)}，優先攻擊女主角身邊的敵人`;
+  if (t.school === 'archer') return `${t.resonanceName}：生命 +${_pct(r.hpBonus)}，主動攔截靠近女主角的敵人`;
+  return `${t.resonanceName}：生命 +${_pct(r.hpBonus)}、攻擊 +${_pct(r.atkBonus || 0)}，每 ${r.tauntEvery} 秒嘲諷周圍敵人`;
+}
 
 export class Menus {
   constructor(game, root) {
@@ -66,6 +106,7 @@ export class Menus {
     const el = document.createElement('div');
     el.className = 'title-screen';
     el.innerHTML = `
+      <div class="t-art-wrap"><img class="t-art" src="${titleArt}" alt="白骨女王與她的亡靈軍團"/></div>
       <div class="title-inner">
         <div class="t-sub">ETERNAL NIGHT</div>
         <h1 class="t-main">永夜輓歌</h1>
@@ -168,7 +209,7 @@ export class Menus {
     const prof = g.progression.profile;
     this.openPanel('關卡完成', (b) => {
       b.innerHTML = `<div class="results">
-        <div class="res-title">${battle.chapter.name}　解放</div>
+        <div class="res-title">${battle.chapter.name}　${r.nightmare ? `${r.nightmare.name} 突破` : '解放'}</div>
         <div class="res-grid">
           <div><span>通關時間</span><b>${fmtTime(r.time)}</b></div>
           <div><span>K.O. 擊殺</span><b>${r.kos}</b></div>
@@ -179,12 +220,73 @@ export class Menus {
           <div><span>目前等級</span><b>Lv.${prof.level}</b></div>
           <div><span>已收伏魔物</span><b>${Object.keys(prof.collection).length} 種</b></div>
         </div>
+        ${r.gems && r.gems.length ? `<div class="res-gems">獲得寶石：${r.gems.map((x) => `<span style="color:${g.data.gems.types[x.type].color}">◆ ${g.progression.gemLabel(x)}</span>`).join('')}</div>` : ''}
+        ${r.nightmareUp ? `<div class="res-note">已開放「${g.data.gems.nightmare.tiers[r.nightmareUp - 1].name}」！</div>` : ''}
+        ${r.gemFirst ? '<div class="res-note gemnote">✦ 寶石系統已開放：返回亡靈城堡領取「永夜之石」，深淵傳送門也開放了永夜模式。</div>' : ''}
         ${r.first ? '<div class="res-note">亡靈城堡開始恢復……新的區域已在城堡中甦醒。</div>' : ''}
+        ${r.finale ? '<div class="res-note gemnote">✦ 永夜魔皇已被擊敗。永夜的故事迎來終章——</div><button class="btn primary finale-btn" data-a="finale">觀看終章</button>' : ''}
         <div class="res-btns"><button class="btn big primary" data-a="castle">返回亡靈城堡</button><button class="btn big" data-a="again">再次挑戰</button></div>
       </div>`;
       b.querySelector('[data-a="castle"]').onclick = () => { this.closePanel(true); g.enterCastle(); };
-      b.querySelector('[data-a="again"]').onclick = () => { this.closePanel(true); g.startStage(battle.chapter.id); };
+      b.querySelector('[data-a="again"]').onclick = () => { this.closePanel(true); g.startStage(battle.chapter.id, { nightmare: battle.nightmare ? battle.nightmare.tier : 0 }); };
+      const fb = b.querySelector('[data-a="finale"]');
+      if (fb) fb.onclick = () => { this.closePanel(true); this.epilogue(); };
     }, { noClose: true, id: 'results' });
+  }
+  /** 序章：女主角的背景故事（新遊戲開始時播放，也可在白骨王座重看） */
+  prologue(onDone) {
+    const g = this.game;
+    const slides = g.data.story.prologue;
+    const el = document.createElement('div');
+    el.className = 'prologue';
+    el.innerHTML = `<img class="pl-art" src="${titleArt}" alt=""/><div class="pl-box"><div class="pl-title"></div><div class="pl-lines"></div></div>
+      <div class="pl-nav"><span class="pl-dots"></span><button class="btn small" data-a="skip">跳過</button><button class="btn primary" data-a="next">繼續 ▶</button></div>`;
+    this.hud.overlay.appendChild(el);
+    let i = -1, done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      window.removeEventListener('keydown', onKey, true);
+      el.classList.add('out');
+      setTimeout(() => { el.remove(); if (onDone) onDone(); }, 600);
+    };
+    const show = () => {
+      i++;
+      if (i >= slides.length) { finish(); return; }
+      const s = slides[i];
+      const box = el.querySelector('.pl-box');
+      box.classList.remove('in'); void box.offsetWidth;
+      el.querySelector('.pl-title').textContent = s.title;
+      el.querySelector('.pl-lines').innerHTML = s.lines.map((l, k) => `<p style="animation-delay:${0.4 + k * 0.9}s">${l}</p>`).join('');
+      box.classList.toggle('final', !!s.final);
+      box.classList.add('in');
+      el.querySelector('.pl-dots').innerHTML = slides.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('');
+      el.querySelector('[data-a="next"]').textContent = s.final ? '甦醒 ▶' : '繼續 ▶';
+      el.classList.toggle('show-art', !!s.final);
+      g.audio.play(s.final ? 'choir' : 'ui');
+    };
+    const onKey = (e) => {
+      if (['Space', 'Enter', 'KeyJ'].includes(e.code)) { e.preventDefault(); e.stopPropagation(); show(); }
+      else if (e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(); }
+    };
+    window.addEventListener('keydown', onKey, true);
+    el.querySelector('[data-a="next"]').onclick = show;
+    el.querySelector('[data-a="skip"]').onclick = finish;
+    show();
+  }
+  /** 終章：擊敗永夜魔皇後的結局 */
+  epilogue() {
+    const g = this.game;
+    g.audio.play('choir');
+    this.openPanel('終章・永夜之後', (b) => {
+      b.innerHTML = `<div class="epilogue">
+        ${g.data.story.epilogue.map((l) => `<p>${l}</p>`).join('')}
+        <div class="ep-end">— 永夜輓歌：白骨女王・完 —</div>
+        <p class="ep-small">永夜的力量仍殘留在世界各處：在深淵傳送門挑戰「永夜模式」，收集寶石、磨練流派，繼續你的征途。</p>
+        <div class="row"><button class="btn primary" data-a="castle">返回亡靈城堡</button></div>
+      </div>`;
+      b.querySelector('[data-a="castle"]').onclick = () => { this.closePanel(true); g.enterCastle(); };
+    }, { noClose: true, id: 'epilogue' });
   }
   showDefeat(battle) {
     const g = this.game;
@@ -194,7 +296,7 @@ export class Menus {
         <p class="res-note">已獲得的經驗、骨晶與收伏的魔物都已保留。強化軍團後再次挑戰吧。</p>
         <div class="res-btns"><button class="btn big primary" data-a="again">重新挑戰</button><button class="btn big" data-a="castle">返回亡靈城堡</button></div></div>`;
       b.querySelector('[data-a="castle"]').onclick = () => { this.closePanel(true); g.enterCastle(); };
-      b.querySelector('[data-a="again"]').onclick = () => { this.closePanel(true); g.startStage(battle.chapter.id); };
+      b.querySelector('[data-a="again"]').onclick = () => { this.closePanel(true); g.startStage(battle.chapter.id, { nightmare: battle.nightmare ? battle.nightmare.tier : 0 }); };
     }, { noClose: true, id: 'defeat' });
   }
 
@@ -207,19 +309,22 @@ export class Menus {
     const chapters = g.data.stages.chapters;
     this.openPanel('白骨王座', (b) => {
       b.innerHTML = `<div class="throne">
-        <div class="th-left"><img class="th-portrait" src="${g.portraitURL || ''}"/><div class="th-name">瑟蕾娜</div><div class="th-title">「${prog.title()}」</div><div class="th-lv">Lv.${p.level}</div>
+        <div class="th-left"><img class="th-portrait" src="${g.portraitURL || ''}"/><div class="th-name">瑟蕾娜</div><div class="th-epi">${g.data.story.heroine.epithet}</div><div class="th-title">「${prog.title()}」</div><div class="th-lv">Lv.${p.level}</div>
           <div class="bar exp"><i style="width:${(p.exp / prog.expToNext()) * 100}%"></i><span>EXP ${p.exp}/${prog.expToNext()}</span></div></div>
         <div class="th-right">
           <div class="th-stats">
             <span>生命 HP <b>${st.maxHp}</b></span><span>魔力 MP <b>${st.maxMp}</b></span><span>攻擊 ATK <b>${st.atk}</b></span><span>防禦 DEF <b>${st.def}</b></span>
             <span>暴擊率 <b>${(st.crit * 100).toFixed(0)}%</b></span><span>暴擊傷害 <b>${(st.critDmg * 100).toFixed(0)}%</b></span><span>移動速度 <b>${st.speed}</b></span><span>召喚數量 <b>${st.summonCap}</b></span>
-            <span>靈魂容量 <b>${st.soulCap}</b></span><span>亡靈強化 <b>×${st.summonPower.toFixed(2)}</b></span><span>武器 <b>${prog.weaponLabel()}</b></span><span>骨晶 <b>${p.boneCrystals}</b></span>
+            <span>靈魂容量 <b>${st.soulCap}</b></span><span>亡靈強化 <b>×${st.summonPower.toFixed(2)}</b></span><span>武器 <b>${prog.weaponLabel()}</b></span><span>流派 <b>${prog.schoolInfo() ? `${prog.schoolInfo().schoolName}（${prog.gemLabel(p.weaponGem)}）` : prog.gemUnlocked() ? '未鑲嵌寶石' : '未開放'}</b></span><span>骨晶 <b>${p.boneCrystals}</b></span>
           </div>
           <div class="th-h">征服進度</div>
           <div class="th-chap">${chapters.map((c) => `<div class="${p.stages[c.id]?.cleared ? 'done' : c.implemented ? '' : 'locked'}">${c.subtitle}・${c.name} ${p.stages[c.id]?.cleared ? '✔ 已解放' : c.implemented ? '未解放' : '（尚未實作）'}</div>`).join('')}</div>
           <div class="th-h">紀錄</div>
           <div class="th-stats"><span>總擊殺 <b>${p.stats.kills}</b></span><span>總收伏 <b>${p.stats.captures}</b></span><span>最大連擊 <b>${p.stats.maxCombo}</b></span><span>遊玩時間 <b>${Math.floor(p.stats.playTime / 60)} 分</b></span></div>
+          <div class="th-h">女主角檔案 <button class="btn small th-replay" data-a="prologue">重看序章</button></div>
+          <div class="th-story">${g.data.story.heroine.sections.map((x) => `<div class="ts-h">${x.h}</div><p>${x.p}</p>`).join('')}</div>
         </div></div>`;
+      b.querySelector('[data-a="prologue"]').onclick = () => { this.closePanel(true); this.prologue(null); };
     }, { wide: true });
   }
   forge() {
@@ -241,7 +346,33 @@ export class Menus {
       const rate = prog.enhanceRate();
       const slots = prog.runeSlots();
       const runeColors = p.weaponRunes.slice(0, slots).map((id) => (id ? prog.rune(id).color : null));
-      viewer.show(cur, w.color, enh, runeColors);
+      const gi = prog.schoolInfo();
+      viewer.show(cur, gi ? gi.color : w.color, enh, runeColors, gi ? { color: gi.color, q: gi.q } : null);
+      const gd = g.data.gems;
+      const gemSec = !prog.gemUnlocked() ? `<section class="fg-sec gem-sec locked"><h4>✦ 寶石鑲嵌・流派</h4><div class="fg-max">解放第四章「${g.data.stages.chapters.find((c) => c.id === gd.unlockChapter).name}」後開放</div></section>` : (() => {
+        const wg = p.weaponGem;
+        const rows = [];
+        for (const [type, t] of Object.entries(gd.types)) for (let q = 0; q < gd.qualities.length; q++) {
+          const n = prog.gemCount(type, q);
+          if (!n) continue;
+          const syn = prog.canSynth(type, q);
+          rows.push(`<div class="gem-row" style="--gc:${t.color};--qc:${gd.qualities[q].color}">
+            <span class="gem-dot"></span><span class="gem-nm"><b>${gd.qualities[q].name}${t.name}</b><small>${t.schoolName}</small></span><span class="gem-n">×${n}</span>
+            <button class="btn small primary" data-socket="${type}:${q}">鑲嵌</button>
+            ${q < 4 ? `<button class="btn small" data-synth="${type}:${q}" ${syn.ok ? '' : `disabled title="${syn.reason}"`}>合成（${gd.synthNeed}→1・${prog.synthCost(q)} 骨晶）</button>` : '<span class="gem-maxq">最高品質</span>'}
+          </div>`);
+        }
+        const cur = wg ? `<div class="gem-cur" style="--gc:${gd.types[wg.type].color}">
+            <div class="gc-h"><span class="gem-dot big"></span><b>${prog.gemLabel(wg)}</b><span class="gc-school">${gd.types[wg.type].schoolName}流</span><button class="btn small" data-a="unsocket">拆下</button></div>
+            <div class="gc-desc">${gd.types[wg.type].desc}</div>
+            <ul class="gc-eff">${schoolEffects(gd, wg.type, wg.q).map((x) => `<li>${x}</li>`).join('')}</ul>
+            <div class="gc-res">◆ 流派共鳴｜${resonanceDesc(gd, wg.type)}</div>
+          </div>` : '<div class="gem-cur empty">尚未鑲嵌寶石：鐮刀維持原本的死靈戰鬥方式。鑲嵌一顆寶石即可切換流派，隨時可免費拆裝。</div>';
+        return `<section class="fg-sec gem-sec"><h4>✦ 寶石鑲嵌・流派 <small>（單孔：鑲嵌的寶石決定流派；${gd.synthNeed} 顆同種同品質可合成高一級）</small></h4>
+          ${cur}
+          <div class="gem-inv">${rows.length ? rows.join('') : '<div class="gem-empty">背包裡沒有寶石。永夜模式的精英、Boss 與通關獎勵會掉落寶石。</div>'}</div>
+        </section>`;
+      })();
       const evo = prog.canEvolve();
       const pips = Array.from({ length: wu.maxEnhance }, (_, i) => `<i class="${i < enh ? 'on' : ''}"></i>`).join('');
       b.innerHTML = `<div class="forge2" style="--wc:${w.color}">
@@ -259,6 +390,7 @@ export class Menus {
         </div>
         <div class="fg-right">
           <div class="fg-cur">骨晶：<b>${p.boneCrystals}</b></div>
+          ${gemSec}
           <section class="fg-sec">
             <h4>✦ 強化</h4>
             ${cost === null ? '<div class="fg-max">已達最高強化 +10</div>' : `
@@ -322,6 +454,27 @@ export class Menus {
         lastResult = `<span class="ok">已鐫刻 ${prog.rune(id).name}</span>`;
         after();
       });
+      b.querySelectorAll('[data-socket]').forEach((x) => x.onclick = () => {
+        const [type, q] = x.dataset.socket.split(':');
+        const gem = p.gems.find((gg) => gg.type === type && gg.q === +q);
+        if (!gem) return;
+        prog.socketGem(gem.uid);
+        g.audio.play('crystal'); g.audio.play('ritual');
+        lastResult = `<span class="ok">已鑲嵌 ${prog.gemLabel(gem)}：切換為${g.data.gems.types[type].schoolName}流</span>`;
+        viewer.flash(true);
+        prog.sanitizeArmy();
+        after();
+      });
+      b.querySelectorAll('[data-synth]').forEach((x) => x.onclick = () => {
+        const [type, q] = x.dataset.synth.split(':');
+        const res = prog.synthGem(type, +q);
+        if (!res.ok) { this.flash(res.reason, true); return; }
+        g.audio.play('forge'); g.audio.play('crystal');
+        lastResult = `<span class="ok">合成成功：${prog.gemLabel(res.gem)}</span>`;
+        after();
+      });
+      const us = b.querySelector('[data-a="unsocket"]');
+      if (us) us.onclick = () => { prog.unsocketGem(); g.audio.play('ui'); lastResult = '<span class="ok">已拆下寶石，恢復原本的戰鬥方式</span>'; after(); };
       const ev = b.querySelector('[data-a="evolve"]');
       if (ev) ev.onclick = () => {
         if (prog.upgradeWeapon()) {
@@ -334,11 +487,44 @@ export class Menus {
     };
     this.openPanel('白骨鍛造工坊', render, { wide: true, onClose: () => viewer.stop() });
   }
+  /** 第四章通關後首次回城：領取永夜之石（三選一） */
+  gemIntro() {
+    const g = this.game;
+    const prog = g.progression;
+    const gd = g.data.gems;
+    this.openPanel('永夜之石', (b) => {
+      b.innerHTML = `<div class="gem-intro">
+        <p class="res-note">深淵魔窟崩塌時，三顆吸飽了永夜之力的寶石落入你的手中。<br>鑲嵌在鐮刀上的寶石會改變你的戰鬥方式——選擇一顆作為你的第一個流派（之後可在白骨鍛造工坊隨時更換）。</p>
+        <div class="gi-cards">${Object.entries(gd.types).map(([type, t]) => `<div class="gi-card" style="--gc:${t.color}">
+          <div class="gi-gem"></div><div class="gi-name">${gd.qualities[gd.introQuality].name}${t.name}</div><div class="gi-school">${t.schoolName}流</div>
+          <div class="gi-desc">${t.desc}</div>
+          <ul>${schoolEffects(gd, type, gd.introQuality).map((x) => `<li>${x}</li>`).join('')}</ul>
+          <div class="gc-res">◆ 共鳴｜${resonanceDesc(gd, type)}</div>
+          <button class="btn primary" data-pick="${type}">選擇${t.name}</button></div>`).join('')}</div>
+        <p class="res-note small">深淵傳送門已開放「永夜模式」：在已解放的章節挑戰更強的敵人，取得更多寶石。</p></div>`;
+      b.querySelectorAll('[data-pick]').forEach((x) => x.onclick = () => {
+        const type = x.dataset.pick;
+        const gem = prog.addGem(type, gd.introQuality);
+        prog.socketGem(gem.uid);
+        prog.profile.gemIntroDone = true;
+        prog.profile.nightmareMax = Math.max(1, prog.profile.nightmareMax || 0);
+        prog.sanitizeArmy();
+        this.closePanel(true);
+        g.onStatsChanged();
+        g.autosave();
+        g.audio.play('ultimate');
+        g.hud.banner(`${gd.types[type].schoolName}流 覺醒`, 'victory');
+        g.hud.toast(`已鑲嵌 ${prog.gemLabel(gem)}。深淵傳送門已開放永夜模式`, 'good');
+      });
+    }, { wide: true, noClose: true, id: 'gemIntro' });
+  }
   portal() {
     const g = this.game;
     const p = g.progression.profile;
     this.openPanel('深淵傳送門', (b) => {
       const chs = g.data.stages.chapters;
+      const nt = g.data.gems.nightmare.tiers;
+      const nmMax = g.progression.nightmareUnlocked();
       const unlocked = (c) => c.implemented && (c.index === 1 || p.stages[chs[c.index - 2].id]?.cleared);
       b.innerHTML = `<div class="stage-select">${chs.map((c) => `
         <div class="stage ${unlocked(c) ? '' : 'locked'}">
@@ -346,9 +532,25 @@ export class Menus {
           <div class="st-desc">${c.desc}</div><div class="st-boss">Boss：${c.bossName}</div>
           ${p.stages[c.id]?.cleared ? `<div class="st-clear">✔ 已解放　最佳 ${Math.floor(p.stages[c.id].bestTime / 60)}:${String(Math.floor(p.stages[c.id].bestTime % 60)).padStart(2, '0')}</div>` : ''}
           ${unlocked(c) ? `<button class="btn primary" data-go="${c.id}">進入戰場</button>` : c.implemented ? `<div class="st-lock">解放「${chs[c.index - 2].name}」後開啟</div>` : '<div class="st-lock">尚未實作（已建立資料結構與擴充介面）</div>'}
+          ${nmMax && p.stages[c.id]?.cleared ? `<div class="st-nm">
+            <div class="nm-h">☾ 永夜模式${p.nightmareBest?.[c.id] ? `<small>（最高突破 ${nt[p.nightmareBest[c.id] - 1].name}）</small>` : ''}</div>
+            <select data-nmsel="${c.id}">${nt.slice(0, nmMax).map((t) => `<option value="${t.tier}" ${t.tier === nmMax ? 'selected' : ''}>${t.name}：敵人生命 ×${t.hp}・攻擊 ×${t.atk}・詞綴 ${t.affixes}</option>`).join('')}</select>
+            <button class="btn nm" data-nmgo="${c.id}">永夜挑戰</button></div>` : ''}
         </div>`).join('')}</div>
         <div class="ss-army">出戰軍團：${p.army.length ? p.army.map((t) => g.data.monsters.monsters[t].name).join('、') : '（空）— 可在召喚祭壇或 Tab 配置'}</div>`;
       b.querySelectorAll('[data-go]').forEach((x) => x.onclick = () => { this.closePanel(true); g.startStage(x.dataset.go); });
+      b.querySelectorAll('[data-nmgo]').forEach((x) => x.onclick = () => {
+        const id = x.dataset.nmgo;
+        const tier = +b.querySelector(`select[data-nmsel="${id}"]`).value;
+        this.closePanel(true);
+        g.startStage(id, { nightmare: tier });
+      });
+      if (nmMax) {
+        const info = document.createElement('div');
+        info.className = 'ss-nm';
+        info.innerHTML = `☾ 永夜模式：精英有 ${Math.round(g.data.gems.nightmare.eliteGemChance * 100)}% 機率、Boss 一定會掉落寶石，通關另得 1 顆；突破目前最高階會開放下一階（最高 ${nt[nt.length - 1].name}）。`;
+        b.appendChild(info);
+      }
     }, { wide: true });
   }
   training() {

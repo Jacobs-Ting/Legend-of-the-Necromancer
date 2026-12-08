@@ -29,9 +29,9 @@ export class WeaponViewer {
     this._loop = this._loop.bind(this);
     this.flashT = 0;
   }
-  show(tier, color, enhance, runeColors) {
+  show(tier, color, enhance, runeColors, gem = null) {
     if (this.weapon) this.pivot.remove(this.weapon.group);
-    this.weapon = WeaponFactory.scythe(tier, color, { enhance, runeColors });
+    this.weapon = WeaponFactory.scythe(tier, color, { enhance, runeColors, gem });
     this.weapon.group.rotation.z = -0.35;
     this.weapon.group.position.y = 0.05;
     this.pivot.add(this.weapon.group);

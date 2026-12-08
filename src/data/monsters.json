@@ -1,169 +1,811 @@
 {
   "rarities": {
-    "common":    { "name": "普通", "color": "#e8e4d8", "hex": 15263960, "order": 0 },
-    "rare":      { "name": "稀有", "color": "#4aa8ff", "hex": 4892927,  "order": 1 },
-    "elite":     { "name": "精英", "color": "#b45cff", "hex": 11820287, "order": 2 },
-    "legendary": { "name": "傳說", "color": "#ffc845", "hex": 16762949, "order": 3 },
-    "mythic":    { "name": "神話", "color": "#c0102a", "hex": 12587050, "order": 4 }
+    "common": {
+      "name": "普通",
+      "color": "#e8e4d8",
+      "hex": 15263960,
+      "order": 0
+    },
+    "rare": {
+      "name": "稀有",
+      "color": "#4aa8ff",
+      "hex": 4892927,
+      "order": 1
+    },
+    "elite": {
+      "name": "精英",
+      "color": "#b45cff",
+      "hex": 11820287,
+      "order": 2
+    },
+    "legendary": {
+      "name": "傳說",
+      "color": "#ffc845",
+      "hex": 16762949,
+      "order": 3
+    },
+    "mythic": {
+      "name": "神話",
+      "color": "#c0102a",
+      "hex": 12587050,
+      "order": 4
+    }
   },
   "monsterLevel": {
     "maxLevel": 10,
     "expPerBone": 1,
-    "expToNext": [1, 2, 2, 3, 3, 4, 4, 5, 6],
+    "expToNext": [
+      1,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      5,
+      6
+    ],
     "statGrowth": 0.15,
     "skillUnlockLevel": 3,
     "advancedLookLevel": 5
   },
   "monsters": {
     "skeleton": {
-      "name": "骸骨劍士", "rarity": "common", "unlockLevel": 1, "soulCost": 1,
-      "role": "近戰步兵", "roleKey": "melee", "model": "skeleton",
-      "hp": 80, "atk": 10, "speed": 3.5, "radius": 0.45, "scale": 1.0,
-      "attackRange": 1.6, "attackCooldown": 1.1, "detectRange": 16,
-      "exp": 8, "boneDropRate": 0.09,
-      "skills": [ { "id": "comboSlash", "name": "連續劍擊", "desc": "對目標進行三連劍擊，最後一擊傷害 x1.8。", "cooldown": 6, "mult": 1.8 } ],
-      "summon": { "hpMult": 2.4, "atkMult": 1.6, "mpCost": 12, "cooldown": 8 },
+      "name": "骸骨劍士",
+      "rarity": "common",
+      "unlockLevel": 1,
+      "soulCost": 1,
+      "role": "近戰步兵",
+      "roleKey": "melee",
+      "model": "skeleton",
+      "hp": 80,
+      "atk": 10,
+      "speed": 3.5,
+      "radius": 0.45,
+      "scale": 1.0,
+      "attackRange": 1.6,
+      "attackCooldown": 1.1,
+      "detectRange": 16,
+      "exp": 8,
+      "boneDropRate": 0.09,
+      "skills": [
+        {
+          "id": "comboSlash",
+          "name": "連續劍擊",
+          "desc": "對目標進行三連劍擊，最後一擊傷害 x1.8。",
+          "cooldown": 6,
+          "mult": 1.8
+        }
+      ],
+      "summon": {
+        "hpMult": 2.4,
+        "atkMult": 1.6,
+        "mpCost": 12,
+        "cooldown": 8
+      },
       "lore": "曾經守護王國的步兵，死後仍緊握生鏽長劍。骨骼中殘留的忠誠，使其最容易被亡靈魔法重新喚醒。"
     },
     "hound": {
-      "name": "地獄骸犬", "rarity": "common", "unlockLevel": 1, "soulCost": 1,
-      "role": "高速突擊", "roleKey": "assault", "model": "hound",
-      "hp": 55, "atk": 8, "speed": 7, "radius": 0.5, "scale": 1.0,
-      "attackRange": 1.5, "attackCooldown": 0.8, "detectRange": 20,
-      "exp": 7, "boneDropRate": 0.09,
-      "skills": [ { "id": "pounce", "name": "高速撲擊", "desc": "向遠處目標高速撲擊，造成 x2 傷害並擊退。", "cooldown": 5, "mult": 2.0 } ],
-      "summon": { "hpMult": 2.4, "atkMult": 1.6, "mpCost": 10, "cooldown": 7 },
+      "name": "地獄骸犬",
+      "rarity": "common",
+      "unlockLevel": 1,
+      "soulCost": 1,
+      "role": "高速突擊",
+      "roleKey": "assault",
+      "model": "hound",
+      "hp": 55,
+      "atk": 8,
+      "speed": 7,
+      "radius": 0.5,
+      "scale": 1.0,
+      "attackRange": 1.5,
+      "attackCooldown": 0.8,
+      "detectRange": 20,
+      "exp": 7,
+      "boneDropRate": 0.09,
+      "skills": [
+        {
+          "id": "pounce",
+          "name": "高速撲擊",
+          "desc": "向遠處目標高速撲擊，造成 x2 傷害並擊退。",
+          "cooldown": 5,
+          "mult": 2.0
+        }
+      ],
+      "summon": {
+        "hpMult": 2.4,
+        "atkMult": 1.6,
+        "mpCost": 10,
+        "cooldown": 7
+      },
       "lore": "在墓園間遊蕩的獵犬骸骨，紫色雙眼能嗅出靈魂最虛弱之處。成群出沒時，連騎士也會膽寒。"
     },
     "ghoul": {
-      "name": "腐化食屍鬼", "rarity": "common", "unlockLevel": 1, "soulCost": 1,
-      "role": "持續輸出", "roleKey": "melee", "model": "ghoul",
-      "hp": 100, "atk": 12, "speed": 4, "radius": 0.55, "scale": 1.0,
-      "attackRange": 1.6, "attackCooldown": 0.9, "detectRange": 15,
-      "exp": 10, "boneDropRate": 0.08,
-      "skills": [ { "id": "poisonCloud", "name": "連續撕裂・毒霧", "desc": "吐出毒霧，對範圍內敵人每秒造成持續傷害。", "cooldown": 9, "mult": 0.5 } ],
-      "summon": { "hpMult": 2.4, "atkMult": 1.6, "mpCost": 14, "cooldown": 9 },
+      "name": "腐化食屍鬼",
+      "rarity": "common",
+      "unlockLevel": 1,
+      "soulCost": 1,
+      "role": "持續輸出",
+      "roleKey": "melee",
+      "model": "ghoul",
+      "hp": 100,
+      "atk": 12,
+      "speed": 4,
+      "radius": 0.55,
+      "scale": 1.0,
+      "attackRange": 1.6,
+      "attackCooldown": 0.9,
+      "detectRange": 15,
+      "exp": 10,
+      "boneDropRate": 0.08,
+      "skills": [
+        {
+          "id": "poisonCloud",
+          "name": "連續撕裂・毒霧",
+          "desc": "吐出毒霧，對範圍內敵人每秒造成持續傷害。",
+          "cooldown": 9,
+          "mult": 0.5
+        }
+      ],
+      "summon": {
+        "hpMult": 2.4,
+        "atkMult": 1.6,
+        "mpCost": 14,
+        "cooldown": 9
+      },
       "lore": "啃食瘟疫屍骸而扭曲的人形。破碎骨甲下流淌著腐毒，它的爪擊會留下難以癒合的傷口。"
     },
     "lich": {
-      "name": "骸骨巫妖", "rarity": "rare", "unlockLevel": 10, "soulCost": 3,
-      "role": "遠程法術", "roleKey": "ranged", "model": "lich",
-      "hp": 120, "atk": 25, "speed": 3, "radius": 0.55, "scale": 1.05,
-      "attackRange": 11, "attackCooldown": 1.8, "detectRange": 20,
-      "exp": 45, "boneDropRate": 0.5, "elite": true,
+      "name": "骸骨巫妖",
+      "rarity": "rare",
+      "unlockLevel": 10,
+      "soulCost": 3,
+      "role": "遠程法術",
+      "roleKey": "ranged",
+      "model": "lich",
+      "hp": 120,
+      "atk": 25,
+      "speed": 3,
+      "radius": 0.55,
+      "scale": 1.05,
+      "attackRange": 11,
+      "attackCooldown": 1.8,
+      "detectRange": 20,
+      "exp": 45,
+      "boneDropRate": 0.5,
+      "elite": true,
       "skills": [
-        { "id": "shadowBolt", "name": "暗影魔彈", "desc": "發射追蹤暗影魔彈。", "cooldown": 0, "mult": 1.0 },
-        { "id": "curse", "name": "範圍詛咒", "desc": "詛咒區域，使敵人受到的傷害提高 25%。", "cooldown": 10, "mult": 0.6 }
+        {
+          "id": "shadowBolt",
+          "name": "暗影魔彈",
+          "desc": "發射追蹤暗影魔彈。",
+          "cooldown": 0,
+          "mult": 1.0
+        },
+        {
+          "id": "curse",
+          "name": "範圍詛咒",
+          "desc": "詛咒區域，使敵人受到的傷害提高 25%。",
+          "cooldown": 10,
+          "mult": 0.6
+        }
       ],
-      "summon": { "hpMult": 2, "atkMult": 1.44, "mpCost": 25, "cooldown": 14 },
+      "summon": {
+        "hpMult": 2,
+        "atkMult": 1.44,
+        "mpCost": 25,
+        "cooldown": 14
+      },
       "lore": "以禁忌知識換取不死的古代學者。懸浮的骸骨披著黑袍，法杖上的寶石仍記得千年前的咒文。"
     },
     "plagueDoctor": {
-      "name": "瘟疫醫者", "rarity": "rare", "unlockLevel": 8, "soulCost": 2,
-      "role": "遠程毒術", "roleKey": "ranged", "model": "plagueDoctor", "projColor": "#7dff4a",
-      "hp": 110, "atk": 18, "speed": 3.2, "radius": 0.5, "scale": 1.0,
-      "attackRange": 9, "attackCooldown": 1.9, "detectRange": 18,
-      "exp": 16, "boneDropRate": 0.12,
+      "name": "瘟疫醫者",
+      "rarity": "rare",
+      "unlockLevel": 8,
+      "soulCost": 2,
+      "role": "遠程毒術",
+      "roleKey": "ranged",
+      "model": "plagueDoctor",
+      "projColor": "#7dff4a",
+      "hp": 110,
+      "atk": 18,
+      "speed": 3.2,
+      "radius": 0.5,
+      "scale": 1.0,
+      "attackRange": 9,
+      "attackCooldown": 1.9,
+      "detectRange": 18,
+      "exp": 16,
+      "boneDropRate": 0.12,
       "skills": [
-        { "id": "shadowBolt", "name": "腐毒藥瓶", "desc": "投擲腐毒藥瓶攻擊目標。", "cooldown": 0, "mult": 1.0 },
-        { "id": "toxicFlask", "name": "瘟疫煉成", "desc": "拋出瘟疫煉成瓶，在落點形成持續毒池。", "cooldown": 8, "mult": 0.45 }
+        {
+          "id": "shadowBolt",
+          "name": "腐毒藥瓶",
+          "desc": "投擲腐毒藥瓶攻擊目標。",
+          "cooldown": 0,
+          "mult": 1.0
+        },
+        {
+          "id": "toxicFlask",
+          "name": "瘟疫煉成",
+          "desc": "拋出瘟疫煉成瓶，在落點形成持續毒池。",
+          "cooldown": 8,
+          "mult": 0.45
+        }
       ],
-      "summon": { "hpMult": 2.2, "atkMult": 1.5, "mpCost": 18, "cooldown": 11 },
+      "summon": {
+        "hpMult": 2.2,
+        "atkMult": 1.5,
+        "mpCost": 18,
+        "cooldown": 11
+      },
       "lore": "曾在瘟疫中奔走救人的醫者，最終被自己試圖治癒的疫病吞噬。鳥喙面具下，只剩下對藥劑配方的執念。"
     },
     "guardian": {
-      "name": "墓園守護者", "rarity": "elite", "unlockLevel": 5, "soulCost": 3,
-      "role": "重裝近戰", "roleKey": "tank", "model": "guardian",
-      "hp": 800, "atk": 35, "speed": 2.5, "radius": 1.2, "scale": 2.1,
-      "attackRange": 3.4, "attackCooldown": 2.2, "detectRange": 40,
-      "exp": 400, "boneDropRate": 1.0, "boss": true,
+      "name": "墓園守護者",
+      "rarity": "elite",
+      "unlockLevel": 5,
+      "soulCost": 3,
+      "role": "重裝近戰",
+      "roleKey": "tank",
+      "model": "guardian",
+      "hp": 800,
+      "atk": 35,
+      "speed": 2.5,
+      "radius": 1.2,
+      "scale": 2.1,
+      "attackRange": 3.4,
+      "attackCooldown": 2.2,
+      "detectRange": 40,
+      "exp": 400,
+      "boneDropRate": 1.0,
+      "boss": true,
       "skills": [
-        { "id": "groundSlam", "name": "地面重擊", "desc": "雙手劍重擊地面，造成範圍傷害並擊飛。", "cooldown": 7, "mult": 1.6 },
-        { "id": "fanSlash", "name": "扇形斬擊", "desc": "向前方扇形範圍橫掃。", "cooldown": 5, "mult": 1.3 }
+        {
+          "id": "groundSlam",
+          "name": "地面重擊",
+          "desc": "雙手劍重擊地面，造成範圍傷害並擊飛。",
+          "cooldown": 7,
+          "mult": 1.6
+        },
+        {
+          "id": "fanSlash",
+          "name": "扇形斬擊",
+          "desc": "向前方扇形範圍橫掃。",
+          "cooldown": 5,
+          "mult": 1.3
+        }
       ],
-      "summon": { "hpMult": 1.1, "atkMult": 1.12, "mpCost": 40, "cooldown": 25, "scale": 1.45 },
+      "summon": {
+        "hpMult": 1.1,
+        "atkMult": 1.12,
+        "mpCost": 40,
+        "cooldown": 25,
+        "scale": 1.45
+      },
       "lore": "永夜墓園最後的守墓騎士。他立誓守護長眠者，直到永夜將他的誓言也一併腐蝕。"
     },
     "plagueWitch": {
-      "name": "瘟疫女巫", "rarity": "legendary", "unlockLevel": 12, "soulCost": 6,
-      "role": "範圍詛咒", "roleKey": "ranged", "model": "plagueWitch", "projColor": "#9dff3a", "flying": 0.6,
-      "hp": 1100, "atk": 40, "speed": 3.2, "radius": 0.9, "scale": 1.55,
-      "attackRange": 10, "attackCooldown": 2.4, "detectRange": 40,
-      "exp": 600, "boneDropRate": 1.0, "boss": true,
+      "name": "瘟疫女巫",
+      "rarity": "legendary",
+      "unlockLevel": 12,
+      "soulCost": 6,
+      "role": "範圍詛咒",
+      "roleKey": "ranged",
+      "model": "plagueWitch",
+      "projColor": "#9dff3a",
+      "flying": 0.6,
+      "hp": 1100,
+      "atk": 40,
+      "speed": 3.2,
+      "radius": 0.9,
+      "scale": 1.55,
+      "attackRange": 10,
+      "attackCooldown": 2.4,
+      "detectRange": 40,
+      "exp": 600,
+      "boneDropRate": 1.0,
+      "boss": true,
       "skills": [
-        { "id": "cursedBolts", "name": "詛咒毒彈", "desc": "扇形射出五發追蹤毒彈。", "cooldown": 5, "mult": 0.8 },
-        { "id": "plagueRain", "name": "瘟疫之雨", "desc": "在多名敵人腳下降下毒雨，留下毒池。", "cooldown": 9, "mult": 0.5 },
-        { "id": "blink", "name": "腐霧瞬移", "desc": "化為綠霧瞬移，原地留下毒霧。", "cooldown": 7, "mult": 0.4 }
+        {
+          "id": "cursedBolts",
+          "name": "詛咒毒彈",
+          "desc": "扇形射出五發追蹤毒彈。",
+          "cooldown": 5,
+          "mult": 0.8
+        },
+        {
+          "id": "plagueRain",
+          "name": "瘟疫之雨",
+          "desc": "在多名敵人腳下降下毒雨，留下毒池。",
+          "cooldown": 9,
+          "mult": 0.5
+        },
+        {
+          "id": "blink",
+          "name": "腐霧瞬移",
+          "desc": "化為綠霧瞬移，原地留下毒霧。",
+          "cooldown": 7,
+          "mult": 0.4
+        }
       ],
-      "summon": { "hpMult": 1.1, "atkMult": 1.0, "mpCost": 55, "cooldown": 30, "scale": 1.25 },
+      "summon": {
+        "hpMult": 1.1,
+        "atkMult": 1.0,
+        "mpCost": 55,
+        "cooldown": 30,
+        "scale": 1.25
+      },
       "lore": "以整座村莊的哀號熬煮成藥的女巫。她相信瘟疫是一種淨化——直到白骨女王讓她明白，死亡還有更高的主人。"
     },
     "gargoyle": {
-      "name": "石像鬼", "rarity": "rare", "unlockLevel": 15, "soulCost": 2,
-      "role": "空中突擊", "roleKey": "air", "model": "gargoyle", "flying": 1.0,
-      "hp": 140, "atk": 20, "speed": 5.5, "radius": 0.6, "scale": 1.1,
-      "attackRange": 1.8, "attackCooldown": 1.3, "detectRange": 20,
-      "exp": 18, "boneDropRate": 0.1,
-      "skills": [ { "id": "dive", "name": "石翼俯衝", "desc": "自空中俯衝撞擊目標區域。", "cooldown": 7, "mult": 1.8 } ],
-      "summon": { "hpMult": 2.0, "atkMult": 1.5, "mpCost": 16, "cooldown": 10 },
+      "name": "石像鬼",
+      "rarity": "rare",
+      "unlockLevel": 15,
+      "soulCost": 2,
+      "role": "空中突擊",
+      "roleKey": "air",
+      "model": "gargoyle",
+      "flying": 1.0,
+      "hp": 140,
+      "atk": 20,
+      "speed": 5.5,
+      "radius": 0.6,
+      "scale": 1.1,
+      "attackRange": 1.8,
+      "attackCooldown": 1.3,
+      "detectRange": 20,
+      "exp": 18,
+      "boneDropRate": 0.1,
+      "skills": [
+        {
+          "id": "dive",
+          "name": "石翼俯衝",
+          "desc": "自空中俯衝撞擊目標區域。",
+          "cooldown": 7,
+          "mult": 1.8
+        }
+      ],
+      "summon": {
+        "hpMult": 2.0,
+        "atkMult": 1.5,
+        "mpCost": 16,
+        "cooldown": 10
+      },
       "lore": "大教堂簷角上的守護石像，被墮落的聖光喚醒。石翼拍動時會撒落千年的灰塵與碎石。"
     },
     "fallenArchangel": {
-      "name": "墮落大天使", "rarity": "legendary", "unlockLevel": 18, "soulCost": 8,
-      "role": "審判劍士", "roleKey": "air", "model": "archangel", "projColor": "#ffb040", "flying": 0.8,
-      "hp": 1600, "atk": 55, "speed": 4.5, "radius": 1.0, "scale": 1.9,
-      "attackRange": 3.4, "attackCooldown": 2.0, "detectRange": 40,
-      "exp": 1000, "boneDropRate": 1.0, "boss": true,
+      "name": "墮落大天使",
+      "rarity": "legendary",
+      "unlockLevel": 18,
+      "soulCost": 8,
+      "role": "審判劍士",
+      "roleKey": "air",
+      "model": "archangel",
+      "projColor": "#ffb040",
+      "flying": 0.8,
+      "hp": 1600,
+      "atk": 55,
+      "speed": 4.5,
+      "radius": 1.0,
+      "scale": 1.9,
+      "attackRange": 3.4,
+      "attackCooldown": 2.0,
+      "detectRange": 40,
+      "exp": 1000,
+      "boneDropRate": 1.0,
+      "boss": true,
       "skills": [
-        { "id": "holySmite", "name": "褻瀆聖光", "desc": "連續三道墮落聖光追擊目標，落下時造成範圍傷害。", "cooldown": 8, "mult": 1.2 },
-        { "id": "featherBlades", "name": "黑羽風暴", "desc": "向四周散射黑色羽刃。", "cooldown": 7, "mult": 0.7 },
-        { "id": "swordWave", "name": "審判迴斬", "desc": "巨劍環形橫掃周圍。", "cooldown": 6, "mult": 1.4 },
-        { "id": "dive", "name": "墮天俯衝", "desc": "躍上高空後俯衝斬擊。", "cooldown": 9, "mult": 1.8 }
+        {
+          "id": "holySmite",
+          "name": "褻瀆聖光",
+          "desc": "連續三道墮落聖光追擊目標，落下時造成範圍傷害。",
+          "cooldown": 8,
+          "mult": 1.2
+        },
+        {
+          "id": "featherBlades",
+          "name": "黑羽風暴",
+          "desc": "向四周散射黑色羽刃。",
+          "cooldown": 7,
+          "mult": 0.7
+        },
+        {
+          "id": "swordWave",
+          "name": "審判迴斬",
+          "desc": "巨劍環形橫掃周圍。",
+          "cooldown": 6,
+          "mult": 1.4
+        },
+        {
+          "id": "dive",
+          "name": "墮天俯衝",
+          "desc": "躍上高空後俯衝斬擊。",
+          "cooldown": 9,
+          "mult": 1.8
+        }
       ],
-      "summon": { "hpMult": 1.0, "atkMult": 0.9, "mpCost": 70, "cooldown": 40, "scale": 1.4 },
+      "summon": {
+        "hpMult": 1.0,
+        "atkMult": 0.9,
+        "mpCost": 70,
+        "cooldown": 40,
+        "scale": 1.4
+      },
       "lore": "曾統領天軍、守護大教堂的熾天使。在永夜降臨的那一晚，她折斷了自己的光環——從此她的審判只為黑暗而揮。"
     },
-    "minotaur": {
-      "name": "白骨牛頭魔", "rarity": "elite", "unlockLevel": 20, "soulCost": 5,
-      "role": "坦克及破陣", "roleKey": "tank", "model": "minotaur",
-      "hp": 600, "atk": 45, "speed": 3, "radius": 1.0, "scale": 1.6,
-      "attackRange": 2.6, "attackCooldown": 1.8, "detectRange": 18,
-      "exp": 120, "boneDropRate": 0.5,
+    "lavaFiend": {
+      "name": "熔岩魔裔",
+      "rarity": "common",
+      "unlockLevel": 16,
+      "soulCost": 1,
+      "role": "爆裂近戰",
+      "roleKey": "melee",
+      "model": "lavaFiend",
+      "projColor": "#ff7a20",
+      "hp": 125,
+      "atk": 16,
+      "speed": 4.3,
+      "radius": 0.55,
+      "scale": 1.0,
+      "attackRange": 1.7,
+      "attackCooldown": 1.0,
+      "detectRange": 17,
+      "exp": 14,
+      "boneDropRate": 0.08,
       "skills": [
-        { "id": "charge", "name": "衝鋒", "desc": "低頭衝鋒，撞飛路徑上的敵人。", "cooldown": 8, "mult": 1.5 },
-        { "id": "quake", "name": "地震重擊", "desc": "戰斧重擊大地。", "cooldown": 9, "mult": 1.8 },
-        { "id": "taunt", "name": "嘲諷", "desc": "強迫附近敵人攻擊自己。", "cooldown": 12, "mult": 0 }
+        {
+          "id": "magmaBurst",
+          "name": "熔岩爆裂",
+          "desc": "雙爪砸地引爆熔岩，留下燃燒的熔岩池。",
+          "cooldown": 8,
+          "mult": 1.4
+        }
       ],
-      "summon": { "hpMult": 2, "atkMult": 1.44, "mpCost": 40, "cooldown": 20 },
+      "summon": {
+        "hpMult": 2.3,
+        "atkMult": 1.6,
+        "mpCost": 15,
+        "cooldown": 9
+      },
+      "lore": "深淵熔岩中孕育的魔物，以古代骸骨為骨架、凝固的黑曜石為甲殼。胸腔裡跳動的不是心臟，而是一團不會熄滅的地火。"
+    },
+    "crystalSpider": {
+      "name": "深淵晶蛛",
+      "rarity": "rare",
+      "unlockLevel": 18,
+      "soulCost": 2,
+      "role": "遠程晶刺",
+      "roleKey": "ranged",
+      "model": "crystalSpider",
+      "projColor": "#d070ff",
+      "hp": 115,
+      "atk": 17,
+      "speed": 4.6,
+      "radius": 0.7,
+      "scale": 1.0,
+      "attackRange": 9,
+      "attackCooldown": 1.7,
+      "detectRange": 18,
+      "exp": 18,
+      "boneDropRate": 0.1,
+      "skills": [
+        {
+          "id": "shadowBolt",
+          "name": "晶刺彈",
+          "desc": "射出紫晶尖刺攻擊目標。",
+          "cooldown": 0,
+          "mult": 1.0
+        },
+        {
+          "id": "crystalSpikes",
+          "name": "晶簇穿刺",
+          "desc": "沿直線從地底刺出一排紫晶尖柱，擊飛路徑上的敵人。",
+          "cooldown": 9,
+          "mult": 1.3
+        }
+      ],
+      "summon": {
+        "hpMult": 2.2,
+        "atkMult": 1.5,
+        "mpCost": 18,
+        "cooldown": 11
+      },
+      "lore": "在深淵魔晶礦脈間結網的巨蛛。牠的腹部長滿吸收亡魂而生的紫晶，每一次獵食，晶簇便會再長大一分。"
+    },
+    "bloodArbalest": {
+      "name": "血月弩手",
+      "rarity": "common",
+      "unlockLevel": 20,
+      "soulCost": 1,
+      "role": "遠程弩射",
+      "roleKey": "ranged",
+      "model": "bloodArbalest",
+      "projColor": "#ff3040",
+      "hp": 95,
+      "atk": 17,
+      "speed": 4.0,
+      "radius": 0.5,
+      "scale": 1.0,
+      "attackRange": 10,
+      "attackCooldown": 1.8,
+      "detectRange": 19,
+      "exp": 15,
+      "boneDropRate": 0.08,
+      "skills": [
+        {
+          "id": "shadowBolt",
+          "name": "血月弩矢",
+          "desc": "以骨弩射出染血的弩矢。",
+          "cooldown": 0,
+          "mult": 1.0
+        },
+        {
+          "id": "piercingBolt",
+          "name": "穿甲弩箭",
+          "desc": "瞄準後射出貫穿整條直線的弩箭。",
+          "cooldown": 8,
+          "mult": 1.6
+        }
+      ],
+      "summon": {
+        "hpMult": 2.2,
+        "atkMult": 1.6,
+        "mpCost": 15,
+        "cooldown": 9
+      },
+      "lore": "永夜皇城城牆上的守備兵。血月升起後，他們的弩弦再也沒有鬆開過——每一支弩矢都浸過皇城地底的血池。"
+    },
+    "imperialGuard": {
+      "name": "亡靈禁衛",
+      "rarity": "rare",
+      "unlockLevel": 22,
+      "soulCost": 2,
+      "role": "重盾坦克",
+      "roleKey": "tank",
+      "model": "imperialGuard",
+      "projColor": "#ff4050",
+      "hp": 260,
+      "atk": 24,
+      "speed": 3.4,
+      "radius": 0.62,
+      "scale": 1.05,
+      "attackRange": 2.2,
+      "attackCooldown": 1.5,
+      "detectRange": 16,
+      "exp": 24,
+      "boneDropRate": 0.1,
+      "skills": [
+        {
+          "id": "shieldCharge",
+          "name": "盾牆衝鋒",
+          "desc": "舉起塔盾向前衝鋒，撞飛路徑上的敵人。",
+          "cooldown": 9,
+          "mult": 1.5
+        }
+      ],
+      "summon": {
+        "hpMult": 2.4,
+        "atkMult": 1.5,
+        "mpCost": 20,
+        "cooldown": 11
+      },
+      "lore": "誓言永遠守護魔皇的皇家禁衛。他們的誓言在死後依然有效，連骨骸都還維持著持盾列陣的姿勢。"
+    },
+    "minotaur": {
+      "name": "白骨牛頭魔",
+      "rarity": "elite",
+      "unlockLevel": 20,
+      "soulCost": 5,
+      "role": "坦克及破陣",
+      "roleKey": "tank",
+      "model": "minotaur",
+      "hp": 600,
+      "atk": 45,
+      "speed": 3,
+      "radius": 1.0,
+      "scale": 1.6,
+      "attackRange": 2.6,
+      "attackCooldown": 1.8,
+      "detectRange": 18,
+      "exp": 120,
+      "boneDropRate": 0.5,
+      "skills": [
+        {
+          "id": "charge",
+          "name": "衝鋒",
+          "desc": "低頭衝鋒，撞飛路徑上的敵人。",
+          "cooldown": 8,
+          "mult": 1.5
+        },
+        {
+          "id": "quake",
+          "name": "地震重擊",
+          "desc": "戰斧重擊大地。",
+          "cooldown": 9,
+          "mult": 1.8
+        },
+        {
+          "id": "taunt",
+          "name": "嘲諷",
+          "desc": "強迫附近敵人攻擊自己。",
+          "cooldown": 12,
+          "mult": 0
+        }
+      ],
+      "summon": {
+        "hpMult": 2,
+        "atkMult": 1.44,
+        "mpCost": 40,
+        "cooldown": 20
+      },
       "lore": "迷宮深處的牛頭巨獸，死後骨骼依然粗壯如城門。它的咆哮能讓整支軍隊停下腳步。"
     },
     "angel": {
-      "name": "墮落天使", "rarity": "legendary", "unlockLevel": 30, "soulCost": 8,
-      "role": "空中突擊", "roleKey": "air", "model": "angel",
-      "hp": 1000, "atk": 80, "speed": 8, "radius": 0.7, "scale": 1.2,
-      "attackRange": 2.4, "attackCooldown": 1.4, "detectRange": 24, "flying": 2.4,
-      "exp": 300, "boneDropRate": 0.6,
+      "name": "墮落天使",
+      "rarity": "legendary",
+      "unlockLevel": 30,
+      "soulCost": 8,
+      "role": "空中突擊",
+      "roleKey": "air",
+      "model": "angel",
+      "hp": 1000,
+      "atk": 80,
+      "speed": 8,
+      "radius": 0.7,
+      "scale": 1.2,
+      "attackRange": 2.4,
+      "attackCooldown": 1.4,
+      "detectRange": 24,
+      "flying": 2.4,
+      "exp": 300,
+      "boneDropRate": 0.6,
       "skills": [
-        { "id": "dive", "name": "俯衝攻擊", "desc": "自高空俯衝斬擊。", "cooldown": 6, "mult": 2.2 },
-        { "id": "featherBlades", "name": "暗影羽刃", "desc": "散射黑色羽刃。", "cooldown": 8, "mult": 0.8 },
-        { "id": "swordWave", "name": "範圍劍氣", "desc": "環形劍氣。", "cooldown": 10, "mult": 1.5 }
+        {
+          "id": "dive",
+          "name": "俯衝攻擊",
+          "desc": "自高空俯衝斬擊。",
+          "cooldown": 6,
+          "mult": 2.2
+        },
+        {
+          "id": "featherBlades",
+          "name": "暗影羽刃",
+          "desc": "散射黑色羽刃。",
+          "cooldown": 8,
+          "mult": 0.8
+        },
+        {
+          "id": "swordWave",
+          "name": "範圍劍氣",
+          "desc": "環形劍氣。",
+          "cooldown": 10,
+          "mult": 1.5
+        }
       ],
-      "summon": { "hpMult": 1.6, "atkMult": 1.28, "mpCost": 60, "cooldown": 30 },
+      "summon": {
+        "hpMult": 1.6,
+        "atkMult": 1.28,
+        "mpCost": 60,
+        "cooldown": 30
+      },
       "lore": "自天界墜落的守護者，黑色羽翼仍保有昔日的驕傲。她的劍只為新的女王而揮。"
     },
     "dragon": {
-      "name": "深淵骨龍", "rarity": "mythic", "unlockLevel": 40, "soulCost": 15,
-      "role": "大型戰略魔物", "roleKey": "air", "model": "dragon",
-      "hp": 3000, "atk": 180, "speed": 5, "radius": 2.2, "scale": 2.2, "flying": 6,
-      "attackRange": 9, "attackCooldown": 3.0, "detectRange": 30,
-      "exp": 1500, "boneDropRate": 1.0,
+      "name": "深淵骨龍",
+      "rarity": "mythic",
+      "unlockLevel": 24,
+      "soulCost": 15,
+      "role": "大型戰略魔物",
+      "roleKey": "air",
+      "model": "dragon",
+      "hp": 3000,
+      "atk": 180,
+      "speed": 5,
+      "radius": 2.2,
+      "scale": 2.2,
+      "flying": 6,
+      "attackRange": 9,
+      "attackCooldown": 3.0,
+      "detectRange": 30,
+      "exp": 1500,
+      "boneDropRate": 1.0,
       "skills": [
-        { "id": "breath", "name": "幽冥龍息", "desc": "噴吐冥火，扇形持續傷害。", "cooldown": 8, "mult": 0.6 },
-        { "id": "tailSweep", "name": "尾部橫掃", "desc": "巨尾掃蕩周圍。", "cooldown": 7, "mult": 1.5 },
-        { "id": "skyDive", "name": "空中俯衝", "desc": "從高空俯衝撞擊。", "cooldown": 14, "mult": 3.0 }
+        {
+          "id": "breath",
+          "name": "幽冥龍息",
+          "desc": "向前方扇形噴吐冥火，並留下燃燒的地面。",
+          "cooldown": 8,
+          "mult": 0.3
+        },
+        {
+          "id": "tailSweep",
+          "name": "尾部橫掃",
+          "desc": "巨尾掃蕩周圍，擊飛靠近的敵人。",
+          "cooldown": 7,
+          "mult": 1.5
+        },
+        {
+          "id": "skyDive",
+          "name": "空中俯衝",
+          "desc": "從高空俯衝撞擊目標區域。",
+          "cooldown": 14,
+          "mult": 3.0
+        },
+        {
+          "id": "crystalRain",
+          "name": "隕晶墜落",
+          "desc": "震落洞頂的深淵魔晶，砸向多個區域。",
+          "cooldown": 10,
+          "mult": 1.2
+        }
       ],
-      "summon": { "hpMult": 1.2, "atkMult": 0.96, "mpCost": 100, "cooldown": 60 },
-      "lore": "沉睡於深淵最深處的古龍遺骸。牠的每一次振翅，都讓整片戰場籠罩在幽冥火焰之下。"
+      "summon": {
+        "hpMult": 1.2,
+        "atkMult": 0.96,
+        "mpCost": 100,
+        "cooldown": 60,
+        "scale": 1.35,
+        "flying": 1.4
+      },
+      "lore": "沉睡於深淵最深處的古龍遺骸。永夜降臨時，深淵魔晶的力量灌入牠的骨骸——牠的每一次振翅，都讓整片洞窟籠罩在幽冥火焰之下。"
+    },
+    "eternalEmperor": {
+      "name": "永夜魔皇",
+      "rarity": "mythic",
+      "unlockLevel": 30,
+      "soulCost": 16,
+      "role": "皇權魔劍",
+      "roleKey": "melee",
+      "model": "eternalEmperor",
+      "projColor": "#ff2040",
+      "hp": 3200,
+      "atk": 170,
+      "speed": 4.6,
+      "radius": 1.0,
+      "scale": 2.0,
+      "attackRange": 3.4,
+      "attackCooldown": 1.6,
+      "detectRange": 24,
+      "exp": 1200,
+      "boneDropRate": 1.0,
+      "skills": [
+        {
+          "id": "royalCleave",
+          "name": "皇權三連斬",
+          "desc": "以血月魔劍連續斬擊前方三次。",
+          "cooldown": 6,
+          "mult": 1.1
+        },
+        {
+          "id": "crimsonJudgment",
+          "name": "血月審判",
+          "desc": "自血月降下數道血色光柱。",
+          "cooldown": 10,
+          "mult": 1.3
+        },
+        {
+          "id": "imperialCharge",
+          "name": "王權衝鋒",
+          "desc": "沿直線突進，貫穿並擊飛路徑上的敵人。",
+          "cooldown": 12,
+          "mult": 1.8
+        },
+        {
+          "id": "eternalNight",
+          "name": "永夜降臨",
+          "desc": "召喚永夜之力：周圍敵人受到持續傷害並減速。",
+          "cooldown": 20,
+          "mult": 0.5
+        }
+      ],
+      "summon": {
+        "hpMult": 1,
+        "atkMult": 1,
+        "mpCost": 90,
+        "cooldown": 45
+      },
+      "lore": "以整座帝國的靈魂換來血月的不死皇帝。千年前，他被死靈法師瑟蕾娜封印在王座之下，臨終前以詛咒讓她沉睡千年。如今封印鬆動，他與血月一同歸來，等著與宿敵再次對決。"
     }
   }
 }

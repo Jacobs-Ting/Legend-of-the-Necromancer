@@ -21,6 +21,27 @@ export class SkillSystem {
     this.projGeo = geo;
     this.darken = 0;
     this.ultimateActive = false;
+    // 紫晶尖柱（晶簇穿刺 / 隕晶墜落）
+    this.spikes = [];
+    this.spikePool = [];
+    this.spikeGeo = (() => { const g = new THREE.ConeGeometry(0.42, 2.4, 5); g.translate(0, 1.2, 0); return g; })();
+    this.spikeMats = {
+      enemy: new THREE.MeshStandardMaterial({ color: 0x2a0a40, emissive: 0xc050ff, emissiveIntensity: 1.6, roughness: 0.2, transparent: true }),
+      friendly: new THREE.MeshStandardMaterial({ color: 0x24083a, emissive: 0x9a50ff, emissiveIntensity: 1.8, roughness: 0.2, transparent: true }),
+    };
+  }
+  /** 從地面刺出的紫晶尖柱（純視覺）；fall=true 時由上方墜落 */
+  spike(x, z, { scale = 1, dur = 0.9, faction = 'enemy', fall = false } = {}) {
+    let m = this.spikePool.pop();
+    if (!m) { m = new THREE.Mesh(this.spikeGeo, this.spikeMats.enemy.clone()); m.frustumCulled = false; }
+    const base = this.spikeMats[faction] || this.spikeMats.enemy;
+    m.material.color.copy(base.color); m.material.emissive.copy(base.emissive); m.material.opacity = 1;
+    m.position.set(x, fall ? 14 : 0, z);
+    m.rotation.set((Math.random() - 0.5) * 0.4, Math.random() * 6, (Math.random() - 0.5) * 0.4);
+    if (fall) m.rotation.x += Math.PI;
+    m.scale.set(scale, fall ? scale : 0.01, scale);
+    this.scene.add(m);
+    this.spikes.push({ m, t: 0, dur, scale, fall });
   }
   after(t, fn) { this.timers.push({ t, fn }); }
 
@@ -100,6 +121,7 @@ export class SkillSystem {
     const p = ctx.player;
     const u = ctx.data.skills.ultimate;
     if (p.energy < u.energyMax) { ctx.hud.toast('無雙能量不足', 'warn'); return; }
+    if (ctx.school && ctx.school.ultimate()) return; // 寶石流派的無雙技
     p.energy = 0;
     p.setState('ultimate');
     p.lockT = u.duration;
@@ -137,7 +159,7 @@ export class SkillSystem {
     }
     this.after(u.duration, () => {
       this.ultimateActive = false;
-      ctx.cameraCtl.setExtra(ctx.battle.bossActive ? 5 : 0);
+      ctx.cameraCtl.setExtra(ctx.battle.bossActive ? (ctx.battle.boss?.cameraExtra || 5) : 0);
     });
   }
 
@@ -414,6 +436,192 @@ export class SkillSystem {
         });
         return true;
       }
+      // ============ 第五章：永夜皇城
+      case 'piercingBolt': {
+        if (d > 13) return false;
+        const a = Math.atan2(tg.pos.x - u.pos.x, tg.pos.z - u.pos.z);
+        const sx = Math.sin(a), sz = Math.cos(a), L = 15;
+        u.yaw = a;
+        if (enemy) for (let i = 1; i <= 7; i++) ctx.magic.telegraph({ x: u.pos.x + sx * i * 2.1, z: u.pos.z + sz * i * 2.1, radius: 0.95, duration: 0.8, color: 0xff3040 });
+        const hit = new Set();
+        this._begin(u, 1.2, 'attack', (t, f) => {
+          if (t > 0.8 && !f.has(0)) {
+            f.add(0);
+            const col = enemy ? 0xff3040 : 0xc050ff;
+            for (let i = 0; i <= 14; i++) {
+              const x = u.pos.x + sx * i * (L / 14), z = u.pos.z + sz * i * (L / 14);
+              const list = tf === 'enemy' ? ctx.combat.enemiesIn(x, z, 1.1, _arr) : ctx.combat.friendliesIn(x, z, 1.1, _arr);
+              for (const e of list) if (!hit.has(e)) { hit.add(e); ctx.combat.damage(e, u.atk * s.mult, { source: u, kx: sx, kz: sz, knock: 4, stagger: true }); }
+              if (i % 2 === 0) ctx.particles.emit({ x, y: 1.2, z, count: 2, speed: 0.5, up: 0.2, color: col, size: 0.35, life: 0.35 });
+            }
+            ctx.slashes.spawn({ x: u.pos.x + sx, y: 1.2, z: u.pos.z + sz, yaw: a, radius: 1.2, arc: 40, color: col, duration: 0.35, vx: sx * 40, vz: sz * 40 });
+            ctx.audio.play('wave');
+          }
+        });
+        return true;
+      }
+      case 'shieldCharge': {
+        if (d < 3 || d > 10) return false;
+        const sx = u.pos.x, sz = u.pos.z;
+        const yaw = Math.atan2(tg.pos.x - sx, tg.pos.z - sz);
+        u.yaw = yaw;
+        const D = 7.5;
+        if (enemy) for (let i = 1; i <= 4; i++) ctx.magic.telegraph({ x: sx + Math.sin(yaw) * i * 2, z: sz + Math.cos(yaw) * i * 2, radius: 1.5, duration: 0.6, color: 0xff4050 });
+        const hit = new Set();
+        this._begin(u, 1.15, 'walk', (t) => {
+          if (t < 0.6) return;
+          const k = Math.min(1, (t - 0.6) / 0.45);
+          u.pos.x = sx + Math.sin(yaw) * D * k; u.pos.z = sz + Math.cos(yaw) * D * k;
+          u.phase += 0.6;
+          const list = tf === 'enemy' ? ctx.combat.enemiesIn(u.pos.x, u.pos.z, 1.7, _arr) : ctx.combat.friendliesIn(u.pos.x, u.pos.z, 1.7, _arr);
+          for (const e of list) if (!hit.has(e)) { hit.add(e); ctx.combat.damage(e, u.atk * s.mult, { source: u, kx: Math.sin(yaw), kz: Math.cos(yaw), knock: 8, stagger: true }); ctx.audio.play('hit', { count: 1 }); }
+          ctx.particles.emit({ x: u.pos.x, y: 0.3, z: u.pos.z, count: 2, speed: 2, up: 1, color: 0x7a6a7a, size: 0.6, life: 0.5 });
+        });
+        return true;
+      }
+      case 'royalCleave': {
+        if (d > reach + 2.5) return false;
+        const col = enemy ? 0xff2040 : 0xc050ff;
+        const R = 4.6 * (u.scale / 2);
+        this._begin(u, 1.6, 'attack', (t, f) => {
+          [0.35, 0.8, 1.25].forEach((at, i) => {
+            if (t >= at - 0.35 && !f.has('t' + i)) {
+              f.add('t' + i);
+              if (tg.alive) u.yaw = Math.atan2(tg.pos.x - u.pos.x, tg.pos.z - u.pos.z);
+              if (enemy) ctx.magic.telegraph({ x: u.pos.x, z: u.pos.z, yaw: u.yaw, radius: R + 1, arcDeg: 120, duration: 0.35, color: col });
+            }
+            if (t >= at && !f.has(i)) {
+              f.add(i);
+              this._hitArea(u, u.pos.x, u.pos.z, R + 1, s.mult, tf, { yaw: u.yaw, halfArc: 1.05, knock: i === 2 ? 8 : 3, stagger: true });
+              ctx.slashes.spawn({ x: u.pos.x, y: 1.4, z: u.pos.z, yaw: u.yaw, radius: R + 1, arc: 130, color: col, duration: 0.28, flip: i === 1 });
+              ctx.audio.play('heavySwing');
+            }
+          });
+        });
+        return true;
+      }
+      case 'crimsonJudgment': {
+        if (d > 18) return false;
+        const n = u.isBoss ? (u.enraged ? 8 : 6) : 3;
+        const col = enemy ? 0xff2040 : 0xc050ff;
+        const spots = [[tg.pos.x, tg.pos.z]];
+        for (let i = 1; i < n; i++) { const a = Math.random() * Math.PI * 2, r = 3 + Math.random() * 6; spots.push([tg.pos.x + Math.sin(a) * r, tg.pos.z + Math.cos(a) * r]); }
+        if (enemy) for (const [x, z] of spots) ctx.magic.telegraph({ x, z, radius: 2.6, duration: 1.2, color: col });
+        this._begin(u, 1.3, 'cast', (t, f) => {
+          if (t > 1.2 && !f.has(0)) {
+            f.add(0);
+            for (const [x, z] of spots) {
+              this._hitArea(u, x, z, 2.6, s.mult, tf, { stagger: true, knock: 4, shake: 0.2 });
+              ctx.magic.beam({ x, z, radius: 1.4, height: 22, duration: 0.8, color: col });
+              ctx.particles.emit({ x, y: 0.5, z, count: 22, radius: 1.3, speed: 4, up: 4, color: col, size: 0.45, life: 0.7 });
+            }
+            ctx.audio.play('smite');
+          }
+        });
+        return true;
+      }
+      case 'imperialCharge': {
+        if (d < 5 || d > 20) return false;
+        const sx = u.pos.x, sz = u.pos.z;
+        const yaw = Math.atan2(tg.pos.x - sx, tg.pos.z - sz);
+        const D = Math.min(18, d + 3);
+        u.yaw = yaw;
+        const col = enemy ? 0xff2040 : 0xc050ff;
+        if (enemy) for (let i = 1; i * 2.2 <= D; i++) ctx.magic.telegraph({ x: sx + Math.sin(yaw) * i * 2.2, z: sz + Math.cos(yaw) * i * 2.2, radius: 2.0, duration: 0.95, color: col });
+        const hit = new Set();
+        this._begin(u, 1.6, 'skill', (t, f) => {
+          if (t < 0.95) return;
+          const k = Math.min(1, (t - 0.95) / 0.35);
+          u.pos.x = sx + Math.sin(yaw) * D * k; u.pos.z = sz + Math.cos(yaw) * D * k;
+          const list = tf === 'enemy' ? ctx.combat.enemiesIn(u.pos.x, u.pos.z, 2.2, _arr) : ctx.combat.friendliesIn(u.pos.x, u.pos.z, 2.2, _arr);
+          for (const e of list) if (!hit.has(e)) { hit.add(e); ctx.combat.damage(e, u.atk * s.mult, { source: u, kx: Math.sin(yaw), kz: Math.cos(yaw), knock: 10, lift: 5, stagger: true }); }
+          ctx.particles.emit({ x: u.pos.x, y: 1, z: u.pos.z, count: 3, speed: 2, up: 1, color: col, size: 0.6, life: 0.5 });
+          if (k >= 1 && !f.has(0)) {
+            f.add(0);
+            this._hitArea(u, u.pos.x, u.pos.z, 4.2, s.mult * 0.6, tf, { knock: 7, stagger: true, shake: 0.5 });
+            ctx.slashes.spawn({ x: u.pos.x, y: 0.3, z: u.pos.z, radius: 1, ring: true, grow: 4, color: col, duration: 0.4 });
+            ctx.audio.play('slam');
+          }
+        });
+        return true;
+      }
+      case 'eternalNight': {
+        const list = tf === 'enemy' ? ctx.combat.enemiesIn(u.pos.x, u.pos.z, 9, []) : ctx.combat.friendliesIn(u.pos.x, u.pos.z, 9, []);
+        if (list.length < 2) return false;
+        const col = enemy ? 0xff2040 : 0x9a50ff;
+        this._begin(u, 1.2, 'cast', (t, f) => {
+          if (t > 0.5 && !f.has(0)) {
+            f.add(0);
+            ctx.magic.circle({ x: u.pos.x, z: u.pos.z, radius: 9, duration: 3, color: enemy ? 'red' : 'purple', spin: 1 });
+            for (const e of list) { ctx.combat.damage(e, u.atk * s.mult, { source: u, stagger: true }); e.slowT = Math.max(e.slowT || 0, 3); }
+            ctx.slashes.spawn({ x: u.pos.x, y: 0.4, z: u.pos.z, radius: 1, ring: true, grow: 9, color: col, duration: 0.6 });
+            ctx.audio.play('ritual');
+          }
+        });
+        return true;
+      }
+      case 'magmaBurst': {
+        if (d > reach + 1.0) return false;
+        const cx = u.pos.x + fx() * 1.4, cz = u.pos.z + fz() * 1.4;
+        if (enemy) ctx.magic.telegraph({ x: cx, z: cz, radius: 2.4, duration: 0.6, color: 0xff6a20 });
+        this._begin(u, 1.05, 'attack', (t, f) => {
+          if (t > 0.6 && !f.has(0)) {
+            f.add(0);
+            this._hitArea(u, cx, cz, 2.4, s.mult, tf, { knock: 4, stagger: true });
+            this.firePool(u, cx, cz, 2.1, 3.5, u.atk * 0.25, tf);
+            ctx.slashes.spawn({ x: cx, y: 0.2, z: cz, radius: 0.8, ring: true, grow: 1.8, color: enemy ? 0xff6a20 : 0xb060ff, duration: 0.35 });
+            ctx.particles.emit({ x: cx, y: 0.3, z: cz, count: 26, radius: 1, speed: 5, up: 4, color: enemy ? 0xff7020 : 0xb060ff, size: 0.45, life: 0.6, gravity: 6 });
+            ctx.audio.play('slam');
+          }
+        });
+        return true;
+      }
+      case 'crystalSpikes': {
+        if (d > 10) return false;
+        const a = Math.atan2(tg.pos.x - u.pos.x, tg.pos.z - u.pos.z);
+        const sx = Math.sin(a), sz = Math.cos(a);
+        const pts = [];
+        for (let i = 0; i < 6; i++) pts.push([u.pos.x + sx * (1.6 + i * 1.7), u.pos.z + sz * (1.6 + i * 1.7)]);
+        if (enemy) for (const [x, z] of pts) ctx.magic.telegraph({ x, z, radius: 1.3, duration: 0.75, color: 0xc050ff });
+        u.yaw = a;
+        this._begin(u, 1.3, 'cast', (t, f) => {
+          pts.forEach(([x, z], i) => {
+            if (t > 0.75 + i * 0.07 && !f.has(i)) {
+              f.add(i);
+              this._hitArea(u, x, z, 1.3, s.mult, tf, { lift: 5, knock: 2, stagger: true });
+              this.spike(x, z, { scale: 0.7 + Math.random() * 0.35, faction: u.faction });
+              ctx.particles.emit({ x, y: 0.4, z, count: 8, radius: 0.6, speed: 4, up: 4, color: 0xc070ff, size: 0.3, life: 0.5, gravity: 8 });
+              if (i === 0) ctx.audio.play('crystal');
+            }
+          });
+        });
+        return true;
+      }
+      case 'crystalRain': {
+        if (d > 16) return false;
+        const n = u.isBoss ? 6 : 3;
+        const spots = [[tg.pos.x, tg.pos.z]];
+        for (let i = 1; i < n; i++) { const a = Math.random() * Math.PI * 2, r = 3 + Math.random() * 5; spots.push([tg.pos.x + Math.sin(a) * r, tg.pos.z + Math.cos(a) * r]); }
+        if (enemy) for (const [x, z] of spots) ctx.magic.telegraph({ x, z, radius: 2.4, duration: 1.15, color: 0xc050ff });
+        ctx.cameraCtl.shake(0.25);
+        this._begin(u, 1.2, 'cast', (t, f) => {
+          if (t < 1.0 && Math.random() < 0.5) for (const [x, z] of spots) ctx.particles.emit({ x, y: 12, z, count: 1, radius: 1.5, speed: 0.2, up: -6, color: 0xb060ff, size: 0.25, life: 1.2, drag: 0 });
+          if (t > 0.9 && !f.has(0)) {
+            f.add(0);
+            for (const [x, z] of spots) this.spike(x, z, { scale: 1.1, dur: 1.4, faction: u.faction, fall: true });
+          }
+          if (t > 1.12 && !f.has(1)) {
+            f.add(1);
+            for (const [x, z] of spots) {
+              this._hitArea(u, x, z, 2.4, s.mult, tf, { stagger: true, knock: 5, shake: 0.2 });
+              ctx.particles.emit({ x, y: 0.5, z, count: 22, radius: 1.2, speed: 6, up: 4, color: 0xc070ff, size: 0.4, life: 0.7, gravity: 9 });
+              ctx.slashes.spawn({ x, y: 0.2, z, radius: 1, ring: true, grow: 2, color: 0xb050ff, duration: 0.35 });
+            }
+            ctx.audio.play('crystal'); ctx.audio.play('slam');
+          }
+        });
+        return true;
+      }
       case 'breath': {
         if (d > 10) return false;
         const yaw = u.yaw;
@@ -453,11 +661,15 @@ export class SkillSystem {
     this.projectiles.push({ m, x, y, z, vx, vz, dmg, target, life, src, faction: src.faction, color: color ? new THREE.Color(color).getHex() : null, onHit: opts.onHit });
   }
   /** 在指定位置建立毒池（敵我通用） */
-  poisonPool(src, x, z, r, dur, dmg, targetFaction) {
-    this.zones.push({ kind: 'poison', x, z, r, t: 0, dur, tick: 0.3, interval: 0.5, dmg, src, targetFaction });
-    this.ctx.particles.emit({ x, y: 0.4, z, count: 24, radius: r * 0.8, speed: 2, up: 2, color: 0x7dff3a, size: 0.6, life: 0.7 });
-    this.ctx.audio.play('poison');
+  poisonPool(src, x, z, r, dur, dmg, targetFaction, kind = 'poison') {
+    this.zones.push({ kind, x, z, r, t: 0, dur, tick: 0.3, interval: 0.5, dmg, src, targetFaction });
+    const fire = kind === 'fire';
+    const col = fire ? (src && src.faction === 'friendly' ? 0xb060ff : 0xff6a20) : 0x7dff3a;
+    this.ctx.particles.emit({ x, y: 0.4, z, count: 24, radius: r * 0.8, speed: 2, up: fire ? 3 : 2, color: col, size: 0.6, life: 0.7 });
+    if (!fire) this.ctx.audio.play('poison');
   }
+  /** 燃燒的熔岩／冥火地面 */
+  firePool(src, x, z, r, dur, dmg, targetFaction) { this.poisonPool(src, x, z, r, dur, dmg, targetFaction, 'fire'); }
 
   update(dt) {
     const ctx = this.ctx;
@@ -520,6 +732,10 @@ export class SkillSystem {
       z.t += dt;
       z.tick -= dt;
       if (z.kind === 'poison' && Math.random() < dt * 25) ctx.particles.emit({ x: z.x, y: 0.3, z: z.z, count: 1, radius: z.r, speed: 0.3, up: 0.6, color: 0x60d040, size: 1.0, size1: 1.6, life: 1.2, drag: 1 });
+      if (z.kind === 'fire' && Math.random() < dt * 30) {
+        const fr = z.src && z.src.faction === 'friendly';
+        ctx.particles.emit({ x: z.x, y: 0.2, z: z.z, count: 1, radius: z.r * 0.9, speed: 0.4, up: 2.2, color: fr ? 0x9a40ff : (Math.random() < 0.5 ? 0xff5010 : 0xffa030), size: 0.7, size1: 0.2, life: 0.8, drag: 0.5 });
+      }
       if (z.tick <= 0) {
         z.tick = z.interval;
         const list = z.targetFaction === 'enemy' ? ctx.combat.enemiesIn(z.x, z.z, z.r, []) : ctx.combat.friendliesIn(z.x, z.z, z.r, []);
@@ -529,7 +745,7 @@ export class SkillSystem {
             else u.rootT = Math.max(u.rootT, 0.7);
             u.gripT = 0.7;
             ctx.combat.damage(u, z.dmg, { source: z.src, fromPlayer: true });
-          } else if (z.kind === 'poison') {
+          } else if (z.kind === 'poison' || z.kind === 'fire') {
             ctx.combat.damage(u, z.dmg, { source: z.src });
           } else if (z.kind === 'curse') {
             u.curseT = 0.8;
@@ -541,6 +757,22 @@ export class SkillSystem {
         }
       }
       if (z.t >= z.dur) this.zones.splice(i, 1);
+    }
+    // 紫晶尖柱
+    for (let i = this.spikes.length - 1; i >= 0; i--) {
+      const sp = this.spikes[i];
+      sp.t += dt;
+      const k = sp.t / sp.dur;
+      if (sp.fall) {
+        const f = Math.min(1, sp.t / 0.22);
+        sp.m.position.y = 14 * (1 - f) + 2.4 * sp.scale * f;
+        if (f >= 1) { sp.fall = false; sp.t = 0.1; sp.m.rotation.x -= Math.PI; sp.m.position.y = 0; }
+      } else {
+        const grow = Math.min(1, sp.t / 0.12);
+        sp.m.scale.y = sp.scale * (0.05 + grow * 0.95) * (k > 0.7 ? 1 - (k - 0.7) / 0.3 * 0.6 : 1);
+        sp.m.material.opacity = k > 0.7 ? Math.max(0, 1 - (k - 0.7) / 0.3) : 1;
+      }
+      if (!sp.fall && sp.t >= sp.dur) { this.scene.remove(sp.m); this.spikePool.push(sp.m); this.spikes.splice(i, 1); }
     }
     // 死神幻影
     const reaper = ctx.magic.reaper;
@@ -560,7 +792,7 @@ export class SkillSystem {
       if (ud.t >= dur) reaper.visible = false;
     }
     // 無雙時環境變暗
-    const target = this.ultimateActive ? 1 : 0;
+    const target = Math.max(this.ultimateActive ? 1 : 0, (this.ctx.battle && this.ctx.battle.nightDark) || 0);
     this.darken += (target - this.darken) * Math.min(1, dt * 4);
   }
   clear() {
@@ -568,6 +800,8 @@ export class SkillSystem {
     for (const p of this.projectiles) { this.scene.remove(p.m); this.projPool.push(p.m); }
     this.projectiles.length = 0;
     this.zones.length = 0;
+    for (const sp of this.spikes) { this.scene.remove(sp.m); this.spikePool.push(sp.m); }
+    this.spikes.length = 0;
     this.waves.length = 0;
     this.ultimateActive = false;
   }

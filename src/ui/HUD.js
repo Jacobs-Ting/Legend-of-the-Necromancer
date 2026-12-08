@@ -45,6 +45,10 @@ export class HUD {
     this.clear();
     this.battle = battle;
     const L = this.layer;
+    // 寶石流派：技能名稱與流派標記
+    const si = battle.ctx.school && battle.ctx.school.info;
+    const sn = (si && si.skillNames) || {};
+    const schoolBadge = si ? `<div class="school-badge" style="--gc:${si.color}">◆ ${si.schoolName}流・${si.qName}${si.name}${battle.nightmare ? `　☾ ${battle.nightmare.name}` : ''}</div>` : battle.nightmare ? `<div class="school-badge" style="--gc:#8a6aff">☾ ${battle.nightmare.name}</div>` : '';
     L.innerHTML = `
     <div class="hud-tl gothic-frame">
       <div class="portrait"><img class="portrait-img" alt=""/><div class="lv">Lv.<b data-k="lv">1</b></div></div>
@@ -72,13 +76,14 @@ export class HUD {
       <div class="army-keys">Q 集中・E 返回・R 切換模式・U 召喚</div>
     </div>
     <div class="hud-bc">
+      ${schoolBadge}
       <div class="skills">
-        ${this._skill('J', '白骨之舞', 'combo')}
-        ${this._skill('K', '死亡漩渦', 'charge')}
+        ${this._skill('J', sn.combo || '白骨之舞', 'combo')}
+        ${this._skill('K', sn.charge || '死亡漩渦', 'charge')}
         ${this._skill('L', '亡者之握', 'grip')}
-        ${this._skill('␣', '暗影步', 'dodge')}
+        ${this._skill('␣', sn.dodge || '暗影步', 'dodge')}
         ${this._skill('U', '召喚軍團', 'summon')}
-        ${this._skill('I', '死神降臨', 'ult')}
+        ${this._skill('I', sn.ult || '死神降臨', 'ult')}
         <div class="skill-sep"></div>
         ${this._item('1', '生命藥水', 'healthPotion')}
         ${this._item('2', '亡魂聖杯', 'soulChalice')}
@@ -277,7 +282,7 @@ export class HUD {
       g.beginPath(); g.moveTo(x, y - 4); g.lineTo(x + 4, y); g.lineTo(x, y + 4); g.lineTo(x - 4, y); g.fill();
     }
     // 道具
-    if (ctx.items) for (const it of ctx.items.items) { g.fillStyle = ctx.data.skills.items[it.type].color; g.beginPath(); g.arc(X(it.x), Z(it.z), 3, 0, Math.PI * 2); g.fill(); }
+    if (ctx.items) for (const it of ctx.items.items) { g.fillStyle = it.type === 'gem' ? ctx.data.gems.types[it.gem.type].color : ctx.data.skills.items[it.type].color; g.beginPath(); g.arc(X(it.x), Z(it.z), 3, 0, Math.PI * 2); g.fill(); }
     // 結構物（傳送門 / 祭壇）
     for (const s of ctx.structures) {
       g.fillStyle = s.faction === 'enemy' ? '#ff5030' : '#c080ff';

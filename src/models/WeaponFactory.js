@@ -100,6 +100,18 @@ export const WeaponFactory = {
       gem.position.set(0, 0.35 + i * 0.22, 0.05);
       group.add(gem);
     });
+    // 流派寶石：鑲在刃根的大型寶石座（品質越高越大越亮，皇家品質加金色外框）
+    if (opts.gem) {
+      const gc = new THREE.Color(opts.gem.color);
+      const q = opts.gem.q || 0;
+      const gm = new THREE.MeshStandardMaterial({ color: 0x100008, emissive: gc, emissiveIntensity: 2.4 + q * 0.4, roughness: 0.1, metalness: 0.3 });
+      const jewel = new THREE.Mesh(G.oct(0.09 + q * 0.012), gm);
+      jewel.scale.set(1, 1.35, 0.8);
+      jewel.position.set(0, top - 0.06, 0.12);
+      group.add(jewel);
+      const setting = new THREE.Mesh(T(G.torus(0.11 + q * 0.012, 0.018, 4, 14), [0, top - 0.06, 0.1]), q >= 4 ? m.gold : m.bone);
+      group.add(setting);
+    }
     group.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     return {
       group, core, coreMat, color,

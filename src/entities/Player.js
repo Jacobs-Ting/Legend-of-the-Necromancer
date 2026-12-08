@@ -65,10 +65,13 @@ export class Player {
     const prog = this.ctx.progression;
     const runeColors = (prog.profile.weaponRunes || []).slice(0, prog.runeSlots()).map((id) => (id ? prog.rune(id).color : null));
     this.enhance = prog.profile.weaponEnhance || 0;
-    this.weapon = WeaponFactory.scythe(tier, w.color, { enhance: this.enhance, runeColors });
+    // 鑲嵌寶石時，刃光改為寶石顏色
+    const gi = prog.schoolInfo();
+    const color = gi ? gi.color : w.color;
+    this.weapon = WeaponFactory.scythe(tier, color, { enhance: this.enhance, runeColors, gem: gi ? { color: gi.color, q: gi.q } : null });
     this.weaponJoint.add(this.weapon.group);
-    this.weaponColor = w.color;
-    if (this.ctx.trail) this.ctx.trail.setColor(w.color);
+    this.weaponColor = color;
+    if (this.ctx.trail) this.ctx.trail.setColor(color);
   }
   applyStats(st, full = false) {
     const prevMax = this.maxHp || st.maxHp;
@@ -129,8 +132,13 @@ export class Player {
     this._aim(useMouse);
     this.setState('attack');
     this.ctx.audio.play('swing', { pitch: 1 + this.comboIdx * 0.08 });
-    this.curDur = combo[this.comboIdx].duration;
+    this.curDur = this._step(this.comboIdx).duration;
     this.comboQueued = false;
+  }
+  /** 目前連段設定（含寶石流派調整） */
+  _step(idx) {
+    const base = this.ctx.data.skills.combo[idx];
+    return this.ctx.school ? this.ctx.school.comboStep(idx, base) : base;
   }
   cast(anim, dur, fn, lock = true) {
     this.setState('cast');
@@ -190,7 +198,7 @@ export class Player {
       }
       case 'attack': {
         const combo = skills.combo;
-        const st = combo[this.comboIdx];
+        const st = this._step(this.comboIdx);
         const range = st.range * this.stats.rangeMult;
         if (attackPressed && this.stateT > st.duration * 0.3) { this.comboQueued = true; if (viaMouse) this._queuedMouse = true; }
         const hits = st.hits || 1;
@@ -239,12 +247,18 @@ export class Player {
           if (this.mp < c.mpCost) { ctx.hud.toast('魔力不足', 'warn'); this.setState('idle'); break; }
           this.mp -= c.mpCost;
           this.setState('heavy');
-          this.heavyDur = c.ticks * c.tickInterval + 0.45;
-          ctx.skills.startVortex(this, this.chargeK);
+          const sd = ctx.school ? ctx.school.onChargeRelease(this, this.chargeK) : 0;
+          if (sd) this.heavyDur = sd;
+          else {
+            this.heavyDur = c.ticks * c.tickInterval + 0.45;
+            ctx.skills.startVortex(this, this.chargeK);
+          }
         }
         break;
       }
       case 'heavy': {
+        // 狂戰士旋風斬：可邊轉邊移動
+        if (ctx.school && ctx.school.heavyMove) { wantMove = true; moveSpeed = this.stats.speed * ctx.school.heavyMove; }
         if (this.stateT >= this.heavyDur) this.setState('idle');
         break;
       }
@@ -254,6 +268,7 @@ export class Player {
         this.pos.x += this.dodgeDir.x * sp * dt;
         this.pos.z += this.dodgeDir.z * sp * dt;
         if (Math.floor(this.stateT / 0.07) > this.hitsDone) { this.hitsDone++; this._spawnGhost(); }
+        if (ctx.school) ctx.school.dodgeTick(this, dt);
         ctx.particles.emit({ x: this.pos.x, y: 0.9, z: this.pos.z, count: 4, radius: 0.4, speed: 1, up: 0.8, color: 0x2a1040, size: 0.9, size1: 1.6, life: 0.6, colorJitter: 0.3 });
         if (this.stateT >= d.duration) { this.setState('idle'); this.root.visible = true; }
         break;
@@ -283,7 +298,7 @@ export class Player {
         ctx.cameraCtl.forward(_f); ctx.cameraCtl.right(_r);
         mx = (_r.x * mv.x + _f.x * mv.y) * moveSpeed;
         mz = (_r.z * mv.x + _f.z * mv.y) * moveSpeed;
-        if (this.state !== 'charge') {
+        if (this.state !== 'charge' && this.state !== 'heavy') {
           const want = Math.atan2(mx, mz);
           let d = want - this.yaw;
           while (d > Math.PI) d -= Math.PI * 2;
@@ -334,6 +349,7 @@ export class Player {
     this.invulnT = d.iframes;
     this.dodgeCd = d.cooldown;
     this.comboIdx = 0;
+    if (ctx.school) ctx.school.onDodge(this);
     ctx.audio.play('dodge');
     ctx.particles.emit({ x: this.pos.x, y: 1, z: this.pos.z, count: 24, radius: 0.5, speed: 3, up: 1, color: 0x1a0828, size: 1.2, size1: 2.2, life: 0.7, colorJitter: 0.4 });
   }
@@ -345,7 +361,10 @@ export class Player {
       case 'move': anim = this.curSpeed > 4 ? 'run' : 'walk'; break;
       case 'attack': anim = 'attack' + (this.comboIdx + 1); at = this.stateT / this.curDur; break;
       case 'charge': anim = 'charge'; break;
-      case 'heavy': anim = 'heavy'; at = this.stateT / this.heavyDur; break;
+      case 'heavy':
+        if (this.ctx.school && this.ctx.school.whirling) { anim = 'attack3'; at = (this.stateT % 0.42) / 0.48; }
+        else { anim = 'heavy'; at = this.stateT / this.heavyDur; }
+        break;
       case 'dodge': anim = 'dodge'; break;
       case 'cast': anim = this.castAnim; at = this.stateT / this.castDur; break;
       case 'collect': anim = 'collect'; at = this.stateT / this.lockT; break;

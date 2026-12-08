@@ -44,7 +44,9 @@ export class Enemy extends Unit {
     this.at = this.t / (this.state === 'skill' ? (this.skillDur || 1) : this.atkDur);
     this.stateT += dt;
     this.flash = Math.max(0, this.flash - dt * 6);
-    this.attackCd -= dt; this.skillCd -= dt;
+    // 咒師遲緩咒：攻擊與技能冷卻變慢
+    const hs = this.hexSlowT > 0 ? ctx.data.gems.types.sapphire.slow.attackSlow : 1;
+    this.attackCd -= dt * hs; this.skillCd -= dt * hs;
     this.rootT -= dt; this.slowT -= dt; this.gripT -= dt; this.curseT -= dt; this.tauntT -= dt;
     if (this.poisonT > 0) {
       this.poisonT -= dt;

@@ -1,5 +1,6 @@
 // 遊戲主控：渲染器、後製 Bloom、模式切換（標題 / 戰場 / 城堡）、存檔、畫質
 import * as THREE from 'three';
+import selenaPortrait from '../assets/selena_portrait.webp'; // 女主角頭像（建置時內嵌為 data URL）
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -59,7 +60,7 @@ export class Game {
     window.addEventListener('beforeunload', () => { if (!this._skipUnloadSave && this.mode && !(this.mode instanceof TitleScene)) this.autosave(); });
     this.applyQuality();
     this.resize();
-    this.makePortrait();
+    this.portraitURL = selenaPortrait; // 女主角頭像（原本以 3D 模型即時繪製，見 makePortrait()）
     window.__game = this; // 除錯與自動化測試用
   }
   get quality() { return this.data.levels.quality[this.progression.profile.settings.quality] || this.data.levels.quality.medium; }
@@ -174,18 +175,19 @@ export class Game {
     this.progression.profile.settings = keepSettings;
     this.audio.settings = keepSettings;
     this.autosave();
-    this.startStage('ch1');
+    // 先播放序章（女主角的背景故事），再進入第一章
+    this.menus.prologue(() => this.startStage('ch1'));
   }
   continueGame() {
     const p = this.progression.profile;
     if (!p.stages.ch1 && Object.keys(p.collection).length === 0) this.startStage('ch1');
     else this.enterCastle();
   }
-  startStage(id) {
+  startStage(id, opts = {}) {
     const ch = this.data.stages.chapters.find((c) => c.id === id);
     if (!ch || !ch.implemented || !WorldManager.has(ch.world)) { this.hud.toast('此關卡尚未實作', 'warn'); return; }
     this.progression.sanitizeArmy();
-    this.setMode(new Battle(this, ch));
+    this.setMode(new Battle(this, ch, opts));
   }
   enterCastle() {
     this.progression.sanitizeArmy();
@@ -217,7 +219,7 @@ class TitleScene {
     this.world = WorldManager.build('graveyard', this.scene, col, q);
     this.sel = CharacterFactory.createSelena();
     this.sel.root.position.set(0, 0, 44);
-    this.scene.add(this.sel.root);
+    this.sel.root.visible = false; // 標題畫面改用主視覺立繪，隱藏 3D 女主角避免重複
     const w = WeaponFactory.scythe(1);
     this.sel.joints[this.sel.def.index.weapon].add(w.group);
     this.particles = new ParticleSystem(this.scene, 1500);

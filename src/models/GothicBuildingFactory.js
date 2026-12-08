@@ -57,6 +57,18 @@ export function envMaterials() {
     toxicLiquid: new THREE.MeshStandardMaterial({ color: 0x1a3008, emissive: 0x6aff30, emissiveIntensity: 1.8, roughness: 0.3 }),
     fire: new THREE.MeshStandardMaterial({ color: 0x401000, emissive: 0xff7020, emissiveIntensity: 2.5 }),
     hay: new THREE.MeshStandardMaterial({ color: 0x6a5a30, roughness: 1 }),
+    // 第四章：深淵魔窟
+    caveRock: new THREE.MeshStandardMaterial({ map: st2, color: 0x5a5262, roughness: 0.95 }),
+    obsidian: new THREE.MeshStandardMaterial({ color: 0x1a1620, roughness: 0.25, metalness: 0.4 }),
+    lavaGlow: new THREE.MeshStandardMaterial({ color: 0x3a0c00, emissive: 0xff4a08, emissiveIntensity: 1.3, roughness: 0.6 }),
+    abyssCrystal: new THREE.MeshStandardMaterial({ color: 0x3a1858, emissive: 0x8a38e0, emissiveIntensity: 0.75, roughness: 0.15, metalness: 0.3 }),
+    ancientBone: new THREE.MeshStandardMaterial({ color: 0xb8ab90, roughness: 0.85 }),
+    // 第五章：永夜皇城
+    bloodGlow: new THREE.MeshStandardMaterial({ color: 0x300008, emissive: 0xff2030, emissiveIntensity: 1.6 }),
+    bloodCrystal: new THREE.MeshStandardMaterial({ color: 0x40000c, emissive: 0xe01838, emissiveIntensity: 0.9, roughness: 0.15, metalness: 0.3 }),
+    banner: new THREE.MeshStandardMaterial({ color: 0x6a0e1a, roughness: 0.85, side: THREE.DoubleSide }),
+    blackStone: new THREE.MeshStandardMaterial({ map: st2, color: 0x4a4652, roughness: 0.9 }),
+    cobble: new THREE.MeshStandardMaterial({ map: st, color: 0x6a6470, roughness: 0.95 }),
   };
   return M;
 }
@@ -470,6 +482,166 @@ export const GothicBuildingFactory = {
       base: merge([T(G.cyl(0.05, 0.25, 1.6, 6), [0, 0.8, 0]), T(G.cyl(0.32, 0.32, 0.06, 8), [0, 1.62, 0]), ...[0, 1, 2, 3, 4].map((i) => { const a = (i / 5) * Math.PI * 2; return T(G.cyl(0.04, 0.04, 0.35, 5), [Math.cos(a) * 0.25, 1.8, Math.sin(a) * 0.25]); })]),
       flame: merge([0, 1, 2, 3, 4].map((i) => { const a = (i / 5) * Math.PI * 2; return T(G.cone(0.04, 0.12, 5), [Math.cos(a) * 0.25, 2.05, Math.sin(a) * 0.25]); })),
     };
+  },
+  // ================================================= 第四章：深淵魔窟
+  /** 不規則水晶簇幾何 */
+  crystalClusterGeo(n = 6, h = 3, seed = 1) {
+    let sd = seed * 9973 + 7;
+    const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    const parts = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * PI * 2 + rnd() * 0.8, tilt = i === 0 ? rnd() * 0.15 : 0.3 + rnd() * 0.5;
+      const hh = h * (i === 0 ? 1 : 0.35 + rnd() * 0.5), w = hh * (0.16 + rnd() * 0.08);
+      const off = i ? w * 1.3 : 0;
+      parts.push(T(G.cone(w, hh, 5 + (i % 2)), [Math.cos(a) * off, hh / 2 - 0.05, Math.sin(a) * off], [Math.sin(a) * tilt, rnd() * PI, -Math.cos(a) * tilt]));
+    }
+    return merge(parts);
+  },
+  /** 深淵魔晶（可破壞結構）：漂浮旋轉的晶核、晶簇基座、符文環 */
+  abyssCrystal() {
+    const m = envMaterials();
+    const g = new THREE.Group();
+    g.add(mesh(merge([T(G.dodeca(1.6), [0, 0.2, 0], [0.3, 0.5, 0.1], [1.3, 0.45, 1.3]), T(G.dodeca(0.8), [1.3, 0.3, 0.4], [0.5, 0, 0.3]), T(G.dodeca(0.7), [-1.1, 0.25, -0.8], [0.2, 1, 0])]), m.caveRock));
+    g.add(mesh(T(this.crystalClusterGeo(7, 2.6, 3), [0, 0.5, 0]), m.abyssCrystal, false));
+    g.add(mesh(T(this.crystalClusterGeo(4, 1.4, 8), [1.3, 0.5, 0.6]), m.abyssCrystal, false));
+    g.add(mesh(T(this.crystalClusterGeo(4, 1.2, 13), [-1.2, 0.4, -0.7]), m.abyssCrystal, false));
+    const coreMat = new THREE.MeshStandardMaterial({ color: 0x3a1060, emissive: 0xd070ff, emissiveIntensity: 2.6, roughness: 0.1 });
+    const core = mesh(merge([T(G.oct(0.75), [0, 0, 0], [0, 0, 0], [1, 1.7, 1]), T(G.torus(1.25, 0.05, 4, 24), [0, 0, 0], [PI / 2, 0, 0])]), coreMat, false);
+    core.position.y = 4.2;
+    g.add(core);
+    const runeMat = new THREE.MeshBasicMaterial({ color: 0xb050ff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const ring = new THREE.Mesh(new THREE.RingGeometry(2.2, 2.5, 32), runeMat);
+    ring.rotation.x = -PI / 2; ring.position.y = 0.06;
+    g.add(ring);
+    const light = new THREE.PointLight(0xb050ff, 9, 13, 1.6);
+    light.position.set(0, 3.5, 0);
+    g.add(light);
+    g.userData.crystal = true;
+    g.userData.core = core;
+    g.userData.coreY = 4.2;
+    return g;
+  },
+  /** 巨型古代魔物肋骨（弧形，供 InstancedMesh） */
+  giantRibGeo(h = 9, span = 6) {
+    const parts = [];
+    const N = 9;
+    let prev = null;
+    for (let i = 0; i <= N; i++) {
+      const f = i / N;
+      const x = span * Math.sin(f * PI * 0.55), y = h * Math.sin(f * PI * 0.5) * (1 - f * 0.1);
+      const pt = [x, y];
+      if (prev) {
+        const dx = pt[0] - prev[0], dy = pt[1] - prev[1], len = Math.hypot(dx, dy);
+        const r = 0.3 * (1 - f * 0.5);
+        parts.push(T(G.cyl(r * 0.9, r, len + 0.1, 7), [(pt[0] + prev[0]) / 2, (pt[1] + prev[1]) / 2, 0], [0, 0, -Math.atan2(dx, dy)]));
+      }
+      prev = pt;
+    }
+    parts.push(T(G.sphere(0.4, 8, 6), [0, 0.1, 0]));
+    return merge(parts);
+  },
+  /** 古龍顱骨（巨大，場景用） */
+  giantSkull() {
+    const m = envMaterials();
+    const g = new THREE.Group();
+    g.add(mesh(merge([
+      T(G.sphere(3, 14, 10), [0, 2.4, 0], [0, 0, 0], [1, 0.8, 1.1]),
+      T(G.box(3.4, 2.2, 5.4), [0, 1.6, 3.6], [0.12, 0, 0]),
+      T(G.box(2.6, 1.4, 2.6), [0, 1.2, 6.6], [0.18, 0, 0]),
+      T(G.box(2.8, 0.8, 6), [0.2, 0.4, 4.2], [-0.05, 0.05, 0.08]),
+    ]), m.ancientBone));
+    g.add(mesh(merge([
+      T(G.cone(0.6, 5, 6), [1.8, 4.8, -2.2], [-1.1, 0, -0.4]), T(G.cone(0.6, 5, 6), [-1.8, 4.8, -2.2], [-1.1, 0, 0.4]),
+      T(G.cone(0.4, 3, 5), [2.4, 3.2, -1.2], [-1.4, 0, -0.9]), T(G.cone(0.4, 3, 5), [-2.4, 3.2, -1.2], [-1.4, 0, 0.9]),
+      ...[-1, -0.4, 0.4, 1].map((x) => T(G.cone(0.22, 1.1, 5), [x, 0.6, 7.6], [PI, 0, 0])),
+    ]), m.obsidian));
+    const eyeMat = new THREE.MeshBasicMaterial({ color: 0xb050ff });
+    g.add(mesh(merge([T(G.sphere(0.45, 8, 6), [1.2, 2.9, 2.2]), T(G.sphere(0.45, 8, 6), [-1.2, 2.9, 2.2])]), eyeMat, false));
+    return g;
+  },
+  // ================================================= 第五章：永夜皇城
+  /** 浮動的血月晶核（共用） */
+  _bloodCore(y, size = 0.7) {
+    const coreMat = new THREE.MeshStandardMaterial({ color: 0x400010, emissive: 0xff2040, emissiveIntensity: 2.6, roughness: 0.1 });
+    const core = mesh(merge([T(G.oct(size), [0, 0, 0], [0, 0, 0], [1, 1.6, 1]), T(G.torus(size * 1.6, 0.05, 4, 24), [0, 0, 0], [PI / 2, 0, 0])]), coreMat, false);
+    core.position.y = y;
+    return core;
+  },
+  /** 血月方尖碑（可破壞結構） */
+  bloodObelisk() {
+    const m = envMaterials();
+    const g = new THREE.Group();
+    g.add(mesh(merge([T(G.box(3.4, 0.5, 3.4), [0, 0.25, 0]), T(G.box(2.6, 0.5, 2.6), [0, 0.75, 0])]), m.blackStone));
+    const ob = new THREE.CylinderGeometry(0.35, 0.95, 6.5, 4, 1);
+    ob.rotateY(PI / 4); ob.translate(0, 4.25, 0);
+    g.add(mesh(merge([ob, T(G.cone(0.5, 1, 4), [0, 8, 0], [0, PI / 4, 0])]), m.obsidian));
+    g.add(mesh(merge([0, 1, 2, 3].map((i) => { const a = (i / 4) * PI * 2; return T(G.box(0.08, 4.8, 0.04), [Math.sin(a) * 0.62, 4.1, Math.cos(a) * 0.62], [Math.cos(a) * 0.1, a, -Math.sin(a) * 0.1]); })), m.bloodGlow, false));
+    const core = this._bloodCore(10, 0.6);
+    g.add(core);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(2.4, 2.7, 32), new THREE.MeshBasicMaterial({ color: 0xff2040, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    ring.rotation.x = -PI / 2; ring.position.y = 1.02;
+    g.add(ring);
+    const light = new THREE.PointLight(0xff2040, 9, 13, 1.6);
+    light.position.set(0, 6, 0);
+    g.add(light);
+    g.userData.core = core; g.userData.coreY = 10;
+    return g;
+  },
+  /** 血月結晶（魔皇護盾的支柱） */
+  bloodCrystal() {
+    const m = envMaterials();
+    const g = new THREE.Group();
+    g.add(mesh(T(G.dodeca(1.3), [0, 0.15, 0], [0.3, 0.5, 0.1], [1.3, 0.4, 1.3]), m.blackStone));
+    g.add(mesh(T(this.crystalClusterGeo(7, 3.2, 21), [0, 0.4, 0]), m.bloodCrystal, false));
+    const core = this._bloodCore(4.6, 0.55);
+    g.add(core);
+    const light = new THREE.PointLight(0xff2040, 8, 12, 1.6);
+    light.position.set(0, 3, 0);
+    g.add(light);
+    g.userData.core = core; g.userData.coreY = 4.6;
+    return g;
+  },
+  /** 圓形塔樓＋圓錐尖頂 */
+  tower(r = 3, h = 14) {
+    const m = envMaterials();
+    const g = new THREE.Group();
+    g.add(mesh(merge([T(G.cyl(r, r * 1.08, h, 14), [0, h / 2, 0]), ...[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => { const a = (i / 10) * PI * 2; return T(G.box(0.8, 1, 0.6), [Math.sin(a) * r, h + 0.5, Math.cos(a) * r], [0, a, 0]); })]), m.blackStone));
+    g.add(mesh(T(G.cone(r * 1.15, h * 0.75, 14), [0, h + 1 + h * 0.375, 0]), m.roof));
+    g.add(mesh(merge([0, 1, 2].map((i) => T(G.box(0.4, 1.2, 0.1), [Math.sin(i * 2.1) * (r + 0.02), h * (0.35 + i * 0.18), Math.cos(i * 2.1) * (r + 0.02)], [0, i * 2.1, 0]))), m.windowLit, false));
+    g.add(mesh(T(G.box(0.04, 3, 1.4), [0, h * 1.9, 0.7]), m.banner, false));
+    return g;
+  },
+  /** 皇家旗幟（旗桿＋血紅長旗） */
+  bannerPole(h = 7) {
+    const m = envMaterials();
+    const g = new THREE.Group();
+    g.add(mesh(merge([T(G.cyl(0.08, 0.1, h, 6), [0, h / 2, 0]), T(G.cone(0.14, 0.4, 6), [0, h + 0.2, 0])]), m.iron));
+    g.add(mesh(T(G.box(1.3, 3.2, 0.03), [0.7, h - 1.8, 0]), m.banner, false));
+    g.add(mesh(T(G.box(0.4, 0.4, 0.04), [0.7, h - 1.4, 0], [0, 0, PI / 4]), m.gold, false));
+    return g;
+  },
+  /** 跪姿騎士石像 */
+  knightStatue() {
+    const m = envMaterials();
+    const g = new THREE.Group();
+    g.add(mesh(merge([
+      T(G.box(1.8, 1, 1.8), [0, 0.5, 0]),
+      T(G.box(0.9, 1.1, 0.7), [0, 1.85, 0]), T(G.sphere(0.32, 8, 6), [0, 2.65, 0.05]),
+      T(G.box(0.8, 0.5, 1.1), [0, 1.25, 0.25]), T(G.box(0.3, 0.7, 0.3), [0.2, 1.3, 0.75]),
+      T(G.box(0.08, 2.4, 0.22), [0, 1.9, 0.75]), T(G.box(0.6, 0.08, 0.1), [0, 2.4, 0.75]),
+      T(G.sphere(0.3, 8, 6, 0, PI * 2, 0, PI / 2), [0.55, 2.3, 0]), T(G.sphere(0.3, 8, 6, 0, PI * 2, 0, PI / 2), [-0.55, 2.3, 0]),
+    ]), m.darkStone));
+    return g;
+  },
+  /** 王座 */
+  throne() {
+    const m = envMaterials();
+    const g = new THREE.Group();
+    g.add(mesh(merge([T(G.box(9, 0.5, 6), [0, 0.25, 0]), T(G.box(7, 0.5, 4.5), [0, 0.75, -0.3]), T(G.box(5, 0.5, 3), [0, 1.25, -0.6])]), m.blackStone));
+    g.add(mesh(merge([T(G.box(2.4, 0.6, 1.8), [0, 1.8, -0.8]), T(G.box(2.4, 4.5, 0.4), [0, 3.8, -1.6]), T(G.box(0.35, 1.4, 1.8), [1.2, 2.3, -0.8]), T(G.box(0.35, 1.4, 1.8), [-1.2, 2.3, -0.8])]), m.obsidian));
+    g.add(mesh(merge([...[-1, -0.5, 0, 0.5, 1].map((x, i) => T(G.cone(0.14, 1 + (2 - Math.abs(i - 2)) * 0.5, 5), [x, 6.4 + (2 - Math.abs(i - 2)) * 0.25, -1.6])), T(G.torus(0.6, 0.06, 4, 16), [0, 5.2, -1.38])]), m.gold));
+    g.add(mesh(T(G.box(2.0, 0.05, 3.5), [0, 1.53, 1.3]), m.banner, false));
+    return g;
   },
   // ------------------------------------------------- 魔物傳送門
   portal() {

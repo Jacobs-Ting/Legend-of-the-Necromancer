@@ -1,3 +1,4 @@
+import { resonanceDesc } from './Menus.js';
 // 軍團配置：增加、減少、替換召喚魔物；不得超出等級、召喚數量與靈魂容量限制
 export class ArmyEditor {
   constructor(game) {
@@ -13,6 +14,10 @@ export class ArmyEditor {
     const use = prog.armyUsage();
     const owned = Object.keys(data.monsters).filter((t) => prog.owned(t));
     const inBattle = opts.mode === 'battle';
+    // 寶石流派共鳴
+    const si = prog.schoolInfo();
+    const resTag = (t) => (si && prog.resonant(t) ? `<span class="res-tag" style="--gc:${si.color}" title="與${si.schoolName}流共鳴">共鳴</span>` : '');
+    const resN = si ? army.filter((t) => prog.resonant(t)).length : 0;
     const row = (t) => {
       const m = data.monsters[t], r = data.rarities[m.rarity], st = prog.summonStats(t), own = prog.owned(t);
       const need = prog.monsterExpToNext(t);
@@ -22,7 +27,7 @@ export class ArmyEditor {
         chk = prog.canAddToArmy(t, tmp);
       } else chk = prog.canAddToArmy(t);
       return `<tr>
-        <td><span class="gem" style="background:${r.color}"></span>${m.name}</td>
+        <td><span class="gem" style="background:${r.color}"></span>${m.name}${resTag(t)}</td>
         <td style="color:${r.color}">${r.name}</td><td>Lv.${st.level}</td><td>${m.role}</td>
         <td>${st.atk}</td><td>${st.hp}</td><td>${m.soulCost}</td>
         <td class="sk">${m.skills[0].name}${st.skillUnlocked && m.skills.length > 1 ? '＋' : ''}</td>
@@ -37,13 +42,15 @@ export class ArmyEditor {
           <div class="ae-stat"><div>已消耗靈魂</div><b>${use.souls}</b></div>
           <div class="ae-stat"><div>剩餘靈魂容量</div><b>${cap.soulCap - use.souls} / ${cap.soulCap}</b></div>
           <div class="ae-stat"><div>女主角等級</div><b>Lv.${prog.profile.level}</b></div>
+          ${si ? `<div class="ae-stat res" style="--gc:${si.color}"><div>${si.schoolName}流共鳴</div><b>${resN} / ${army.length}</b></div>` : ''}
         </div>
+        ${si ? `<div class="ae-res" style="--gc:${si.color}">◆ ${resonanceDesc(g.data.gems, si.type)}</div>` : ''}
         <div class="ae-h">出戰配置 ${this.replaceIdx >= 0 ? '<span class="warn">— 選擇要替換成的魔物（再點一次取消）</span>' : ''}</div>
         <div class="ae-slots">
           ${army.map((t, i) => {
             const m = data.monsters[t], r = data.rarities[m.rarity];
             return `<div class="slot ${i === this.replaceIdx ? 'sel' : ''}" style="border-color:${r.color}">
-              <div class="sn">${m.name}</div><div class="ss">靈魂 ${m.soulCost}・Lv.${prog.owned(t).level}</div>
+              <div class="sn">${m.name}${resTag(t)}</div><div class="ss">靈魂 ${m.soulCost}・Lv.${prog.owned(t).level}</div>
               <div class="sb"><button class="btn small" data-rep="${i}">替換</button><button class="btn small" data-del="${i}">移除</button></div></div>`;
           }).join('')}
           ${Array.from({ length: Math.max(0, cap.summonCap - army.length) }).map(() => '<div class="slot empty">空位</div>').join('')}

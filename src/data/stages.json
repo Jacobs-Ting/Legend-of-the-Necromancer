@@ -1,140 +1,1347 @@
 {
-  "chapters": [
+ "chapters": [
+  {
+   "id": "ch1",
+   "index": 1,
+   "name": "永夜墓園",
+   "subtitle": "第一章",
+   "implemented": true,
+   "world": "graveyard",
+   "boss": "guardian",
+   "bossName": "墓園守護者",
+   "desc": "籠罩於巨大月亮下的古老墓園。墓碑之間，骸骨仍在徘徊。",
+   "start": [
+    0,
+    58
+   ],
+   "enemyTypes": [
+    "skeleton",
+    "hound",
+    "ghoul"
+   ],
+   "reward": {
+    "exp": 600,
+    "boneCrystals": 180
+   },
+   "events": [
     {
-      "id": "ch1", "index": 1, "name": "永夜墓園", "subtitle": "第一章", "implemented": true,
-      "world": "graveyard", "boss": "guardian", "bossName": "墓園守護者",
-      "desc": "籠罩於巨大月亮下的古老墓園。墓碑之間，骸骨仍在徘徊。",
-      "start": [0, 58], "enemyTypes": ["skeleton", "hound", "ghoul"],
-      "reward": { "exp": 600, "boneCrystals": 180 },
-      "events": [
-        { "id": "awaken", "objective": "擊倒徘徊的骸骨，靠近骸骨按 F 收伏",
-          "spawn": [ { "type": "skeleton", "count": 5, "at": [0, 47], "spread": 4 } ],
-          "complete": { "captures": 1 } },
-        { "id": "build", "banner": "建立你的亡靈軍團", "objective": "召喚 3 隻魔物組成軍團（{a}/3）",
-          "spawn": [ { "type": "hound", "count": 4, "at": [-11, 38], "spread": 4 },
-                     { "type": "ghoul", "count": 3, "at": [11, 36], "spread": 4 },
-                     { "type": "skeleton", "count": 4, "at": [0, 32], "spread": 5 } ],
-          "ambient": { "density": 0.12, "types": ["skeleton", "hound", "ghoul"] },
-          "complete": { "activeSummons": 3, "orTime": 110 } },
-        { "id": "ambush", "banner": "魔物伏擊！", "objective": "突破包圍：擊倒魔物（{k}/30）",
-          "surround": { "types": ["skeleton", "hound", "ghoul"], "count": 16, "radius": 14 },
-          "ambient": { "density": 0.25, "types": ["skeleton", "hound", "ghoul"] },
-          "complete": { "kills": 30 } },
-        { "id": "portals", "banner": "魔物傳送門開啟", "objective": "摧毀魔物傳送門（{p}/3）",
-          "portals": [ [-28, 12], [28, 8], [0, -4] ], "portalHp": 420,
-          "ambient": { "density": 0.32, "types": ["skeleton", "hound", "ghoul"] },
-          "complete": { "portals": 3 } },
-        { "id": "altar", "banner": "守護亡靈祭壇", "objective": "守護亡靈祭壇（剩餘 {t} 秒）",
-          "altar": [0, -18], "altarHp": 2600, "duration": 40,
-          "ambient": { "density": 0.38, "types": ["skeleton", "hound", "ghoul"], "targetAltar": 0.2 },
-          "complete": { "survive": true } },
-        { "id": "elite", "banner": "精英魔物出現", "objective": "擊敗精英骸骨巫妖（{e}/2）",
-          "elites": [ { "type": "lich", "at": [-20, -28] }, { "type": "lich", "at": [20, -28] } ],
-          "spawn": [ { "type": "skeleton", "count": 3, "at": [-20, -28], "spread": 4 },
-                     { "type": "skeleton", "count": 3, "at": [20, -28], "spread": 4 } ],
-          "ambient": { "density": 0.28, "types": ["skeleton", "hound", "ghoul"] },
-          "complete": { "elites": 2 } },
-        { "id": "purge", "banner": "限時殲滅戰", "objective": "{t} 秒內擊倒魔物（{k}/35）",
-          "duration": 60, "kills": 35, "bonus": { "boneCrystals": 80 },
-          "ambient": { "density": 0.45, "types": ["skeleton", "hound", "ghoul"] },
-          "complete": { "timedKills": true } },
-        { "id": "boss", "banner": "Boss 登場：墓園守護者", "objective": "擊敗墓園守護者",
-          "boss": { "type": "guardian", "at": [0, -46] },
-          "ambient": { "density": 0.15, "types": ["skeleton", "hound"] },
-          "complete": { "boss": true } },
-        { "id": "capture", "objective": "收伏墓園守護者的骸骨（F）",
-          "complete": { "bossCaptured": true, "orTime": 40 } }
-      ]
+     "id": "awaken",
+     "objective": "擊倒徘徊的骸骨，靠近骸骨按 F 收伏",
+     "spawn": [
+      {
+       "type": "skeleton",
+       "count": 5,
+       "at": [
+        0,
+        47
+       ],
+       "spread": 4
+      }
+     ],
+     "complete": {
+      "captures": 1
+     }
     },
     {
-      "id": "ch2", "index": 2, "name": "瘟疫村莊", "subtitle": "第二章", "implemented": true,
-      "world": "plagueVillage", "boss": "plagueWitch", "bossName": "瘟疫女巫",
-      "desc": "廢棄中世紀房屋、破敗街道、枯井與瘟疫迷霧。小心綠色毒霧。",
-      "start": [0, 60], "enemyTypes": ["ghoul", "hound", "skeleton", "plagueDoctor"],
-      "reward": { "exp": 1200, "boneCrystals": 320 },
-      "events": [
-        { "id": "enter", "banner": "瘟疫村莊", "objective": "穿越村口的瘟疫迷霧：擊倒魔物（{k}/15）",
-          "spawn": [ { "type": "ghoul", "count": 5, "at": [0, 44], "spread": 5 },
-                     { "type": "hound", "count": 3, "at": [-8, 40], "spread": 3 },
-                     { "type": "plagueDoctor", "count": 2, "at": [6, 36], "spread": 3 } ],
-          "ambient": { "density": 0.15, "types": ["ghoul", "hound"] },
-          "complete": { "kills": 15 } },
-        { "id": "cauldrons", "banner": "摧毀瘟疫煉鍋", "objective": "摧毀散播瘟疫的煉鍋（{p}/3）",
-          "portals": [ [-30, 16], [30, 20], [-14, -22] ], "portalHp": 520, "portalStyle": "cauldron",
-          "ambient": { "density": 0.28, "types": ["ghoul", "hound", "plagueDoctor"] },
-          "complete": { "portals": 3 } },
-        { "id": "square", "banner": "市集廣場的伏擊", "objective": "突破市集廣場的包圍（{k}/30）",
-          "surround": { "types": ["ghoul", "skeleton", "hound", "plagueDoctor"], "count": 18, "radius": 14 },
-          "ambient": { "density": 0.25, "types": ["ghoul", "skeleton", "hound"] },
-          "complete": { "kills": 30 } },
-        { "id": "chapel", "banner": "守護禮拜堂的亡靈祭壇", "objective": "守護亡靈祭壇（剩餘 {t} 秒）",
-          "altar": [28, -14], "altarHp": 3000, "duration": 40,
-          "ambient": { "density": 0.36, "types": ["ghoul", "skeleton", "plagueDoctor"], "targetAltar": 0.2 },
-          "complete": { "survive": true } },
-        { "id": "doctors", "banner": "瘟疫醫者團", "objective": "擊敗精英魔物（{e}/3）",
-          "elites": [ { "type": "plagueDoctor", "at": [-26, -30] }, { "type": "plagueDoctor", "at": [0, -30] }, { "type": "lich", "at": [26, -30] } ],
-          "spawn": [ { "type": "ghoul", "count": 4, "at": [-26, -30], "spread": 4 }, { "type": "ghoul", "count": 4, "at": [26, -30], "spread": 4 } ],
-          "ambient": { "density": 0.25, "types": ["ghoul", "hound"] },
-          "complete": { "elites": 3 } },
-        { "id": "purge", "banner": "限時殲滅戰", "objective": "{t} 秒內擊倒魔物（{k}/40）",
-          "duration": 60, "kills": 40, "bonus": { "boneCrystals": 120 },
-          "ambient": { "density": 0.45, "types": ["ghoul", "hound", "skeleton", "plagueDoctor"] },
-          "complete": { "timedKills": true } },
-        { "id": "boss", "banner": "Boss 登場：瘟疫女巫", "objective": "擊敗瘟疫女巫（小心毒雨預警）",
-          "boss": { "type": "plagueWitch", "at": [0, -50] },
-          "ambient": { "density": 0.12, "types": ["ghoul", "hound"] },
-          "complete": { "boss": true } },
-        { "id": "capture", "objective": "收伏瘟疫女巫的骸骨（F）",
-          "complete": { "bossCaptured": true, "orTime": 40 } }
+     "id": "build",
+     "banner": "建立你的亡靈軍團",
+     "objective": "召喚 3 隻魔物組成軍團（{a}/3）",
+     "spawn": [
+      {
+       "type": "hound",
+       "count": 4,
+       "at": [
+        -11,
+        38
+       ],
+       "spread": 4
+      },
+      {
+       "type": "ghoul",
+       "count": 3,
+       "at": [
+        11,
+        36
+       ],
+       "spread": 4
+      },
+      {
+       "type": "skeleton",
+       "count": 4,
+       "at": [
+        0,
+        32
+       ],
+       "spread": 5
+      }
+     ],
+     "ambient": {
+      "density": 0.12,
+      "types": [
+       "skeleton",
+       "hound",
+       "ghoul"
       ]
+     },
+     "complete": {
+      "activeSummons": 3,
+      "orTime": 110
+     }
     },
     {
-      "id": "ch3", "index": 3, "name": "墮落大教堂", "subtitle": "第三章", "implemented": true,
-      "world": "cathedral", "boss": "fallenArchangel", "bossName": "墮落大天使",
-      "desc": "巨大哥德式尖拱、彩繪玻璃、破碎祭壇與燭光。小心預警的墮落聖光。",
-      "start": [0, 52], "enemyTypes": ["skeleton", "ghoul", "gargoyle", "lich"],
-      "reward": { "exp": 2000, "boneCrystals": 500 },
-      "events": [
-        { "id": "nave", "banner": "墮落大教堂", "objective": "清除中殿的亡者（{k}/18）",
-          "spawn": [ { "type": "skeleton", "count": 6, "at": [0, 38], "spread": 6 },
-                     { "type": "ghoul", "count": 3, "at": [-6, 30], "spread": 3 },
-                     { "type": "gargoyle", "count": 2, "at": [6, 30], "spread": 3 } ],
-          "ambient": { "density": 0.15, "types": ["skeleton", "ghoul"] },
-          "complete": { "kills": 18 } },
-        { "id": "idols", "banner": "淨化黑暗聖像", "objective": "摧毀散發邪光的黑暗聖像（{p}/3）",
-          "portals": [ [-22, 22], [22, 2], [-22, -18] ], "portalHp": 620, "portalStyle": "idol",
-          "ambient": { "density": 0.3, "types": ["skeleton", "ghoul", "gargoyle"] },
-          "complete": { "portals": 3 } },
-        { "id": "gargoyles", "banner": "石像鬼甦醒", "objective": "擊退從簷角撲下的石像鬼群（{k}/30）",
-          "surround": { "types": ["gargoyle", "skeleton", "gargoyle", "ghoul"], "count": 18, "radius": 13 },
-          "ambient": { "density": 0.25, "types": ["gargoyle", "skeleton"] },
-          "complete": { "kills": 30 } },
-        { "id": "transept", "banner": "守護十字翼廊的亡靈祭壇", "objective": "守護亡靈祭壇（剩餘 {t} 秒）",
-          "altar": [0, -36], "altarHp": 3400, "duration": 40,
-          "ambient": { "density": 0.36, "types": ["skeleton", "ghoul", "gargoyle"], "targetAltar": 0.2 },
-          "complete": { "survive": true } },
-        { "id": "fallen", "banner": "墮落天使降臨", "objective": "擊敗精英魔物（{e}/3）",
-          "elites": [ { "type": "angel", "at": [-20, -40], "hpMult": 0.7, "atkMult": 0.45 }, { "type": "angel", "at": [20, -40], "hpMult": 0.7, "atkMult": 0.45 }, { "type": "lich", "at": [0, -46] } ],
-          "spawn": [ { "type": "skeleton", "count": 4, "at": [-20, -40], "spread": 4 }, { "type": "skeleton", "count": 4, "at": [20, -40], "spread": 4 } ],
-          "ambient": { "density": 0.22, "types": ["skeleton", "ghoul"] },
-          "complete": { "elites": 3 } },
-        { "id": "purge", "banner": "限時殲滅戰", "objective": "{t} 秒內擊倒魔物（{k}/40）",
-          "duration": 60, "kills": 40, "bonus": { "boneCrystals": 160 },
-          "ambient": { "density": 0.45, "types": ["skeleton", "ghoul", "gargoyle", "lich"] },
-          "complete": { "timedKills": true } },
-        { "id": "boss", "banner": "Boss 登場：墮落大天使", "objective": "擊敗墮落大天使（避開金色預警）",
-          "boss": { "type": "fallenArchangel", "at": [0, -64] },
-          "ambient": { "density": 0.12, "types": ["skeleton", "gargoyle"] },
-          "complete": { "boss": true } },
-        { "id": "capture", "objective": "收伏墮落大天使的骸骨（F）",
-          "complete": { "bossCaptured": true, "orTime": 40 } }
+     "id": "ambush",
+     "banner": "魔物伏擊！",
+     "objective": "突破包圍：擊倒魔物（{k}/30）",
+     "surround": {
+      "types": [
+       "skeleton",
+       "hound",
+       "ghoul"
+      ],
+      "count": 16,
+      "radius": 14
+     },
+     "ambient": {
+      "density": 0.25,
+      "types": [
+       "skeleton",
+       "hound",
+       "ghoul"
       ]
+     },
+     "complete": {
+      "kills": 30
+     }
     },
-    { "id": "ch4", "index": 4, "name": "深淵魔窟", "subtitle": "第四章", "implemented": false,
-      "world": "abyss", "boss": "dragon", "bossName": "深淵骨龍",
-      "desc": "巨大洞穴、紫色水晶、熔岩裂縫與古代魔物骨骼。", "enemyTypes": ["minotaur", "lich", "hound"], "events": [] },
-    { "id": "ch5", "index": 5, "name": "永夜皇城", "subtitle": "第五章", "implemented": false,
-      "world": "imperialCity", "boss": "eternalEmperor", "bossName": "永夜魔皇",
-      "desc": "巨型黑暗城堡、尖塔、吊橋、紅色月亮與亡靈禁衛軍。", "enemyTypes": ["skeleton", "minotaur", "angel"], "events": [] }
-  ]
+    {
+     "id": "portals",
+     "banner": "魔物傳送門開啟",
+     "objective": "摧毀魔物傳送門（{p}/3）",
+     "portals": [
+      [
+       -28,
+       12
+      ],
+      [
+       28,
+       8
+      ],
+      [
+       0,
+       -4
+      ]
+     ],
+     "portalHp": 420,
+     "ambient": {
+      "density": 0.32,
+      "types": [
+       "skeleton",
+       "hound",
+       "ghoul"
+      ]
+     },
+     "complete": {
+      "portals": 3
+     }
+    },
+    {
+     "id": "altar",
+     "banner": "守護亡靈祭壇",
+     "objective": "守護亡靈祭壇（剩餘 {t} 秒）",
+     "altar": [
+      0,
+      -18
+     ],
+     "altarHp": 2600,
+     "duration": 40,
+     "ambient": {
+      "density": 0.38,
+      "types": [
+       "skeleton",
+       "hound",
+       "ghoul"
+      ],
+      "targetAltar": 0.2
+     },
+     "complete": {
+      "survive": true
+     }
+    },
+    {
+     "id": "elite",
+     "banner": "精英魔物出現",
+     "objective": "擊敗精英骸骨巫妖（{e}/2）",
+     "elites": [
+      {
+       "type": "lich",
+       "at": [
+        -20,
+        -28
+       ]
+      },
+      {
+       "type": "lich",
+       "at": [
+        20,
+        -28
+       ]
+      }
+     ],
+     "spawn": [
+      {
+       "type": "skeleton",
+       "count": 3,
+       "at": [
+        -20,
+        -28
+       ],
+       "spread": 4
+      },
+      {
+       "type": "skeleton",
+       "count": 3,
+       "at": [
+        20,
+        -28
+       ],
+       "spread": 4
+      }
+     ],
+     "ambient": {
+      "density": 0.28,
+      "types": [
+       "skeleton",
+       "hound",
+       "ghoul"
+      ]
+     },
+     "complete": {
+      "elites": 2
+     }
+    },
+    {
+     "id": "purge",
+     "banner": "限時殲滅戰",
+     "objective": "{t} 秒內擊倒魔物（{k}/35）",
+     "duration": 60,
+     "kills": 35,
+     "bonus": {
+      "boneCrystals": 80
+     },
+     "ambient": {
+      "density": 0.45,
+      "types": [
+       "skeleton",
+       "hound",
+       "ghoul"
+      ]
+     },
+     "complete": {
+      "timedKills": true
+     }
+    },
+    {
+     "id": "boss",
+     "banner": "Boss 登場：墓園守護者",
+     "objective": "擊敗墓園守護者",
+     "boss": {
+      "type": "guardian",
+      "at": [
+       0,
+       -46
+      ]
+     },
+     "ambient": {
+      "density": 0.15,
+      "types": [
+       "skeleton",
+       "hound"
+      ]
+     },
+     "complete": {
+      "boss": true
+     }
+    },
+    {
+     "id": "capture",
+     "objective": "收伏墓園守護者的骸骨（F）",
+     "complete": {
+      "bossCaptured": true,
+      "orTime": 40
+     }
+    }
+   ]
+  },
+  {
+   "id": "ch2",
+   "index": 2,
+   "name": "瘟疫村莊",
+   "subtitle": "第二章",
+   "implemented": true,
+   "world": "plagueVillage",
+   "boss": "plagueWitch",
+   "bossName": "瘟疫女巫",
+   "desc": "廢棄中世紀房屋、破敗街道、枯井與瘟疫迷霧。小心綠色毒霧。",
+   "start": [
+    0,
+    60
+   ],
+   "enemyTypes": [
+    "ghoul",
+    "hound",
+    "skeleton",
+    "plagueDoctor"
+   ],
+   "reward": {
+    "exp": 1200,
+    "boneCrystals": 320
+   },
+   "events": [
+    {
+     "id": "enter",
+     "banner": "瘟疫村莊",
+     "objective": "穿越村口的瘟疫迷霧：擊倒魔物（{k}/15）",
+     "spawn": [
+      {
+       "type": "ghoul",
+       "count": 5,
+       "at": [
+        0,
+        44
+       ],
+       "spread": 5
+      },
+      {
+       "type": "hound",
+       "count": 3,
+       "at": [
+        -8,
+        40
+       ],
+       "spread": 3
+      },
+      {
+       "type": "plagueDoctor",
+       "count": 2,
+       "at": [
+        6,
+        36
+       ],
+       "spread": 3
+      }
+     ],
+     "ambient": {
+      "density": 0.15,
+      "types": [
+       "ghoul",
+       "hound"
+      ]
+     },
+     "complete": {
+      "kills": 15
+     }
+    },
+    {
+     "id": "cauldrons",
+     "banner": "摧毀瘟疫煉鍋",
+     "objective": "摧毀散播瘟疫的煉鍋（{p}/3）",
+     "portals": [
+      [
+       -30,
+       16
+      ],
+      [
+       30,
+       20
+      ],
+      [
+       -14,
+       -22
+      ]
+     ],
+     "portalHp": 520,
+     "portalStyle": "cauldron",
+     "ambient": {
+      "density": 0.28,
+      "types": [
+       "ghoul",
+       "hound",
+       "plagueDoctor"
+      ]
+     },
+     "complete": {
+      "portals": 3
+     }
+    },
+    {
+     "id": "square",
+     "banner": "市集廣場的伏擊",
+     "objective": "突破市集廣場的包圍（{k}/30）",
+     "surround": {
+      "types": [
+       "ghoul",
+       "skeleton",
+       "hound",
+       "plagueDoctor"
+      ],
+      "count": 18,
+      "radius": 14
+     },
+     "ambient": {
+      "density": 0.25,
+      "types": [
+       "ghoul",
+       "skeleton",
+       "hound"
+      ]
+     },
+     "complete": {
+      "kills": 30
+     }
+    },
+    {
+     "id": "chapel",
+     "banner": "守護禮拜堂的亡靈祭壇",
+     "objective": "守護亡靈祭壇（剩餘 {t} 秒）",
+     "altar": [
+      28,
+      -14
+     ],
+     "altarHp": 3000,
+     "duration": 40,
+     "ambient": {
+      "density": 0.36,
+      "types": [
+       "ghoul",
+       "skeleton",
+       "plagueDoctor"
+      ],
+      "targetAltar": 0.2
+     },
+     "complete": {
+      "survive": true
+     }
+    },
+    {
+     "id": "doctors",
+     "banner": "瘟疫醫者團",
+     "objective": "擊敗精英魔物（{e}/3）",
+     "elites": [
+      {
+       "type": "plagueDoctor",
+       "at": [
+        -26,
+        -30
+       ]
+      },
+      {
+       "type": "plagueDoctor",
+       "at": [
+        0,
+        -30
+       ]
+      },
+      {
+       "type": "lich",
+       "at": [
+        26,
+        -30
+       ]
+      }
+     ],
+     "spawn": [
+      {
+       "type": "ghoul",
+       "count": 4,
+       "at": [
+        -26,
+        -30
+       ],
+       "spread": 4
+      },
+      {
+       "type": "ghoul",
+       "count": 4,
+       "at": [
+        26,
+        -30
+       ],
+       "spread": 4
+      }
+     ],
+     "ambient": {
+      "density": 0.25,
+      "types": [
+       "ghoul",
+       "hound"
+      ]
+     },
+     "complete": {
+      "elites": 3
+     }
+    },
+    {
+     "id": "purge",
+     "banner": "限時殲滅戰",
+     "objective": "{t} 秒內擊倒魔物（{k}/40）",
+     "duration": 60,
+     "kills": 40,
+     "bonus": {
+      "boneCrystals": 120
+     },
+     "ambient": {
+      "density": 0.45,
+      "types": [
+       "ghoul",
+       "hound",
+       "skeleton",
+       "plagueDoctor"
+      ]
+     },
+     "complete": {
+      "timedKills": true
+     }
+    },
+    {
+     "id": "boss",
+     "banner": "Boss 登場：瘟疫女巫",
+     "objective": "擊敗瘟疫女巫（小心毒雨預警）",
+     "boss": {
+      "type": "plagueWitch",
+      "at": [
+       0,
+       -50
+      ]
+     },
+     "ambient": {
+      "density": 0.12,
+      "types": [
+       "ghoul",
+       "hound"
+      ]
+     },
+     "complete": {
+      "boss": true
+     }
+    },
+    {
+     "id": "capture",
+     "objective": "收伏瘟疫女巫的骸骨（F）",
+     "complete": {
+      "bossCaptured": true,
+      "orTime": 40
+     }
+    }
+   ]
+  },
+  {
+   "id": "ch3",
+   "index": 3,
+   "name": "墮落大教堂",
+   "subtitle": "第三章",
+   "implemented": true,
+   "world": "cathedral",
+   "boss": "fallenArchangel",
+   "bossName": "墮落大天使",
+   "desc": "巨大哥德式尖拱、彩繪玻璃、破碎祭壇與燭光。小心預警的墮落聖光。",
+   "start": [
+    0,
+    52
+   ],
+   "enemyTypes": [
+    "skeleton",
+    "ghoul",
+    "gargoyle",
+    "lich"
+   ],
+   "reward": {
+    "exp": 2000,
+    "boneCrystals": 500
+   },
+   "events": [
+    {
+     "id": "nave",
+     "banner": "墮落大教堂",
+     "objective": "清除中殿的亡者（{k}/18）",
+     "spawn": [
+      {
+       "type": "skeleton",
+       "count": 6,
+       "at": [
+        0,
+        38
+       ],
+       "spread": 6
+      },
+      {
+       "type": "ghoul",
+       "count": 3,
+       "at": [
+        -6,
+        30
+       ],
+       "spread": 3
+      },
+      {
+       "type": "gargoyle",
+       "count": 2,
+       "at": [
+        6,
+        30
+       ],
+       "spread": 3
+      }
+     ],
+     "ambient": {
+      "density": 0.15,
+      "types": [
+       "skeleton",
+       "ghoul"
+      ]
+     },
+     "complete": {
+      "kills": 18
+     }
+    },
+    {
+     "id": "idols",
+     "banner": "淨化黑暗聖像",
+     "objective": "摧毀散發邪光的黑暗聖像（{p}/3）",
+     "portals": [
+      [
+       -22,
+       22
+      ],
+      [
+       22,
+       2
+      ],
+      [
+       -22,
+       -18
+      ]
+     ],
+     "portalHp": 620,
+     "portalStyle": "idol",
+     "ambient": {
+      "density": 0.3,
+      "types": [
+       "skeleton",
+       "ghoul",
+       "gargoyle"
+      ]
+     },
+     "complete": {
+      "portals": 3
+     }
+    },
+    {
+     "id": "gargoyles",
+     "banner": "石像鬼甦醒",
+     "objective": "擊退從簷角撲下的石像鬼群（{k}/30）",
+     "surround": {
+      "types": [
+       "gargoyle",
+       "skeleton",
+       "gargoyle",
+       "ghoul"
+      ],
+      "count": 18,
+      "radius": 13
+     },
+     "ambient": {
+      "density": 0.25,
+      "types": [
+       "gargoyle",
+       "skeleton"
+      ]
+     },
+     "complete": {
+      "kills": 30
+     }
+    },
+    {
+     "id": "transept",
+     "banner": "守護十字翼廊的亡靈祭壇",
+     "objective": "守護亡靈祭壇（剩餘 {t} 秒）",
+     "altar": [
+      0,
+      -36
+     ],
+     "altarHp": 3400,
+     "duration": 40,
+     "ambient": {
+      "density": 0.36,
+      "types": [
+       "skeleton",
+       "ghoul",
+       "gargoyle"
+      ],
+      "targetAltar": 0.2
+     },
+     "complete": {
+      "survive": true
+     }
+    },
+    {
+     "id": "fallen",
+     "banner": "墮落天使降臨",
+     "objective": "擊敗精英魔物（{e}/3）",
+     "elites": [
+      {
+       "type": "angel",
+       "at": [
+        -20,
+        -40
+       ],
+       "hpMult": 0.7,
+       "atkMult": 0.45
+      },
+      {
+       "type": "angel",
+       "at": [
+        20,
+        -40
+       ],
+       "hpMult": 0.7,
+       "atkMult": 0.45
+      },
+      {
+       "type": "lich",
+       "at": [
+        0,
+        -46
+       ]
+      }
+     ],
+     "spawn": [
+      {
+       "type": "skeleton",
+       "count": 4,
+       "at": [
+        -20,
+        -40
+       ],
+       "spread": 4
+      },
+      {
+       "type": "skeleton",
+       "count": 4,
+       "at": [
+        20,
+        -40
+       ],
+       "spread": 4
+      }
+     ],
+     "ambient": {
+      "density": 0.22,
+      "types": [
+       "skeleton",
+       "ghoul"
+      ]
+     },
+     "complete": {
+      "elites": 3
+     }
+    },
+    {
+     "id": "purge",
+     "banner": "限時殲滅戰",
+     "objective": "{t} 秒內擊倒魔物（{k}/40）",
+     "duration": 60,
+     "kills": 40,
+     "bonus": {
+      "boneCrystals": 160
+     },
+     "ambient": {
+      "density": 0.45,
+      "types": [
+       "skeleton",
+       "ghoul",
+       "gargoyle",
+       "lich"
+      ]
+     },
+     "complete": {
+      "timedKills": true
+     }
+    },
+    {
+     "id": "boss",
+     "banner": "Boss 登場：墮落大天使",
+     "objective": "擊敗墮落大天使（避開金色預警）",
+     "boss": {
+      "type": "fallenArchangel",
+      "at": [
+       0,
+       -64
+      ]
+     },
+     "ambient": {
+      "density": 0.12,
+      "types": [
+       "skeleton",
+       "gargoyle"
+      ]
+     },
+     "complete": {
+      "boss": true
+     }
+    },
+    {
+     "id": "capture",
+     "objective": "收伏墮落大天使的骸骨（F）",
+     "complete": {
+      "bossCaptured": true,
+      "orTime": 40
+     }
+    }
+   ]
+  },
+  {
+   "id": "ch4",
+   "index": 4,
+   "name": "深淵魔窟",
+   "subtitle": "第四章",
+   "implemented": true,
+   "world": "abyss",
+   "boss": "dragon",
+   "bossName": "深淵骨龍",
+   "desc": "巨大洞穴、紫色水晶、熔岩裂縫與古代魔物骨骼。小心橘紅色的熔岩池。",
+   "enemyTypes": [
+    "hound",
+    "lavaFiend",
+    "crystalSpider",
+    "lich"
+   ],
+   "events": [
+    {
+     "id": "descent",
+     "banner": "深淵魔窟",
+     "objective": "深入洞窟：擊倒魔物（{k}/20）",
+     "spawn": [
+      {
+       "type": "lavaFiend",
+       "count": 5,
+       "at": [
+        0,
+        40
+       ],
+       "spread": 5
+      },
+      {
+       "type": "hound",
+       "count": 4,
+       "at": [
+        -7,
+        36
+       ],
+       "spread": 3
+      },
+      {
+       "type": "crystalSpider",
+       "count": 2,
+       "at": [
+        7,
+        34
+       ],
+       "spread": 3
+      }
+     ],
+     "ambient": {
+      "density": 0.16,
+      "types": [
+       "lavaFiend",
+       "hound"
+      ]
+     },
+     "complete": {
+      "kills": 20
+     }
+    },
+    {
+     "id": "crystals",
+     "banner": "粉碎深淵魔晶",
+     "objective": "粉碎供給魔力的深淵魔晶（{p}/3）",
+     "portals": [
+      [
+       -27,
+       14
+      ],
+      [
+       27,
+       -2
+      ],
+      [
+       -24,
+       -26
+      ]
+     ],
+     "portalHp": 650,
+     "portalStyle": "crystal",
+     "ambient": {
+      "density": 0.3,
+      "types": [
+       "lavaFiend",
+       "hound",
+       "crystalSpider"
+      ]
+     },
+     "complete": {
+      "portals": 3
+     }
+    },
+    {
+     "id": "rift",
+     "banner": "熔岩裂谷的伏擊",
+     "objective": "突破熔岩裂谷的包圍（{k}/32）",
+     "surround": {
+      "types": [
+       "lavaFiend",
+       "crystalSpider",
+       "hound",
+       "lavaFiend"
+      ],
+      "count": 18,
+      "radius": 14
+     },
+     "ambient": {
+      "density": 0.26,
+      "types": [
+       "lavaFiend",
+       "hound",
+       "crystalSpider"
+      ]
+     },
+     "complete": {
+      "kills": 32
+     }
+    },
+    {
+     "id": "ossuary",
+     "banner": "守護古龍骸骨間的亡靈祭壇",
+     "objective": "守護亡靈祭壇（剩餘 {t} 秒）",
+     "altar": [
+      0,
+      -20
+     ],
+     "altarHp": 3800,
+     "duration": 40,
+     "ambient": {
+      "density": 0.36,
+      "types": [
+       "lavaFiend",
+       "hound",
+       "crystalSpider"
+      ],
+      "targetAltar": 0.2
+     },
+     "complete": {
+      "survive": true
+     }
+    },
+    {
+     "id": "warlords",
+     "banner": "牛頭魔督軍",
+     "objective": "擊敗精英魔物（{e}/3）",
+     "elites": [
+      {
+       "type": "minotaur",
+       "at": [
+        -18,
+        -44
+       ],
+       "hpMult": 1.1,
+       "atkMult": 0.55
+      },
+      {
+       "type": "minotaur",
+       "at": [
+        18,
+        -44
+       ],
+       "hpMult": 1.1,
+       "atkMult": 0.55
+      },
+      {
+       "type": "lich",
+       "at": [
+        0,
+        -48
+       ]
+      }
+     ],
+     "spawn": [
+      {
+       "type": "lavaFiend",
+       "count": 4,
+       "at": [
+        -18,
+        -42
+       ],
+       "spread": 4
+      },
+      {
+       "type": "lavaFiend",
+       "count": 4,
+       "at": [
+        18,
+        -42
+       ],
+       "spread": 4
+      }
+     ],
+     "ambient": {
+      "density": 0.22,
+      "types": [
+       "lavaFiend",
+       "hound"
+      ]
+     },
+     "complete": {
+      "elites": 3
+     }
+    },
+    {
+     "id": "purge",
+     "banner": "限時殲滅戰",
+     "objective": "{t} 秒內擊倒魔物（{k}/45）",
+     "duration": 60,
+     "kills": 45,
+     "bonus": {
+      "boneCrystals": 200
+     },
+     "ambient": {
+      "density": 0.46,
+      "types": [
+       "lavaFiend",
+       "hound",
+       "crystalSpider",
+       "lich"
+      ]
+     },
+     "complete": {
+      "timedKills": true
+     }
+    },
+    {
+     "id": "boss",
+     "banner": "Boss 登場：深淵骨龍",
+     "objective": "擊敗深淵骨龍（避開龍息與墜落魔晶）",
+     "boss": {
+      "type": "dragon",
+      "at": [
+       0,
+       -58
+      ],
+      "hpMult": 2.3,
+      "atkMult": 0.31
+     },
+     "ambient": {
+      "density": 0.12,
+      "types": [
+       "lavaFiend",
+       "hound"
+      ]
+     },
+     "complete": {
+      "boss": true
+     }
+    },
+    {
+     "id": "capture",
+     "objective": "收伏深淵骨龍的骸骨（F）",
+     "complete": {
+      "bossCaptured": true,
+      "orTime": 40
+     }
+    }
+   ],
+   "start": [
+    0,
+    52
+   ],
+   "reward": {
+    "exp": 3000,
+    "boneCrystals": 700
+   }
+  },
+  {
+   "id": "ch5",
+   "index": 5,
+   "name": "永夜皇城",
+   "subtitle": "第五章",
+   "implemented": true,
+   "world": "imperialCity",
+   "boss": "eternalEmperor",
+   "bossName": "永夜魔皇",
+   "desc": "巨型黑暗城堡、尖塔、吊橋、紅色月亮與亡靈禁衛軍。最終決戰之地。",
+   "enemyTypes": [
+    "bloodArbalest",
+    "imperialGuard",
+    "skeleton",
+    "hound",
+    "lavaFiend"
+   ],
+   "events": [
+    {
+     "id": "bridge",
+     "banner": "永夜皇城",
+     "objective": "突破吊橋：擊倒守軍（{k}/22）",
+     "spawn": [
+      {
+       "type": "imperialGuard",
+       "count": 3,
+       "at": [
+        0,
+        26
+       ],
+       "spread": 3
+      },
+      {
+       "type": "bloodArbalest",
+       "count": 4,
+       "at": [
+        0,
+        18
+       ],
+       "spread": 5
+      },
+      {
+       "type": "skeleton",
+       "count": 5,
+       "at": [
+        -6,
+        24
+       ],
+       "spread": 3
+      }
+     ],
+     "ambient": {
+      "density": 0.18,
+      "types": [
+       "skeleton",
+       "bloodArbalest",
+       "hound"
+      ]
+     },
+     "complete": {
+      "kills": 22
+     }
+    },
+    {
+     "id": "obelisks",
+     "banner": "摧毀血月方尖碑",
+     "objective": "摧毀為皇城供給血月之力的方尖碑（{p}/3）",
+     "portals": [
+      [
+       -28,
+       20
+      ],
+      [
+       28,
+       6
+      ],
+      [
+       -24,
+       -4
+      ]
+     ],
+     "portalHp": 640,
+     "portalStyle": "obelisk",
+     "ambient": {
+      "density": 0.3,
+      "types": [
+       "bloodArbalest",
+       "imperialGuard",
+       "hound",
+       "skeleton"
+      ]
+     },
+     "complete": {
+      "portals": 3
+     }
+    },
+    {
+     "id": "siege",
+     "banner": "禁衛軍的包圍",
+     "objective": "擊潰包圍的亡靈禁衛軍（{k}/34）",
+     "surround": {
+      "types": [
+       "imperialGuard",
+       "bloodArbalest",
+       "lavaFiend",
+       "bloodArbalest"
+      ],
+      "count": 18,
+      "radius": 14
+     },
+     "ambient": {
+      "density": 0.28,
+      "types": [
+       "imperialGuard",
+       "bloodArbalest",
+       "lavaFiend"
+      ]
+     },
+     "complete": {
+      "kills": 34
+     }
+    },
+    {
+     "id": "court",
+     "banner": "守護皇庭中的亡靈祭壇",
+     "objective": "守護亡靈祭壇（剩餘 {t} 秒）",
+     "altar": [
+      0,
+      -28
+     ],
+     "altarHp": 4200,
+     "duration": 40,
+     "ambient": {
+      "density": 0.38,
+      "types": [
+       "bloodArbalest",
+       "imperialGuard",
+       "hound",
+       "lavaFiend"
+      ],
+      "targetAltar": 0.22
+     },
+     "complete": {
+      "survive": true
+     }
+    },
+    {
+     "id": "commanders",
+     "banner": "禁衛統領",
+     "objective": "擊敗精英魔物（{e}/3）",
+     "elites": [
+      {
+       "type": "imperialGuard",
+       "at": [
+        -16,
+        -44
+       ],
+       "hpMult": 2.2,
+       "atkMult": 1.2
+      },
+      {
+       "type": "imperialGuard",
+       "at": [
+        16,
+        -44
+       ],
+       "hpMult": 2.2,
+       "atkMult": 1.2
+      },
+      {
+       "type": "fallenArchangel",
+       "at": [
+        0,
+        -46
+       ],
+       "hpMult": 0.9,
+       "atkMult": 0.5
+      }
+     ],
+     "spawn": [
+      {
+       "type": "bloodArbalest",
+       "count": 4,
+       "at": [
+        -14,
+        -40
+       ],
+       "spread": 4
+      },
+      {
+       "type": "bloodArbalest",
+       "count": 4,
+       "at": [
+        14,
+        -40
+       ],
+       "spread": 4
+      }
+     ],
+     "ambient": {
+      "density": 0.22,
+      "types": [
+       "skeleton",
+       "bloodArbalest"
+      ]
+     },
+     "complete": {
+      "elites": 3
+     }
+    },
+    {
+     "id": "purge",
+     "banner": "限時殲滅戰",
+     "objective": "{t} 秒內擊倒魔物（{k}/48）",
+     "duration": 60,
+     "kills": 48,
+     "bonus": {
+      "boneCrystals": 260
+     },
+     "ambient": {
+      "density": 0.48,
+      "types": [
+       "bloodArbalest",
+       "imperialGuard",
+       "hound",
+       "lavaFiend",
+       "crystalSpider"
+      ]
+     },
+     "complete": {
+      "timedKills": true
+     }
+    },
+    {
+     "id": "boss",
+     "banner": "最終決戰：永夜魔皇",
+     "objective": "擊敗永夜魔皇（永夜降臨時，先摧毀血月結晶）",
+     "boss": {
+      "type": "eternalEmperor",
+      "at": [
+       0,
+       -66
+      ],
+      "hpMult": 2.1,
+      "atkMult": 0.32
+     },
+     "ambient": {
+      "density": 0.1,
+      "types": [
+       "skeleton",
+       "bloodArbalest"
+      ]
+     },
+     "complete": {
+      "boss": true
+     }
+    },
+    {
+     "id": "capture",
+     "objective": "收伏永夜魔皇的骸骨（F）",
+     "complete": {
+      "bossCaptured": true,
+      "orTime": 40
+     }
+    }
+   ],
+   "start": [
+    0,
+    56
+   ],
+   "reward": {
+    "exp": 4500,
+    "boneCrystals": 1000
+   },
+   "final": true
+  }
+ ]
 }

@@ -37,11 +37,30 @@ export class ItemSystem {
     };
     void g;
   }
-  _model(type) {
+  _model(type, gem) {
     const g = geos();
     const m = this.mats[type];
     const grp = new THREE.Group();
     const body = new THREE.Group();
+    if (type === 'gem') {
+      // 寶石：發光八面體＋品質色外環
+      const info = this.ctx.data.gems.types[gem.type];
+      const qc = this.ctx.data.gems.qualities[gem.q].color;
+      const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.32 + gem.q * 0.04), new THREE.MeshStandardMaterial({ color: 0x100008, emissive: info.color, emissiveIntensity: 2.4 + gem.q * 0.3, roughness: 0.1, metalness: 0.3 }));
+      core.scale.set(1, 1.4, 1);
+      body.add(core);
+      body.position.y = 0.6;
+      grp.add(body);
+      const ring = new THREE.Mesh(g.ring, new THREE.MeshBasicMaterial({ color: qc, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+      ring.scale.setScalar(1.3);
+      ring.position.y = 0.04;
+      grp.add(ring);
+      const light = new THREE.PointLight(info.color, 6, 6, 1.5);
+      light.position.y = 1;
+      grp.add(light);
+      grp.userData = { body, ring };
+      return grp;
+    }
     if (type === 'healthPotion') {
       body.add(new THREE.Mesh(g.liquid, m.liquid), new THREE.Mesh(g.flask, m.glass), new THREE.Mesh(g.cork, m.cork));
     } else {
@@ -65,9 +84,43 @@ export class ItemSystem {
     const c = new THREE.Color(this.cfg[type].color).getHex();
     this.ctx.particles.emit({ x, y: 1, z, count: 14, speed: 3, up: 2, color: c, size: 0.35, life: 0.6 });
   }
+  /** 永夜模式：依階級擲出一顆寶石；direct=true 直接放入背包，否則掉落在地上 */
+  rollGem(nm, direct, x = 0, z = 0) {
+    const gd = this.ctx.data.gems;
+    const types = Object.keys(gd.types);
+    const type = types[Math.floor(Math.random() * types.length)];
+    let r = Math.random(), q = 0;
+    const w = nm.gemWeights;
+    for (let i = 0; i < w.length; i++) { if (r < w[i]) { q = i; break; } r -= w[i]; q = i; }
+    while (q > 0 && !w[q]) q--;
+    const gem = { type, q };
+    if (direct) { this._giveGem(gem); return gem; }
+    this.dropGem(gem, x, z);
+    return gem;
+  }
+  dropGem(gem, x, z) {
+    const grp = this._model('gem', gem);
+    grp.position.set(x, 0, z);
+    this.scene.add(grp);
+    const a = Math.random() * Math.PI * 2;
+    this.items.push({ type: 'gem', gem, x, z, y: 1.5, vy: 6, vx: Math.cos(a) * 1.2, vz: Math.sin(a) * 1.2, t: 0, grp });
+    const c = this.ctx.data.gems.types[gem.type].color;
+    this.ctx.particles.emit({ x, y: 1.5, z, count: 30, speed: 5, up: 3, color: new THREE.Color(c).getHex(), size: 0.4, life: 0.8 });
+    this.ctx.magic.beam({ x, z, radius: 0.7, height: 7, duration: 1.4, color: new THREE.Color(c).getHex() });
+  }
+  _giveGem(gem) {
+    const ctx = this.ctx;
+    ctx.progression.addGem(gem.type, gem.q);
+    ctx.battle.gemsGained.push(gem);
+    const info = ctx.data.gems.types[gem.type];
+    ctx.hud.notify(`獲得 ${ctx.progression.gemLabel(gem)}（${info.schoolName}）`, 'loot', info.color);
+    ctx.audio.play('crystal');
+  }
   /** 敵人死亡時判定掉落 */
   rollDrop(u) {
     const p = this.ctx.player;
+    const nm = this.ctx.nightmare;
+    if (nm && (u.isBoss || (u.isElite && Math.random() < this.ctx.data.gems.nightmare.eliteGemChance))) this.rollGem(nm, false, u.pos.x, u.pos.z + 1.5);
     const hc = this.cfg.healthPotion, sc = this.cfg.soulChalice;
     if (u.isBoss) { this.drop('healthPotion', u.pos.x + 1, u.pos.z); this.drop('soulChalice', u.pos.x - 1, u.pos.z); return; }
     if (u.isElite) { this.drop(Math.random() < 0.5 ? 'healthPotion' : 'soulChalice', u.pos.x, u.pos.z); return; }
@@ -126,14 +179,16 @@ export class ItemSystem {
         it.x += it.vx * dt; it.z += it.vz * dt;
         if (it.y === 0) { it.vy = 0; it.vx = 0; it.vz = 0; }
       }
-      const full = this.pouch[it.type] >= this.cfg[it.type].carryMax;
+      const isGem = it.type === 'gem';
+      const full = !isGem && this.pouch[it.type] >= this.cfg[it.type].carryMax;
       const dx = p.pos.x - it.x, dz = p.pos.z - it.z, d2 = dx * dx + dz * dz;
       // 磁吸（袋子已滿時不吸）
-      if (p.alive && !full && d2 < mr2 && it.y === 0) {
+      if (p.alive && !full && (d2 < mr2 || (isGem && it.t > 1.5)) && it.y === 0) {
         const d = Math.sqrt(d2) || 1;
         const sp = 9 * dt;
         it.x += (dx / d) * Math.min(sp, d); it.z += (dz / d) * Math.min(sp, d);
       }
+      if (p.alive && isGem && d2 < pr2) { this._giveGem(it.gem); this._remove(i); continue; }
       if (p.alive && !full && d2 < pr2) {
         this.pouch[it.type]++;
         const cfg = this.cfg[it.type];
@@ -147,6 +202,7 @@ export class ItemSystem {
       b.body.position.y = 0.35 + Math.sin(it.t * 3) * 0.12;
       b.body.rotation.y += dt * 1.8;
       b.ring.scale.setScalar(1 + Math.sin(it.t * 5) * 0.12);
+      if (isGem) { b.body.position.y = 0.7 + Math.sin(it.t * 3) * 0.15; continue; } // 寶石不會消失
       if (Math.random() < dt * 4) ctx.particles.emit({ x: it.x, y: 0.5, z: it.z, count: 1, radius: 0.3, up: 1.2, speed: 0.2, color: new THREE.Color(this.cfg[it.type].color).getHex(), size: 0.25, life: 0.8 });
       // 消失前閃爍
       const left = this.cfg.lifetime - it.t;
@@ -157,6 +213,10 @@ export class ItemSystem {
   _remove(i) {
     this.scene.remove(this.items[i].grp);
     this.items.splice(i, 1);
+  }
+  /** 關卡結束時自動收下地上的寶石 */
+  collectGems() {
+    for (let i = this.items.length - 1; i >= 0; i--) if (this.items[i].type === 'gem') { this._giveGem(this.items[i].gem); this._remove(i); }
   }
   clear() {
     for (const it of this.items) this.scene.remove(it.grp);

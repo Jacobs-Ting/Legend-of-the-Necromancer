@@ -37,6 +37,9 @@ export class SummonSystem {
     const st = ctx.progression.summonStats(type);
     const u = this.pool.pop() || new SummonedMonster();
     u.init(type, m, { x, z, hp: st.hp, atk: st.atk, speed: st.speed, level: st.level, scale: st.scale, skillUnlocked: st.skillUnlocked, advanced: st.advanced, yaw: ctx.player.yaw });
+    u.resonant = !!st.resonant; // 與目前寶石流派共鳴
+    // 召喚版可指定較低的飛行高度（體型由 summon.scale 決定，例如深淵骨龍）
+    if (m.summon.flying !== undefined) u.fly = m.summon.flying;
     ctx.summons.push(u);
     ctx.magic.circle({ x, z, radius: 1.6 * Math.max(1, st.scale), duration: 1.2, spin: 3 });
     ctx.particles.emit({ x, y: 0.3, z, count: 30, radius: 1, speed: 2, up: 3, color: 0xa050ff, size: 0.4, life: 0.9 });

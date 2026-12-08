@@ -333,3 +333,7 @@ src/audio/             AudioManager
 ## 授權與素材
 
 所有 3D 模型、貼圖（Canvas 程序化產生）、音效與音樂都是程式即時生成的原創內容，沒有使用商業遊戲素材。
+
+## 女主角背景與序章
+- 故事文字集中在 `src/data/story.json`：`prologue`（新遊戲序章，每頁 title + lines，最後一頁 `final:true`）、`heroine`（白骨王座「女主角檔案」）、`epilogue`（第五章終章）。改完重新 `npm run build` 即可。
+- 序章：按「新的遊戲」後播放，Space / Enter / 點擊「繼續」翻頁，Esc 或「跳過」直接進第一章；白骨王座可「重看序章」。

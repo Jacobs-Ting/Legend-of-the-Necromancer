@@ -18,6 +18,12 @@ export function defaultProfile() {
     stats: { kills: 0, captures: 0, playTime: 0, maxCombo: 0 },
     settings: { quality: 'medium', bgm: 0.55, sfx: 0.8, mute: false, perf: false },
     castleStage: 0,
+    // 寶石系統（第四章通關後開放）
+    gems: [], // 寶石背包：{ uid, type, q }
+    weaponGem: null, // 鑲嵌中的寶石 { uid, type, q }
+    gemIntroDone: false,
+    gemSeq: 1,
+    nightmareMax: 0, // 已開放的最高永夜階級（0 = 尚未開放）
   };
 }
 
@@ -31,10 +37,71 @@ export class ProgressionSystem {
     for (const k of Object.keys(d.settings)) if (this.profile.settings[k] === undefined) this.profile.settings[k] = d.settings[k];
     if (!Array.isArray(this.profile.weaponRunes)) this.profile.weaponRunes = [null, null, null];
     while (this.profile.weaponRunes.length < 3) this.profile.weaponRunes.push(null);
+    if (!Array.isArray(this.profile.gems)) this.profile.gems = [];
     this.listeners = [];
   }
   on(fn) { this.listeners.push(fn); }
   emit(ev, payload) { for (const f of this.listeners) f(ev, payload); }
+
+  // ---------------- 寶石與流派
+  get gd() { return this.data.gems; }
+  gemUnlocked() { return !!this.profile.stages[this.gd.unlockChapter]?.cleared; }
+  gemType(type) { return this.gd.types[type]; }
+  gemLabel(g) { return g ? `${this.gd.qualities[g.q].name}${this.gemType(g.type).name}` : '（無）'; }
+  /** 目前流派：'berserker' | 'archer' | 'hexer' | null */
+  school() {
+    const g = this.profile.weaponGem;
+    return g && this.gemUnlocked() ? this.gemType(g.type).school : null;
+  }
+  schoolInfo() {
+    const g = this.profile.weaponGem;
+    if (!g || !this.gemUnlocked()) return null;
+    const t = this.gemType(g.type);
+    return { ...t, type: g.type, q: g.q, qName: this.gd.qualities[g.q].name };
+  }
+  /** 依鑲嵌寶石品質取值（陣列）或直接回傳數值 */
+  gemVal(v) { return Array.isArray(v) ? v[Math.max(0, Math.min(v.length - 1, this.profile.weaponGem ? this.profile.weaponGem.q : 0))] : v; }
+  addGem(type, q) {
+    const g = { uid: this.profile.gemSeq++, type, q: Math.max(0, Math.min(4, q)) };
+    this.profile.gems.push(g);
+    this.emit('gem', g);
+    return g;
+  }
+  socketGem(uid) {
+    const p = this.profile;
+    const i = p.gems.findIndex((g) => g.uid === uid);
+    if (i < 0) return { ok: false, reason: '找不到寶石' };
+    const [g] = p.gems.splice(i, 1);
+    if (p.weaponGem) p.gems.push(p.weaponGem);
+    p.weaponGem = g;
+    return { ok: true, gem: g };
+  }
+  unsocketGem() {
+    const p = this.profile;
+    if (!p.weaponGem) return { ok: false, reason: '武器上沒有寶石' };
+    p.gems.push(p.weaponGem);
+    p.weaponGem = null;
+    return { ok: true };
+  }
+  gemCount(type, q) { return this.profile.gems.filter((g) => g.type === type && g.q === q).length; }
+  synthCost(q) { return q < 4 ? this.gd.synthCost[q] : null; }
+  canSynth(type, q) {
+    if (q >= 4) return { ok: false, reason: '已是最高品質' };
+    if (this.gemCount(type, q) < this.gd.synthNeed) return { ok: false, reason: `需要 ${this.gd.synthNeed} 顆` };
+    if (this.profile.boneCrystals < this.synthCost(q)) return { ok: false, reason: '骨晶不足' };
+    return { ok: true };
+  }
+  synthGem(type, q) {
+    const c = this.canSynth(type, q);
+    if (!c.ok) return c;
+    const p = this.profile;
+    let n = this.gd.synthNeed;
+    p.gems = p.gems.filter((g) => !(n > 0 && g.type === type && g.q === q && n--));
+    p.boneCrystals -= this.synthCost(q);
+    return { ok: true, gem: this.addGem(type, q + 1) };
+  }
+  /** 永夜模式：最高可挑戰階級 */
+  nightmareUnlocked() { return this.gemUnlocked() ? Math.max(1, this.profile.nightmareMax || 0) : 0; }
 
   // ---------------- 等級與經驗
   expToNext(lv = this.profile.level) {
@@ -165,7 +232,7 @@ export class ProgressionSystem {
       maxMp: Math.round(L.base.mp + L.perLevel.mp * (lv - 1)),
       atk: Math.round((L.base.atk + L.perLevel.atk * (lv - 1) + w.atkBonus) * (1 + atkPct) * (1 + wu.atkPctPerLevel * enh)),
       def: Math.round(L.base.def + L.perLevel.def * (lv - 1)),
-      crit: Math.min(0.75, L.base.crit + w.critBonus + this.talentStat('crit') + this.runeStat('crit')),
+      crit: Math.min(0.75, L.base.crit + w.critBonus + this.talentStat('crit') + this.runeStat('crit') + (this.school() === 'archer' ? this.gemVal(this.gd.types.emerald.critBonus) : 0)),
       critDmg: L.base.critDmg + this.talentStat('critDmg') + wu.critDmgPerLevel * enh,
       speed: L.base.speed,
       mpRegen: L.base.mpRegen * (1 + this.talentStat('mpRegen') + this.runeStat('mpRegen')),
@@ -229,15 +296,24 @@ export class ProgressionSystem {
     const ml = this.data.monsters.monsterLevel;
     const grow = 1 + ml.statGrowth * (c.level - 1);
     const st = this.stats();
+    const res = this.resonant(type);
+    const resHp = res ? (this.gd.resonance[this.school()].hpBonus || 0) : 0;
+    const resAtk = res ? (this.gd.resonance[this.school()].atkBonus || 0) : 0;
     return {
-      hp: Math.round(m.hp * m.summon.hpMult * grow * st.summonHp),
-      atk: Math.round(m.atk * m.summon.atkMult * grow * st.summonPower),
+      resonant: res,
+      hp: Math.round(m.hp * m.summon.hpMult * grow * st.summonHp * (1 + resHp)),
+      atk: Math.round(m.atk * m.summon.atkMult * grow * st.summonPower * (1 + resAtk)),
       speed: m.speed,
       level: c.level,
       skillUnlocked: c.level >= ml.skillUnlockLevel,
       advanced: c.level >= ml.advancedLookLevel,
       scale: (m.summon.scale ?? m.scale) * (c.level >= ml.advancedLookLevel ? 1.1 : 1),
     };
+  }
+  /** 魔物是否與目前流派共鳴 */
+  resonant(type) {
+    const info = this.schoolInfo();
+    return !!info && info.resonanceRoles.includes(this.monster(type).roleKey);
   }
   canSummonType(type) {
     const m = this.monster(type);

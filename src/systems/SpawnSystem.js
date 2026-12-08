@@ -3,9 +3,19 @@ import { Enemy } from '../entities/Enemy.js';
 import { Boss } from '../entities/Boss.js';
 import { WitchBoss } from '../entities/WitchBoss.js';
 import { ArchangelBoss } from '../entities/ArchangelBoss.js';
+import { DragonBoss } from '../entities/DragonBoss.js';
+import { EmperorBoss } from '../entities/EmperorBoss.js';
 
 // Boss 種類對應的 AI 類別（新 Boss 在此註冊）
-const BOSS_CLASSES = { guardian: Boss, plagueWitch: WitchBoss, fallenArchangel: ArchangelBoss };
+const BOSS_CLASSES = { guardian: Boss, plagueWitch: WitchBoss, fallenArchangel: ArchangelBoss, dragon: DragonBoss, eternalEmperor: EmperorBoss };
+// 可破壞結構外觀（傳送門類事件）
+const PORTAL_STYLES = {
+  cauldron: { name: '瘟疫煉鍋', build: () => GothicBuildingFactory.plagueCauldron() },
+  idol: { name: '黑暗聖像', build: () => GothicBuildingFactory.darkIdol() },
+  crystal: { name: '深淵魔晶', build: () => GothicBuildingFactory.abyssCrystal() },
+  obelisk: { name: '血月方尖碑', build: () => GothicBuildingFactory.bloodObelisk() },
+  bloodCrystal: { name: '血月結晶', build: () => GothicBuildingFactory.bloodCrystal() },
+};
 import { Unit } from '../entities/Unit.js';
 import { GothicBuildingFactory } from '../models/GothicBuildingFactory.js';
 
@@ -34,12 +44,25 @@ export class SpawnSystem {
     const lv = ctx.progression.profile.level - 1;
     const hpMult = (opts.hpMult || 1) * (1 + sc.hp * lv);
     const atkMult = (opts.atkMult || 1) * (1 + sc.atk * lv);
-    e.init(type, data, { x, z, aggro: opts.aggro ?? true, elite: opts.elite, targetAltar: opts.targetAltar, hp: Math.round(data.hp * hpMult), atk: Math.round(data.atk * atkMult), boss: opts.boss });
+    // 永夜模式倍率
+    const nm = ctx.nightmare;
+    const nmHp = nm ? nm.hp : 1, nmAtk = nm ? nm.atk : 1;
+    e.init(type, data, { x, z, aggro: opts.aggro ?? true, elite: opts.elite, targetAltar: opts.targetAltar, hp: Math.round(data.hp * hpMult * nmHp), atk: Math.round(data.atk * atkMult * nmAtk), boss: opts.boss });
+    if (nm && (opts.elite || opts.boss)) this._affix(e, nm.affixes);
     ctx.collision.resolve(e.pos, e.radius);
     ctx.enemies.push(e);
     const s = ctx.progression.profile.seen;
     if (!s[type]) s[type] = 1;
     return e;
+  }
+  /** 永夜詞綴：精英與 Boss 隨機獲得 n 個 */
+  _affix(e, n) {
+    const all = this.ctx.data.gems.nightmare.affixes.slice();
+    const pick = [];
+    while (pick.length < n && all.length) pick.push(all.splice(Math.floor(Math.random() * all.length), 1)[0]);
+    e.affixes = pick.map((a) => a.id);
+    if (e.affixes.includes('swift')) e.speed *= 1.4;
+    this.ctx.hud.toast(`${e.data.name}（${e.isBoss ? 'Boss' : '精英'}）詞綴：${pick.map((a) => a.name).join('、')}`, 'warn');
   }
   /** 分批：每幀最多生成數隻，避免單幀卡頓 */
   enqueue(type, x, z, opts) { this.queue.push({ type, x, z, opts }); }
@@ -54,9 +77,14 @@ export class SpawnSystem {
       if (bias && Math.random() < 0.6) a = Math.atan2(bias.x - p.x, bias.z - p.z) + (Math.random() - 0.5) * 1.6;
       const r = minR + Math.random() * (maxR - minR);
       const x = p.x + Math.sin(a) * r, z = p.z + Math.cos(a) * r;
+      const w = this.ctx.world;
+      if (w && w.isBlocked && w.isBlocked(x, z)) continue;
       if (x > b.minX + 2 && x < b.maxX - 2 && z > b.minZ + 2 && z < b.maxZ - 2) return { x, z };
     }
-    return { x: Math.max(b.minX + 3, Math.min(b.maxX - 3, p.x + 20)), z: p.z };
+    const fx = Math.max(b.minX + 3, Math.min(b.maxX - 3, p.x + 20));
+    const w = this.ctx.world;
+    if (w && w.isBlocked && w.isBlocked(fx, p.z)) return { x: p.x, z: Math.max(b.minZ + 3, p.z - 20) };
+    return { x: fx, z: p.z };
   }
 
   // ================================================================ 關卡事件
@@ -110,7 +138,7 @@ export class SpawnSystem {
     if (ev.duration && ev.kills) { this.ev.remain = ev.duration; this.ev.purge = true; }
     if (ev.boss) {
       const m = ctx.data.monsters.monsters[ev.boss.type];
-      const boss = this.spawnEnemy(ev.boss.type, ev.boss.at[0], ev.boss.at[1], { boss: true, hpMult: 3.6, atkMult: 1.0 });
+      const boss = this.spawnEnemy(ev.boss.type, ev.boss.at[0], ev.boss.at[1], { boss: true, hpMult: ev.boss.hpMult ?? 3.6, atkMult: ev.boss.atkMult ?? 1.0 });
       boss.yaw = 0;
       ctx.battle.setBoss(boss, m.name);
     }
@@ -130,11 +158,13 @@ export class SpawnSystem {
   }
   makePortal(x, z, hp, style) {
     const ctx = this.ctx;
-    const g = style === 'cauldron' ? GothicBuildingFactory.plagueCauldron() : style === 'idol' ? GothicBuildingFactory.darkIdol() : GothicBuildingFactory.portal();
+    const st = PORTAL_STYLES[style];
+    const g = st ? st.build() : GothicBuildingFactory.portal();
     g.position.set(x, 0, z);
     this.scene.add(g);
     const u = new Unit();
-    u.init('portal', { name: style === 'cauldron' ? '瘟疫煉鍋' : style === 'idol' ? '黑暗聖像' : '魔物傳送門', model: null, radius: 2, scale: 1, hp, atk: 0, speed: 0 }, 'enemy', { x, z });
+    if (ctx.nightmare) hp = Math.round(hp * Math.max(1, ctx.nightmare.hp * ctx.data.gems.nightmare.portalHpScale));
+    u.init('portal', { name: st ? st.name : '魔物傳送門', model: null, radius: 2, scale: 1, hp, atk: 0, speed: 0 }, 'enemy', { x, z });
     u.structure = true;
     u.state = 'idle';
     u.stateT = 1;
@@ -192,7 +222,9 @@ export class SpawnSystem {
     for (const p of this.portals) {
       p.spawnT -= dt;
       if (p.group.userData.swirl) p.group.userData.swirl.rotation.z += dt * 3;
-      const pc = p.group.userData.cauldron ? 0x7dff3a : 0xff3020;
+      const ud = p.group.userData;
+      if (ud.core) { ud.core.rotation.y += dt * 1.5; ud.core.position.y = ud.coreY + Math.sin(ctx.time * 2.5) * 0.25; }
+      const pc = ud.cauldron ? 0x7dff3a : ud.crystal ? 0xc060ff : 0xff3020;
       if (Math.random() < dt * 10) ctx.particles.emit({ x: p.pos.x, y: p.group.userData.cauldron ? 1.6 : 2.4, z: p.pos.z, count: 1, radius: 1.5, up: p.group.userData.cauldron ? 2 : 0.5, speed: 1, color: pc, size: 0.5, life: 0.8 });
       if (p.spawnT <= 0 && this.aliveCount() < this.maxEnemies) {
         p.spawnT = pace.portalInterval;

@@ -1,4 +1,5 @@
 // 八種魔物的程序化 3D 骨架模型與動畫
+import * as THREE from 'three';
 import { RigDef } from './Rig.js';
 import { G, T, merge, boneSeg, skullGeo, eyePair, ribCage, pelvisGeo, curvedBlade, straightBlade, featherFan, membrane } from './geo.js';
 
@@ -672,7 +673,307 @@ function archangel() {
   return r.finalize();
 }
 
-const builders = { skeleton, hound, ghoul, lich, guardian, minotaur, angel, dragon, plagueDoctor, plagueWitch, gargoyle, archangel };
+// ---------------------------------------------------------------- 第四章：深淵魔窟
+const _qa = new THREE.Quaternion(), _ea = new THREE.Euler(), _up = new THREE.Vector3(0, 1, 0), _dv = new THREE.Vector3();
+/** 兩點之間的圓柱段 */
+function segBetween(a, b, r0, r1 = r0, seg = 6) {
+  _dv.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+  const len = _dv.length();
+  _qa.setFromUnitVectors(_up, _dv.normalize());
+  _ea.setFromQuaternion(_qa);
+  return T(G.cyl(r1, r0, len, seg), [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], [_ea.x, _ea.y, _ea.z]);
+}
+/** 不規則水晶簇 */
+function crystalCluster(n, h, seed = 1) {
+  let sd = seed;
+  const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+  const parts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * PI * 2 + rnd() * 0.6, tilt = i === 0 ? 0 : 0.35 + rnd() * 0.4;
+    const hh = h * (i === 0 ? 1 : 0.45 + rnd() * 0.45), w = hh * 0.22;
+    parts.push(T(G.cone(w, hh, 5), [Math.cos(a) * w * (i ? 1.2 : 0), hh / 2, Math.sin(a) * w * (i ? 1.2 : 0)], [Math.sin(a) * tilt, a, -Math.cos(a) * tilt]));
+  }
+  return merge(parts);
+}
+
+// 熔岩魔裔：古代骸骨為骨架、黑曜石甲殼、胸腔燃著地火
+function lavaFiend() {
+  const r = new RigDef('lavaFiend');
+  const L = humanoidJoints(r, { hip: 0.92, shoulder: 0.28, upper: 0.32, fore: 0.34, thigh: 0.42, shin: 0.42, hipW: 0.13, chestY: 0.26 });
+  r.add('hips', 'bone', pelvisGeo(1.05));
+  r.add('hips', 'obsidian', merge([0, 1, 2, 3, 4].map((i) => { const a = (i / 5) * PI * 2; return T(G.cone(0.1, 0.34, 4), [Math.sin(a) * 0.17, -0.12, Math.cos(a) * 0.17], [PI + Math.cos(a) * 0.3, a, -Math.sin(a) * 0.3]); })));
+  r.add('spine', 'bone', merge([0, 1].map((i) => T(G.cyl(0.05, 0.06, 0.1, 6), [0, 0.04 + i * 0.12, -0.03]))));
+  r.add('spine', 'lava', T(G.sphere(0.07, 6, 5), [0, 0.12, 0.02]));
+  // 胸腔：肋骨＋熔岩心臟＋黑曜石肩甲
+  r.add('chest', 'bone', T(ribCage(0.22, 0.36, 5), [0, 0.12, 0]));
+  r.add('chest', 'lava', T(G.ico(0.12, 1), [0, 0.13, 0.02]));
+  r.add('chest', 'obsidian', merge([
+    T(G.box(0.36, 0.1, 0.26), [0, 0.32, -0.02]),
+    T(G.dodeca(0.17), [0.3, 0.3, 0], [0.3, 0.2, 0.5], [1.1, 0.8, 1]),
+    T(G.dodeca(0.17), [-0.3, 0.3, 0], [0.3, -0.2, -0.5], [1.1, 0.8, 1]),
+    ...[0, 1, 2].map((i) => T(G.cone(0.05, 0.26 - i * 0.04, 4), [0.3 + i * 0.05, 0.42, -0.06 + i * 0.05], [-0.3, 0, -0.5])),
+    ...[0, 1, 2].map((i) => T(G.cone(0.05, 0.26 - i * 0.04, 4), [-0.3 - i * 0.05, 0.42, -0.06 + i * 0.05], [-0.3, 0, 0.5])),
+    ...[0, 1, 2, 3].map((i) => T(G.cone(0.045, 0.2, 4), [0, 0.38 - i * 0.1, -0.2], [-1.25, 0, 0])),
+  ]));
+  // 頭：低垂的顱骨、黑曜石冠角、熔岩口
+  r.add('head', 'bone', merge([
+    T(G.sphere(0.14, 10, 8), [0, 0.03, -0.01], [0, 0, 0], [1, 0.92, 1.05]),
+    T(G.box(0.14, 0.08, 0.14), [0, -0.07, 0.09]),
+  ]));
+  r.add('head', 'obsidian', merge([
+    T(G.cone(0.04, 0.3, 5), [0.1, 0.17, -0.06], [-0.8, 0, -0.45]),
+    T(G.cone(0.04, 0.3, 5), [-0.1, 0.17, -0.06], [-0.8, 0, 0.45]),
+    T(G.cone(0.03, 0.18, 4), [0, 0.18, -0.02], [-0.5, 0, 0]),
+    T(G.box(0.17, 0.04, 0.06), [0, 0.07, 0.11]),
+  ]));
+  r.add('head', 'eye', eyePair(1, 0.02, 0.12, 0.05, 0.03));
+  r.add('head', 'lava', T(G.box(0.1, 0.025, 0.04), [0, -0.09, 0.15]));
+  for (const sd of ['L', 'R']) {
+    r.add('arm' + sd, 'bone', T(boneSeg(L.up - 0.04, 0.05), [0, -L.up / 2, 0]));
+    r.add('arm' + sd, 'lava', T(G.box(0.02, L.up * 0.6, 0.02), [0, -L.up / 2, 0.05]), true);
+    r.add('fore' + sd, 'obsidian', merge([
+      T(G.cyl(0.08, 0.1, L.fl, 6), [0, -L.fl / 2, 0]),
+      T(G.box(0.12, 0.1, 0.1), [0, -L.fl - 0.04, 0.01]),
+      ...[-0.04, 0, 0.04].map((x) => T(G.cone(0.02, 0.2, 4), [x, -L.fl - 0.14, 0.05], [PI - 0.4, 0, 0])),
+      T(G.cone(0.04, 0.14, 4), [0, -0.08, -0.09], [-1.4, 0, 0]),
+    ]));
+    r.add('thigh' + sd, 'bone', T(boneSeg(L.th - 0.04, 0.05), [0, -L.th / 2, 0]));
+    r.add('thigh' + sd, 'obsidian', T(G.dodeca(0.11), [0, -0.1, 0.04], [0, 0, 0], [1, 1.3, 0.8]));
+    r.add('shin' + sd, 'obsidian', merge([T(G.cyl(0.05, 0.07, L.sn, 6), [0, -L.sn / 2, 0]), T(G.box(0.14, 0.06, 0.22), [0, -L.sn - 0.01, 0.05]), ...[-0.04, 0.04].map((x) => T(G.cone(0.02, 0.08, 4), [x, -L.sn, 0.17], [PI / 2, 0, 0]))]));
+  }
+  r.animator = (p, d, s) => humanoidAnim(p, d, s, { hunch: 0.42, claw: true, armSpread: 0.18, stride: 1.05 });
+  r.height = 1.85;
+  return r.finalize();
+}
+
+// 深淵晶蛛：八足巨蛛，腹部長滿吸收亡魂的紫晶
+function crystalSpider() {
+  const r = new RigDef('crystalSpider');
+  r.joint('root', null, [0, 0, 0])
+    .joint('body', 'root', [0, 0.72, 0])
+    .joint('abdomen', 'body', [0, 0.06, -0.3])
+    .joint('head', 'body', [0, 0.02, 0.36])
+    .joint('fangs', 'head', [0, -0.08, 0.14]);
+  const LEGS = [];
+  const ang = [0.75, 0.25, -0.22, -0.7], zo = [0.22, 0.07, -0.07, -0.2];
+  for (const [sd, sx] of [['L', 1], ['R', -1]]) {
+    ang.forEach((a, i) => {
+      const n = 'leg' + (i + 1) + sd, kn = 'knee' + (i + 1) + sd;
+      const ca = Math.cos(a) * sx, sa = Math.sin(a);
+      const hip = [0.2 * sx, -0.02, zo[i]];
+      const up = 0.6 - Math.abs(i - 1.5) * 0.05;
+      const knee = [ca * up, 0.36, sa * up];
+      const foot = [ca * 0.5, -0.72 - 0.36 + 0.02, sa * 0.5];
+      r.joint(n, 'body', hip).joint(kn, n, knee);
+      r.add(n, 'chitin', segBetween([0, 0, 0], knee, 0.045, 0.035));
+      r.add(n, 'boneDark', T(G.sphere(0.05, 6, 5), knee));
+      r.add(kn, 'chitin', segBetween([0, 0, 0], [foot[0] * 0.8, foot[1] * 0.8, foot[2] * 0.8], 0.035, 0.025));
+      r.add(kn, 'abyssCrystal', segBetween([foot[0] * 0.8, foot[1] * 0.8, foot[2] * 0.8], foot, 0.028, 0.004, 4));
+      LEGS.push({ n, kn, i, sx, group: (i + (sx > 0 ? 0 : 1)) % 2 });
+    });
+  }
+  // 頭胸部
+  r.add('body', 'chitin', T(G.sphere(0.24, 10, 8), [0, 0, 0.02], [0, 0, 0], [1, 0.62, 1.15]));
+  r.add('body', 'obsidian', merge([0, 1, 2].map((i) => T(G.box(0.2 - i * 0.03, 0.03, 0.07), [0, 0.15, 0.12 - i * 0.12], [0.1, 0, 0]))));
+  // 頭與多眼
+  r.add('head', 'chitin', T(G.sphere(0.13, 8, 6), [0, 0, 0.02], [0, 0, 0], [1, 0.8, 1]));
+  r.add('head', 'eye', merge([[0.05, 0.07, 0.11, 0.032], [-0.05, 0.07, 0.11, 0.032], [0.09, 0.04, 0.09, 0.02], [-0.09, 0.04, 0.09, 0.02], [0.03, 0.1, 0.07, 0.018], [-0.03, 0.1, 0.07, 0.018]].map(([x, y, z, rr]) => T(G.sphere(rr, 6, 4), [x, y, z]))));
+  r.add('fangs', 'bone', merge([0.05, -0.05].map((x) => T(G.cone(0.03, 0.16, 5), [x, -0.06, 0.02], [PI - 0.35, 0, x * -3]))));
+  r.add('head', 'boneDark', merge([0.07, -0.07].map((x) => segBetween([x, -0.02, 0.08], [x * 1.4, -0.16, 0.24], 0.022, 0.015))));
+  // 腹部：黑曜石甲殼＋紫晶簇
+  r.add('abdomen', 'chitin', T(G.sphere(0.36, 12, 9), [0, 0.12, -0.3], [0.25, 0, 0], [0.95, 0.8, 1.2]));
+  r.add('abdomen', 'obsidian', merge([0, 1, 2, 3].map((i) => T(G.torus(0.33 - Math.abs(i - 1.5) * 0.05, 0.02, 4, 14, PI), [0, 0.14, -0.08 - i * 0.16], [0, PI / 2, PI / 2 - 0.25]))));
+  r.add('abdomen', 'abyssCrystal', merge([
+    T(crystalCluster(5, 0.55, 7), [0, 0.38, -0.32], [-0.25, 0, 0]),
+    T(crystalCluster(3, 0.32, 11), [0.18, 0.3, -0.12], [-0.2, 0, -0.6]),
+    T(crystalCluster(3, 0.3, 19), [-0.18, 0.3, -0.18], [-0.2, 0, 0.6]),
+    T(crystalCluster(3, 0.26, 23), [0, 0.22, -0.6], [-1.0, 0, 0]),
+  ]));
+  r.add('abdomen', 'glow', T(G.sphere(0.07, 6, 5), [0, 0.05, -0.66]), true);
+  r.animator = (p, d, s) => {
+    const J = d.index, t = s.time;
+    p.r(J.abdomen, Math.sin(t * 2 + s.seed) * 0.04);
+    switch (s.anim) {
+      case 'idle': {
+        const b = Math.sin(t * 2.5 + s.seed);
+        p.o(J.body, 0, b * 0.015, 0);
+        p.r(J.fangs, Math.max(0, b) * 0.2);
+        for (const l of LEGS) p.r(J[l.n], 0, Math.sin(t * 1.5 + l.i + s.seed) * 0.04, 0);
+        break;
+      }
+      case 'walk': {
+        const ph = s.phase * 1.7;
+        for (const l of LEGS) {
+          const q = ph + (l.group ? PI : 0) + l.i * 0.3;
+          p.r(J[l.n], 0, Math.sin(q) * 0.38 * -l.sx, 0);
+          p.o(J[l.n], 0, Math.max(0, Math.cos(q)) * 0.1, 0);
+        }
+        p.o(J.body, 0, Math.abs(Math.sin(ph * 2)) * 0.03, 0);
+        p.r(J.abdomen, Math.sin(ph * 2) * 0.06, Math.sin(ph) * 0.08);
+        break;
+      }
+      case 'attack': {
+        const a = s.at;
+        const k = a < 0.45 ? ease(a / 0.45) : 1 - ease((a - 0.45) / 0.55);
+        p.r(J.body, -0.35 * k); p.o(J.body, 0, 0.1 * k, 0.1 * k);
+        p.r(J.fangs, 0.5 * k);
+        for (const l of LEGS) if (l.i === 0) { p.o(J[l.n], 0, 0.25 * k, 0.05 * k); p.r(J[l.kn], 0, 0, -0.5 * k * l.sx); }
+        p.r(J.abdomen, 0.3 * k);
+        break;
+      }
+      case 'skill': case 'cast': {
+        const a = s.at;
+        const k = Math.sin(clamp01(a) * PI);
+        p.r(J.abdomen, -0.55 * k); p.r(J.body, 0.12 * k); p.o(J.body, 0, -0.06 * k, 0);
+        p.r(J.fangs, 0.3 * k);
+        for (const l of LEGS) p.o(J[l.n], 0, Math.sin(t * 30 + l.i) * 0.02 * k, 0);
+        break;
+      }
+      case 'hit': { const k = 1 - clamp01(s.t / 0.25); p.r(J.body, 0.25 * k); p.o(J.body, 0, 0, -0.08 * k); break; }
+      case 'death': {
+        const k = ease(s.t / 0.6);
+        p.o(J.body, 0, -0.5 * k, 0); p.r(J.root, 0, 0, 0.3 * k);
+        for (const l of LEGS) { p.r(J[l.kn], 0, 0, -1.4 * k * l.sx); p.r(J[l.n], 0, 0, -0.4 * k * l.sx); }
+        break;
+      }
+      case 'spawn': { const k = ease(s.t / 0.9); p.o(J.root, 0, -(1 - k) * 1.1, 0); break; }
+    }
+  };
+  r.height = 1.25; r.quad = true;
+  return r.finalize();
+}
+
+// ---------------------------------------------------------------- 第五章：永夜皇城
+// 血月弩手：兜帽骸骨弩兵
+function bloodArbalest() {
+  const r = new RigDef('bloodArbalest');
+  const L = humanoidJoints(r, { hip: 0.9, shoulder: 0.21 });
+  r.add('hips', 'bone', pelvisGeo(0.95));
+  r.add('hips', 'crimson', T(G.cyl(0.16, 0.26, 0.42, 8, true), [0, -0.16, 0]), true);
+  r.add('spine', 'bone', T(G.cyl(0.035, 0.035, 0.22, 5), [0, 0.1, -0.02]));
+  r.add('chest', 'bone', T(ribCage(0.15, 0.24, 4), [0, 0.08, 0]));
+  r.add('chest', 'oldLeather', merge([T(G.box(0.32, 0.26, 0.2), [0, 0.1, 0]), T(G.box(0.04, 0.4, 0.03), [0.08, 0.08, 0.11], [0, 0, 0.6])]));
+  // 背後箭袋
+  r.add('chest', 'oldLeather', T(G.cyl(0.06, 0.06, 0.4, 6), [-0.1, 0.12, -0.15], [0.3, 0, 0.3]));
+  r.add('chest', 'bloodGlow', merge([0, 1, 2].map((i) => T(G.cone(0.02, 0.08, 4), [-0.14 + i * 0.03, 0.36, -0.2 + i * 0.01], [0.3, 0, 0.3]))), true);
+  r.add('head', 'bone', skullGeo(0.95));
+  r.add('head', 'eye', eyePair(0.95));
+  r.add('head', 'crimson', merge([T(G.cone(0.19, 0.38, 8, 1, true), [0, 0.12, -0.03], [-0.25, 0, 0]), T(G.cyl(0.19, 0.2, 0.1, 8, true), [0, -0.04, -0.02])]));
+  boneLimbs(r, L, 'bone', 0.036);
+  // 骨弩（右手持，左手扶）
+  r.add('foreR', 'oldLeather', T(G.box(0.06, 0.06, 0.5), [0, -L.fl - 0.03, 0.18]));
+  r.add('foreR', 'boneDark', merge([
+    T(G.torus(0.26, 0.02, 4, 12, PI * 0.8), [0, -L.fl - 0.03, 0.4], [PI / 2, 0, PI * 0.6]),
+    T(G.box(0.5, 0.01, 0.01), [0, -L.fl - 0.03, 0.33]),
+  ]));
+  r.add('foreR', 'bloodGlow', T(G.cone(0.025, 0.14, 4), [0, -L.fl - 0.01, 0.5], [PI / 2, 0, 0]), true);
+  r.animator = (p, d, s) => {
+    humanoidAnim(p, d, s, { hunch: 0.08 });
+    const J = d.index;
+    // 持弩姿勢：雙手在胸前
+    p.r(J.armR, -1.1, 0, 0.15); p.r(J.foreR, -0.3);
+    p.r(J.armL, -1.0, 0, -0.45); p.r(J.foreL, -0.9);
+  };
+  r.height = 1.75;
+  return r.finalize();
+}
+
+// 亡靈禁衛：塔盾＋長戟，紅色罩袍
+function imperialGuard() {
+  const r = new RigDef('imperialGuard');
+  const L = humanoidJoints(r, { hip: 0.95, shoulder: 0.27, upper: 0.32, fore: 0.31 });
+  r.add('hips', 'bone', pelvisGeo(1.05));
+  r.add('hips', 'royalPlate', merge([0, 1, 2, 3, 4].map((i) => { const a = (i / 5) * PI * 2; return T(G.box(0.15, 0.3, 0.03), [Math.sin(a) * 0.2, -0.13, Math.cos(a) * 0.2], [0.12 * Math.cos(a), a, 0]); })));
+  r.add('hips', 'crimson', T(G.box(0.26, 0.55, 0.02), [0, -0.3, 0.2], [-0.05, 0, 0]), true);
+  r.add('spine', 'royalPlate', T(G.cyl(0.14, 0.16, 0.2, 8), [0, 0.1, 0]));
+  r.add('chest', 'royalPlate', merge([T(G.box(0.42, 0.38, 0.28), [0, 0.1, 0]), T(G.box(0.3, 0.26, 0.05), [0, 0.12, 0.15], [-0.05, 0, 0])]));
+  r.add('chest', 'crimson', T(G.box(0.3, 0.4, 0.02), [0, 0.06, 0.18]), true);
+  r.add('chest', 'gold', merge([T(G.box(0.04, 0.22, 0.02), [0, 0.1, 0.195]), T(G.box(0.16, 0.04, 0.02), [0, 0.15, 0.195])]), true);
+  for (const sx of [1, -1]) r.add('chest', 'royalPlate', T(G.sphere(0.17, 10, 6, 0, PI * 2, 0, PI / 2), [0.29 * sx, 0.25, 0], [0, 0, -0.3 * sx], [1, 0.75, 1.1]));
+  r.add('chest', 'crimson', T(G.box(0.46, 0.95, 0.02), [0, -0.28, -0.18], [0.1, 0, 0]), true);
+  r.add('head', 'bone', skullGeo(1.0));
+  r.add('head', 'eye', eyePair(1.0));
+  r.add('head', 'royalPlate', merge([
+    T(G.sphere(0.19, 10, 8, 0, PI * 2, 0, PI * 0.6), [0, 0.03, 0]),
+    T(G.box(0.24, 0.05, 0.05), [0, -0.01, 0.16]),
+    T(G.box(0.03, 0.14, 0.05), [0, 0.02, 0.17]),
+  ]));
+  r.add('head', 'crimson', T(G.box(0.04, 0.12, 0.34), [0, 0.24, -0.04], [0.1, 0, 0]));
+  boneLimbs(r, L, 'bone', 0.045);
+  for (const sd of ['L', 'R']) {
+    r.add('fore' + sd, 'royalPlate', T(G.cyl(0.075, 0.06, 0.22, 7), [0, -0.12, 0]));
+    r.add('shin' + sd, 'royalPlate', T(G.cyl(0.075, 0.065, 0.3, 7), [0, -0.15, 0.01]));
+  }
+  // 塔盾（左）
+  r.add('foreL', 'royalPlate', T(G.box(0.08, 0.95, 0.6), [0.1, -L.fl - 0.05, 0.1]));
+  r.add('foreL', 'crimson', T(G.box(0.02, 0.8, 0.46), [0.145, -L.fl - 0.05, 0.1]));
+  r.add('foreL', 'gold', merge([T(G.box(0.02, 0.6, 0.06), [0.16, -L.fl - 0.05, 0.1]), T(G.box(0.02, 0.06, 0.34), [0.16, -L.fl + 0.08, 0.1]), T(G.torus(0.1, 0.015, 4, 12), [0.16, -L.fl - 0.05, 0.1], [0, PI / 2, 0])]), true);
+  // 長戟（右）
+  r.add('foreR', 'oldLeather', T(G.cyl(0.025, 0.025, 2.0, 6), [0, -L.fl - 0.05, 0.25], [PI / 2, 0, 0]));
+  r.add('foreR', 'metal', merge([
+    T(G.box(0.03, 0.34, 0.24), [0, -L.fl + 0.05, 1.18], [0, 0, 0]),
+    T(G.cone(0.05, 0.36, 4), [0, -L.fl - 0.05, 1.42], [PI / 2, 0, 0]),
+  ]));
+  r.add('foreR', 'bloodGlow', T(G.box(0.01, 0.26, 0.02), [0.02, -L.fl + 0.05, 1.12]), true);
+  r.animator = (p, d, s) => {
+    humanoidAnim(p, d, s, { stride: 0.85 });
+    const J = d.index;
+    p.r(J.armL, -0.5, 0, 0.25); p.r(J.foreL, -0.9); // 盾舉在身前
+  };
+  r.height = 2.0; r.weaponTip = 1.6;
+  return r.finalize();
+}
+
+// 永夜魔皇：血月王冠、黑金板甲、長披風與血月魔劍
+function eternalEmperor() {
+  const r = new RigDef('eternalEmperor');
+  const L = humanoidJoints(r, { hip: 1.0, shoulder: 0.3, upper: 0.35, fore: 0.33, thigh: 0.45, shin: 0.45, hipW: 0.14 });
+  r.add('hips', 'bone', pelvisGeo(1.15));
+  r.add('hips', 'royalPlate', merge([0, 1, 2, 3, 4, 5, 6].map((i) => { const a = (i / 7) * PI * 2; return T(G.box(0.17, 0.42, 0.03), [Math.sin(a) * 0.23, -0.2, Math.cos(a) * 0.23], [0.16 * Math.cos(a), a, 0]); })));
+  r.add('hips', 'crimson', T(G.cyl(0.26, 0.42, 0.75, 10, true), [0, -0.42, 0]), true);
+  r.add('hips', 'gold', T(G.torus(0.25, 0.025, 4, 16), [0, 0, 0], [PI / 2, 0, 0]), true);
+  r.add('spine', 'royalPlate', T(G.cyl(0.16, 0.18, 0.22, 8), [0, 0.1, 0]));
+  r.add('chest', 'royalPlate', merge([
+    T(G.box(0.5, 0.44, 0.32), [0, 0.12, 0]),
+    T(G.box(0.38, 0.32, 0.06), [0, 0.14, 0.17], [-0.06, 0, 0]),
+  ]));
+  r.add('chest', 'gold', merge([
+    T(G.box(0.05, 0.34, 0.02), [0, 0.14, 0.21]), T(G.box(0.3, 0.04, 0.02), [0, 0.22, 0.21]),
+    ...[1, -1].map((sx) => T(G.torus(0.2, 0.02, 4, 12, PI), [0.34 * sx, 0.3, 0], [PI / 2, 0, PI / 2 + sx * 0.4])),
+  ]), true);
+  r.add('chest', 'bloodGlow', T(G.oct(0.07), [0, 0.2, 0.23], [0, 0, 0], [1, 1.4, 0.6]), true);
+  for (const sx of [1, -1]) {
+    r.add('chest', 'royalPlate', T(G.sphere(0.24, 10, 6, 0, PI * 2, 0, PI / 2), [0.36 * sx, 0.28, 0], [0, 0, -0.4 * sx], [1, 0.85, 1.15]));
+    r.add('chest', 'gold', merge([0, 1, 2].map((i) => T(G.cone(0.035, 0.3 - i * 0.05, 5), [0.36 * sx + (i - 1) * 0.07 * sx, 0.48, (i - 1) * 0.09], [0, 0, -0.35 * sx]))));
+  }
+  // 長披風
+  r.add('chest', 'crimson', merge([T(G.box(0.62, 1.55, 0.02), [0, -0.55, -0.24], [0.14, 0, 0]), T(G.box(0.7, 0.12, 0.2), [0, 0.32, -0.12])]), true);
+  // 頭：顱骨＋面甲＋血月王冠
+  r.add('head', 'bone', skullGeo(1.1));
+  r.add('head', 'eye', eyePair(1.1));
+  r.add('head', 'royalPlate', merge([T(G.sphere(0.2, 10, 8, 0, PI * 2, 0, PI * 0.5), [0, 0.04, -0.02]), T(G.box(0.26, 0.06, 0.05), [0, -0.06, 0.17])]));
+  r.add('head', 'gold', merge([
+    T(G.cyl(0.2, 0.19, 0.08, 12, true), [0, 0.16, 0]),
+    ...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = (i / 8) * PI * 2; const h = i % 2 ? 0.18 : 0.3; return T(G.cone(0.035, h, 4), [Math.sin(a) * 0.19, 0.2 + h / 2, Math.cos(a) * 0.19], [Math.cos(a) * 0.15, 0, -Math.sin(a) * 0.15]); }),
+  ]));
+  r.add('head', 'bloodGlow', T(G.oct(0.045), [0, 0.2, 0.2]), true);
+  boneLimbs(r, L, 'bone', 0.05);
+  for (const sd of ['L', 'R']) {
+    r.add('fore' + sd, 'royalPlate', merge([T(G.cyl(0.085, 0.065, 0.26, 7), [0, -0.13, 0]), T(G.box(0.12, 0.08, 0.12), [0, -L.fl, 0])]));
+    r.add('thigh' + sd, 'royalPlate', T(G.cyl(0.1, 0.085, 0.26, 7), [0, -0.14, 0]));
+    r.add('shin' + sd, 'royalPlate', merge([T(G.cyl(0.085, 0.07, 0.34, 7), [0, -0.17, 0.01]), T(G.box(0.14, 0.06, 0.24), [0, -L.sn, 0.05])]));
+  }
+  r.add('foreL', 'bloodGlow', T(G.sphere(0.07, 8, 6), [0, -L.fl - 0.1, 0.05]), true);
+  // 血月魔劍
+  r.add('foreR', 'royalPlate', T(straightBlade(1.75, 0.22, 0.04), [0, -L.fl - 0.06, 0.2], [PI / 2, 0, 0]));
+  r.add('foreR', 'bloodGlow', merge([T(G.box(0.035, 0.035, 1.5), [0, -L.fl - 0.06, 0.95]), T(G.oct(0.06), [0, -L.fl - 0.06, 0.13])]), true);
+  r.add('foreR', 'gold', merge([T(G.box(0.52, 0.07, 0.09), [0, -L.fl - 0.06, 0.18]), T(G.cyl(0.03, 0.03, 0.3, 6), [0, -L.fl - 0.06, 0.0], [PI / 2, 0, 0]), T(G.sphere(0.06, 6, 5), [0, -L.fl - 0.06, -0.16])]));
+  r.animator = (p, d, s) => humanoidAnim(p, d, s, { twoHanded: true, stride: 0.85 });
+  r.height = 2.1; r.weaponTip = 1.9;
+  return r.finalize();
+}
+
+const builders = { skeleton, hound, ghoul, lich, guardian, minotaur, angel, dragon, plagueDoctor, plagueWitch, gargoyle, archangel, lavaFiend, crystalSpider, bloodArbalest, imperialGuard, eternalEmperor };
 const cache = {};
 
 export const MonsterFactory = {

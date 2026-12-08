@@ -61,6 +61,7 @@ export class CombatSystem {
   /** 女主角揮鐮判定（含特效） */
   playerSlash(p, idx, range, st) {
     const ctx = this.ctx;
+    if (ctx.school && ctx.school.onSlash(p, idx, range, st)) return 0;
     const stats = p.stats;
     const half = (st.arc * Math.PI) / 360;
     const list = this.enemiesIn(p.pos.x, p.pos.z, range + 0.5);
@@ -106,10 +107,15 @@ export class CombatSystem {
     if (u.state === 'spawn' && u.stateT < 0.5 && !u.structure) return 0;
     const ctx = this.ctx;
     const src = opts.source;
-    let dmg = base * (0.9 + Math.random() * 0.2);
+    const sc = ctx.school;
+    // 咒師：女主角本身不造成物理傷害（只有詛咒的持續傷害）
+    if (sc && sc.blocksPlayerDamage(u, src, opts)) return 0;
+    let dmg = base * (opts.dot ? 1 : 0.9 + Math.random() * 0.2);
     let crit = false;
     if (opts.crit && Math.random() < opts.crit) { crit = true; dmg *= opts.critDmg || 1.5; }
     if (u.curseT > 0) dmg *= 1.25;
+    if (u.vulnT > 0) dmg *= 1.5; // 魔皇護盾破碎後的暈眩
+    if (sc && sc.active) dmg *= sc.outgoing(u, src, opts);
     if (src && src.faction === 'friendly') {
       if (u.gripT > 0) dmg *= 1 + ctx.data.skills.grip.summonBonus;
       if (src.buffT > 0) dmg *= 1 + ctx.data.skills.ultimate.summonBuff;
@@ -119,6 +125,12 @@ export class CombatSystem {
     u.hp -= dmg;
     u.flash = 1;
     u.lastHitBy = src;
+    // 永夜詞綴：復仇（生命低於 30% 狂暴）
+    if (u.affixes && !u.affixRaged && u.affixes.includes('vengeful') && u.hp > 0 && u.hp < u.maxHp * 0.3) {
+      u.affixRaged = true; u.atk = Math.round(u.atk * 1.5); u.speed *= 1.2;
+      ctx.particles.emit({ x: u.pos.x, y: 1.5, z: u.pos.z, count: 30, speed: 5, up: 3, color: 0xff2020, size: 0.5, life: 0.6 });
+      ctx.hud.damageNumber(u.pos.x, u.y + 2.4 * u.scale, u.pos.z, '狂暴', 'enemy');
+    }
     // 擊退 / 擊飛
     if (opts.knock && !u.structure) {
       const res = u.isBoss ? 0.08 : u.superArmor ? 0.4 : 1;
@@ -133,7 +145,7 @@ export class CombatSystem {
     }
     // 傷害數字
     if (!opts.noNumber) {
-      const kind = src && src.isPlayer ? (crit ? 'crit' : 'player') : src && src.faction === 'friendly' ? 'summon' : 'enemy';
+      const kind = opts.dot ? 'curse' : opts._hex ? 'hex' : src && src.isPlayer ? (crit ? 'crit' : 'player') : src && src.faction === 'friendly' ? 'summon' : 'enemy';
       ctx.hud.damageNumber(u.pos.x, u.y + 1.6 * u.scale + u.fly, u.pos.z, dmg, kind);
     }
     if (crit) {
@@ -141,10 +153,10 @@ export class CombatSystem {
       ctx.slashes.spawn({ x: u.pos.x, y: 1.0 + u.fly, z: u.pos.z, radius: 1.2, ring: true, grow: 1.2, color: 0xffcc55, duration: 0.25 });
     }
     // 受擊火花
-    ctx.particles.emit({ x: u.pos.x, y: 1.0 * u.scale + u.fly, z: u.pos.z, count: crit ? 10 : 5, speed: 5, up: 1.5, color: src && src.faction === 'friendly' ? 0xc080ff : 0xeeddff, size: 0.25, life: 0.3 });
+    if (!opts.dot) ctx.particles.emit({ x: u.pos.x, y: 1.0 * u.scale + u.fly, z: u.pos.z, count: crit ? 10 : 5, speed: 5, up: 1.5, color: src && src.faction === 'friendly' ? 0xc080ff : 0xeeddff, size: 0.25, life: 0.3 });
     // 無雙能量與連擊
-    if (src && (src.isPlayer || opts.fromPlayer)) {
-      const ls = ctx.player.stats.lifesteal;
+    if (src && (src.isPlayer || opts.fromPlayer) && !opts.dot) {
+      const ls = ctx.player.stats.lifesteal + (sc ? sc.bonusLifesteal() : 0);
       if (ls > 0 && ctx.player.alive) ctx.player.hp = Math.min(ctx.player.maxHp, ctx.player.hp + dmg * ls);
       this.addCombo(1);
       ctx.player.energy = Math.min(100, ctx.player.energy + ctx.data.skills.ultimate.energyPerHit * ctx.player.stats.energyGain);
@@ -164,6 +176,9 @@ export class CombatSystem {
     u.move.set(0, 0, 0);
     if (u.faction === 'enemy') {
       this.kos++;
+      if (ctx.school) ctx.school.onKill(u, src);
+      // 永夜詞綴：熔火（死亡留下火池）
+      if (u.affixes && u.affixes.includes('molten')) ctx.skills.firePool(u, u.pos.x, u.pos.z, 2.6, 4, u.atk * 0.3, 'friendly');
       ctx.player.energy = Math.min(100, ctx.player.energy + ctx.data.skills.ultimate.energyPerKill * ctx.player.stats.energyGain);
       ctx.battle.onEnemyKilled(u, src);
     } else {
@@ -178,6 +193,7 @@ export class CombatSystem {
     if (!p.alive || p.invulnT > 0 || p.state === 'ultimate' || p.state === 'collect' || ctx.battle.ended) return 0;
     let dmg = base * (0.9 + Math.random() * 0.2);
     if (src && src.curseT > 0) dmg *= 0.75;
+    if (ctx.school && ctx.school.active) dmg *= ctx.school.incoming(src);
     dmg = Math.max(1, Math.round(dmg - p.stats.def * 0.5));
     p.hp -= dmg;
     p.takeHit(opts.stagger);

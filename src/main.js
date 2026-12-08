@@ -5,12 +5,14 @@ import monsters from './data/monsters.json';
 import skills from './data/skills.json';
 import levels from './data/levels.json';
 import stages from './data/stages.json';
+import gems from './data/gems.json';
+import story from './data/story.json';
 
 function boot() {
   const loading = document.getElementById('loading');
   try {
     // 深拷貝，避免執行期修改到模組內的原始資料
-    const data = JSON.parse(JSON.stringify({ monsters, skills, levels, stages }));
+    const data = JSON.parse(JSON.stringify({ monsters, skills, levels, stages, gems, story }));
     const game = new Game(data, document.getElementById('game'), document.getElementById('ui'));
     game.start();
     loading.classList.add('done');

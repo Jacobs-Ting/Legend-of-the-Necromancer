@@ -28,6 +28,8 @@ export class MagicEffects {
     this.texPurple = runeCircleTexture('#b060ff');
     this.texRed = runeCircleTexture('#ff3a2a');
     this.texGold = runeCircleTexture('#ffc850');
+    this.texBlue = runeCircleTexture('#3a9aff');
+    this.texGreen = runeCircleTexture('#30ff8a');
     this.circleGeo = new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2);
     this.beamGeo = new THREE.CylinderGeometry(1, 1, 1, 16, 1, true).translate(0, 0.5, 0);
     this.beamMats = {};
@@ -61,7 +63,7 @@ export class MagicEffects {
   }
   /** 地面法陣 */
   circle({ x, z, y = 0.06, radius = 2, duration = 1.5, color = 'purple', spin = 1, fadeIn = 0.2, follow = null }) {
-    const tex = color === 'red' ? this.texRed : color === 'gold' ? this.texGold : this.texPurple;
+    const tex = color === 'red' ? this.texRed : color === 'gold' ? this.texGold : color === 'blue' ? this.texBlue : color === 'green' ? this.texGreen : this.texPurple;
     const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 });
     const m = new THREE.Mesh(this.circleGeo, mat);
     m.position.set(x, y, z);

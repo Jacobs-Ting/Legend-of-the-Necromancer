@@ -2,12 +2,15 @@
 import { buildGraveyard } from './Graveyard.js';
 import { buildPlagueVillage } from './PlagueVillage.js';
 import { buildCathedral } from './Cathedral.js';
+import { buildAbyss } from './Abyss.js';
+import { buildImperialCity } from './ImperialCity.js';
 
 const builders = {
   graveyard: buildGraveyard,
   plagueVillage: buildPlagueVillage,
   cathedral: buildCathedral,
-  // 擴充介面：abyss / imperialCity 將於後續版本實作
+  abyss: buildAbyss,
+  imperialCity: buildImperialCity,
 };
 
 export const WorldManager = {

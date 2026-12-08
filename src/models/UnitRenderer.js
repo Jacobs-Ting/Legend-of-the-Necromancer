@@ -12,7 +12,7 @@ const _p = new THREE.Vector3();
 const _s = new THREE.Vector3();
 const _m = new THREE.Matrix4();
 const _st = { anim: 'idle', t: 0, at: 0, time: 0, phase: 0, speed: 0, seed: 0 };
-const BIG = ['skeleton', 'hound', 'ghoul', 'plagueDoctor'];
+const BIG = ['skeleton', 'hound', 'ghoul', 'plagueDoctor', 'gargoyle', 'lavaFiend', 'crystalSpider', 'bloodArbalest', 'imperialGuard'];
 
 export class UnitRenderer {
   constructor(scene, { shadows = false } = {}) {

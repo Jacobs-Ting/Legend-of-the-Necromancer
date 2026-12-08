@@ -236,6 +236,25 @@ export class NecromancerCastle {
       col.addCircle(10, 22, 1.4);
       s.add(this._label('戰利品：黑暗聖像', 10, 4.4, 22));
     }
+    // 第四章戰利品：被馴服的深淵魔晶（晶核轉為幽紫）
+    if (stage >= 4) {
+      const cr = GB.abyssCrystal();
+      cr.scale.setScalar(0.6);
+      cr.position.set(16, 0, 25);
+      s.add(cr);
+      col.addCircle(16, 25, 1.4);
+      s.add(this._label('戰利品：深淵魔晶', 16, 4.4, 25));
+      this.trophyCore = cr.userData.core;
+    }
+    // 第五章戰利品：永夜魔皇的王座（終章）
+    if (stage >= 5) {
+      const th = GB.throne();
+      th.scale.setScalar(0.55);
+      th.position.set(-16, 0, 25);
+      s.add(th);
+      col.addCircle(-16, 25, 2);
+      s.add(this._label('戰利品：永夜王座', -16, 4.6, 25));
+    }
     this.interactables = [
       { id: 'throne', x: 0, z: -26, r: 4.2, label: '白骨王座：角色資訊與征服進度' },
       { id: 'altar', x: 0, z: 0, r: 4.2, label: '亡靈召喚祭壇：轉化骸骨・編成軍團' },
@@ -269,7 +288,7 @@ export class NecromancerCastle {
     for (const p of this.pedestals) {
       const own = prog.owned(p.type);
       const grp = MonsterFactory.buildGroup(data[p.type].model, factionMaterials(own ? 'friendly' : 'silhouette'));
-      const s = { dragon: 0.45, guardian: 0.7, minotaur: 0.75 }[p.type] || 1;
+      const s = { dragon: 0.45, guardian: 0.7, minotaur: 0.75, eternalEmperor: 0.5 }[p.type] || 1;
       grp.root.scale.setScalar(s);
       grp.root.position.set(p.x, 0.8, p.z);
       grp.root.rotation.y = Math.PI / 2;
@@ -345,6 +364,12 @@ export class NecromancerCastle {
     this.frame++;
     ctx.time += dt;
     ctx.uiBlocking = g.hud.isBlocking();
+    // 第四章通關後首次回城：領取永夜之石
+    if (!this._gemChecked && ctx.time > 1.2) {
+      this._gemChecked = true;
+      const pr = g.progression;
+      if (pr.gemUnlocked() && !pr.profile.gemIntroDone && !g.hud.isBlocking()) g.menus.gemIntro();
+    }
     _ray.setFromCamera(inp.mouse, g.camera);
     ctx.mouseGround = _ray.ray.intersectPlane(_plane, _hit) ? _hit : null;
     if (inp.wasPressed('Escape')) g.menus.togglePause(this);
@@ -402,6 +427,7 @@ export class NecromancerCastle {
     for (const ped of this.pedestals) if (ped.group) animateGroup(ped.group, { anim: 'idle', t: ctx.time, at: 0, time: ctx.time + ped.z, phase: 0, speed: 0, seed: 0 });
     for (const l of this.lights) l.l.intensity = l.base * (0.88 + Math.sin(ctx.time * 8 + l.ph) * 0.08);
     this.altar.userData.crystal.rotation.y += dt;
+    if (this.trophyCore) { this.trophyCore.rotation.y += dt * 0.8; this.trophyCore.position.y = 4.2 + Math.sin(ctx.time * 2) * 0.2; }
     this.portal.userData.swirl.rotation.z -= dt * 2;
     if (Math.random() < dt * 8) ctx.particles.emit({ x: 0, y: 3, z: 27, count: 1, radius: 2.4, speed: 0.5, up: 0.4, color: 0x9a40ff, size: 0.5, life: 1 });
     if (Math.random() < dt * 5) ctx.particles.emit({ x: 0, y: 3.2, z: 0, count: 1, radius: 0.6, speed: 0.3, up: 1, color: 0xc080ff, size: 0.35, life: 1.2 });
