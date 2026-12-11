@@ -24,6 +24,8 @@ export function defaultProfile() {
     gemIntroDone: false,
     gemSeq: 1,
     nightmareMax: 0, // 已開放的最高永夜階級（0 = 尚未開放）
+    schoolRunes: [], // 已取得的流派符文（永夜模式通關獲得）
+    schoolRuneSlot: {}, // 各流派在第 3 符文槽鐫刻的流派符文：{ berserker, archer, hexer }
   };
 }
 
@@ -38,6 +40,7 @@ export class ProgressionSystem {
     if (!Array.isArray(this.profile.weaponRunes)) this.profile.weaponRunes = [null, null, null];
     while (this.profile.weaponRunes.length < 3) this.profile.weaponRunes.push(null);
     if (!Array.isArray(this.profile.gems)) this.profile.gems = [];
+    this._migrateRunes();
     this.listeners = [];
   }
   on(fn) { this.listeners.push(fn); }
@@ -198,12 +201,64 @@ export class ProgressionSystem {
     return { ok: true, success };
   }
   // ---------------- 符文
+  // 第 1、2 槽：通用符文（骨晶鐫刻，不可重複）；第 3 槽：流派符文槽（依目前寶石流派切換）
   runeSlots() { return this.wu.runeSlotsByTier[this.profile.weaponTier - 1] || 1; }
-  rune(id) { return this.wu.runes.find((r) => r.id === id) || null; }
+  genericSlots() { return Math.min(2, this.runeSlots()); }
+  schoolSlotOpen() { return this.runeSlots() >= 3; }
+  rune(id) { return this.wu.runes.find((r) => r.id === id) || this.schoolRuneDef(id); }
+  schoolRuneDef(id) { return (this.wu.schoolRunes || []).find((r) => r.id === id) || null; }
+  schoolRunesOf(school) { return (this.wu.schoolRunes || []).filter((r) => r.school === school); }
+  ownsSchoolRune(id) { return (this.profile.schoolRunes || []).includes(id); }
+  /** 目前生效的流派符文（需：第 3 槽已開、已鑲嵌寶石、該流派已鐫刻） */
+  activeSchoolRune() {
+    const sc = this.school();
+    if (!sc || !this.schoolSlotOpen()) return null;
+    const id = (this.profile.schoolRuneSlot || {})[sc];
+    const r = id && this.schoolRuneDef(id);
+    return r && r.school === sc && this.ownsSchoolRune(id) ? r : null;
+  }
+  engraveSchoolRune(id) {
+    const r = this.schoolRuneDef(id);
+    const sc = this.school();
+    if (!r) return { ok: false, reason: '未知的符文' };
+    if (!sc) return { ok: false, reason: '需先鑲嵌寶石' };
+    if (!this.schoolSlotOpen()) return { ok: false, reason: `武器第 ${this.wu.schoolRuneTier} 階才會開啟流派符文槽` };
+    if (r.school !== sc) return { ok: false, reason: '流派不符' };
+    if (!this.ownsSchoolRune(id)) return { ok: false, reason: '尚未取得此符文（永夜模式通關獲得）' };
+    if (this.profile.schoolRuneSlot[sc] === id) return { ok: false, reason: '已鐫刻相同符文' };
+    if (this.profile.boneCrystals < this.wu.schoolRuneCost) return { ok: false, reason: `骨晶不足（需要 ${this.wu.schoolRuneCost}）` };
+    this.profile.boneCrystals -= this.wu.schoolRuneCost;
+    this.profile.schoolRuneSlot[sc] = id;
+    return { ok: true };
+  }
+  /** 永夜模式通關：取得一個尚未擁有的流派符文（優先目前流派）；全部取得後回傳 null */
+  grantSchoolRune() {
+    const all = this.wu.schoolRunes || [];
+    const owned = this.profile.schoolRunes;
+    const sc = this.school();
+    let pool = all.filter((r) => r.school === sc && !owned.includes(r.id));
+    if (!pool.length) pool = all.filter((r) => !owned.includes(r.id));
+    if (!pool.length) return null;
+    const r = pool[Math.floor(Math.random() * pool.length)];
+    owned.push(r.id);
+    return r;
+  }
+  _migrateRunes() {
+    const p = this.profile;
+    if (!Array.isArray(p.schoolRunes)) p.schoolRunes = [];
+    if (!p.schoolRuneSlot || typeof p.schoolRuneSlot !== 'object') p.schoolRuneSlot = {};
+    const wr = p.weaponRunes;
+    // 舊存檔：第 3 槽改為流派槽、通用符文不可重複 → 退還骨晶
+    let refund = 0;
+    if (wr[2]) { wr[2] = null; refund += this.data.skills.weaponUpgrade.runeCost; }
+    if (wr[0] && wr[0] === wr[1]) { wr[1] = null; refund += this.data.skills.weaponUpgrade.runeCost; }
+    if (refund) p.boneCrystals += refund;
+  }
   engraveRune(slot, id) {
-    if (slot >= this.runeSlots()) return { ok: false, reason: '符文槽尚未解鎖' };
-    if (!this.rune(id)) return { ok: false, reason: '未知的符文' };
+    if (slot >= this.genericSlots()) return { ok: false, reason: '符文槽尚未解鎖' };
+    if (!this.wu.runes.find((r) => r.id === id)) return { ok: false, reason: '未知的符文' };
     if (this.profile.weaponRunes[slot] === id) return { ok: false, reason: '已鐫刻相同符文' };
+    if (this.profile.weaponRunes.some((x, i) => i !== slot && i < 2 && x === id)) return { ok: false, reason: '同一種通用符文只能鐫刻一個' };
     if (this.profile.boneCrystals < this.wu.runeCost) return { ok: false, reason: `骨晶不足（需要 ${this.wu.runeCost}）` };
     this.profile.boneCrystals -= this.wu.runeCost;
     this.profile.weaponRunes[slot] = id;
@@ -211,7 +266,7 @@ export class ProgressionSystem {
   }
   runeStat(stat) {
     let v = 0;
-    const slots = this.runeSlots();
+    const slots = this.genericSlots();
     (this.profile.weaponRunes || []).forEach((id, i) => { const r = id && i < slots ? this.rune(id) : null; if (r && r.stat === stat) v += r.value; });
     return v;
   }

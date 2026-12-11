@@ -221,6 +221,7 @@ export class Menus {
           <div><span>已收伏魔物</span><b>${Object.keys(prof.collection).length} 種</b></div>
         </div>
         ${r.gems && r.gems.length ? `<div class="res-gems">獲得寶石：${r.gems.map((x) => `<span style="color:${g.data.gems.types[x.type].color}">◆ ${g.progression.gemLabel(x)}</span>`).join('')}</div>` : ''}
+        ${r.rune ? `<div class="res-gems res-rune" style="--rc:${r.rune.color}">獲得流派符文：<b>◈ ${r.rune.name}</b><small>（${g.data.gems.types[Object.keys(g.data.gems.types).find((k) => g.data.gems.types[k].school === r.rune.school)].schoolName}・${r.rune.desc}）</small></div>` : ''}
         ${r.nightmareUp ? `<div class="res-note">已開放「${g.data.gems.nightmare.tiers[r.nightmareUp - 1].name}」！</div>` : ''}
         ${r.gemFirst ? '<div class="res-note gemnote">✦ 寶石系統已開放：返回亡靈城堡領取「永夜之石」，深淵傳送門也開放了永夜模式。</div>' : ''}
         ${r.first ? '<div class="res-note">亡靈城堡開始恢復……新的區域已在城堡中甦醒。</div>' : ''}
@@ -345,7 +346,9 @@ export class Menus {
       const cost = prog.enhanceCost();
       const rate = prog.enhanceRate();
       const slots = prog.runeSlots();
-      const runeColors = p.weaponRunes.slice(0, slots).map((id) => (id ? prog.rune(id).color : null));
+      const asr = prog.activeSchoolRune();
+      const runeColors = p.weaponRunes.slice(0, prog.genericSlots()).map((id) => (id ? prog.rune(id).color : null));
+      if (prog.schoolSlotOpen()) runeColors.push(asr ? asr.color : null);
       const gi = prog.schoolInfo();
       viewer.show(cur, gi ? gi.color : w.color, enh, runeColors, gi ? { color: gi.color, q: gi.q } : null);
       const gd = g.data.gems;
@@ -401,20 +404,38 @@ export class Menus {
             <div class="fg-result">${lastResult}</div>
           </section>
           <section class="fg-sec">
-            <h4>✦ 符文鐫刻 <small>（第 ${cur} 階：${slots} 個符文槽，每次鐫刻 ${wu.runeCost} 骨晶，符文進化後保留）</small></h4>
-            <div class="fg-runes">${[0, 1, 2].map((i) => {
+            <h4>✦ 符文鐫刻 <small>（第 ${cur} 階：${slots} 個符文槽；第 1、2 槽為通用符文（${wu.runeCost} 骨晶，不可重複），第 3 槽為流派符文槽（${wu.schoolRuneCost} 骨晶）；進化後保留）</small></h4>
+            <div class="fg-runes">${[0, 1].map((i) => {
               const id = p.weaponRunes[i];
               const r = id ? prog.rune(id) : null;
               const locked = i >= slots;
               const needTier = wu.runeSlotsByTier.findIndex((n) => n > i) + 1;
+              const other = p.weaponRunes[1 - i];
               return `<div class="rune-slot ${locked ? 'locked' : ''}" style="${r ? `--rc:${r.color}` : ''}">
-                <div class="rs-h">符文槽 ${i + 1}</div>
+                <div class="rs-h">符文槽 ${i + 1}・通用</div>
                 ${locked ? `<div class="rs-lock">第 ${needTier} 階解鎖</div>` : `
                 <div class="rs-cur">${r ? `<b>${r.name}</b><small>${r.desc}</small>` : '<span class="rs-empty">（空）</span>'}</div>
-                <select data-slot="${i}">${wu.runes.map((x) => `<option value="${x.id}" ${x.id === id ? 'selected' : ''}>${x.name}：${x.desc}</option>`).join('')}</select>
+                <select data-slot="${i}">${wu.runes.map((x) => `<option value="${x.id}" ${x.id === id ? 'selected' : ''} ${x.id === other && i < slots ? 'disabled' : ''}>${x.name}：${x.desc}${x.id === other ? '（另一槽已鐫刻）' : ''}</option>`).join('')}</select>
                 <button class="btn small" data-engrave="${i}" ${p.boneCrystals >= wu.runeCost ? '' : 'disabled'}>${r ? '重新鐫刻' : '鐫刻'}</button>`}
               </div>`;
-            }).join('')}</div>
+            }).join('')}${(() => {
+              const sc = prog.school();
+              const head = '<div class="rs-h">符文槽 3・流派</div>';
+              if (!prog.gemUnlocked()) return `<div class="rune-slot school locked">${head}<div class="rs-lock">寶石系統開放後使用</div></div>`;
+              if (!prog.schoolSlotOpen()) return `<div class="rune-slot school locked">${head}<div class="rs-lock">第 ${wu.schoolRuneTier} 階解鎖</div></div>`;
+              if (!sc) return `<div class="rune-slot school locked">${head}<div class="rs-lock">鑲嵌寶石後，依流派鐫刻流派符文</div></div>`;
+              const list = prog.schoolRunesOf(sc);
+              const curId = (p.schoolRuneSlot || {})[sc];
+              const rr = asr;
+              const owned = list.filter((x) => prog.ownsSchoolRune(x.id));
+              return `<div class="rune-slot school" style="${rr ? `--rc:${rr.color}` : ''}">${head}
+                <div class="rs-cur">${rr ? `<b>${rr.name}</b><small>${rr.desc}</small>` : '<span class="rs-empty">（空）</span>'}</div>
+                <div class="rs-list">${list.map((x) => `<div class="rs-opt ${prog.ownsSchoolRune(x.id) ? '' : 'missing'} ${x.id === curId ? 'on' : ''}" style="--rc:${x.color}"><i></i><b>${x.name}</b><em>${x.role}</em>${prog.ownsSchoolRune(x.id) ? '' : '<small>未取得</small>'}</div>`).join('')}</div>
+                ${owned.length ? `<select data-sslot>${owned.map((x) => `<option value="${x.id}" ${x.id === curId ? 'selected' : ''}>${x.name}：${x.desc}</option>`).join('')}</select>
+                <button class="btn small" data-sengrave ${p.boneCrystals >= wu.schoolRuneCost ? '' : 'disabled'}>${rr ? '重新鐫刻' : '鐫刻'}</button>` : '<div class="rs-lock small">永夜模式通關可獲得流派符文</div>'}
+                <div class="rs-note">換寶石時自動切換成該流派鐫刻的符文</div>
+              </div>`;
+            })()}</div>
           </section>
           <section class="fg-sec">
             <h4>✦ 進化</h4>
@@ -454,6 +475,16 @@ export class Menus {
         lastResult = `<span class="ok">已鐫刻 ${prog.rune(id).name}</span>`;
         after();
       });
+      const se = b.querySelector('[data-sengrave]');
+      if (se) se.onclick = () => {
+        const id = b.querySelector('select[data-sslot]').value;
+        const res = prog.engraveSchoolRune(id);
+        if (!res.ok) { this.flash(res.reason, true); return; }
+        g.audio.play('ritual'); g.audio.play('crystal');
+        lastResult = `<span class="ok">已鐫刻流派符文 ${prog.rune(id).name}</span>`;
+        viewer.flash(true);
+        after();
+      };
       b.querySelectorAll('[data-socket]').forEach((x) => x.onclick = () => {
         const [type, q] = x.dataset.socket.split(':');
         const gem = p.gems.find((gg) => gg.type === type && gg.q === +q);

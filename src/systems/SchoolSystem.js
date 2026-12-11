@@ -29,6 +29,13 @@ export class SchoolSystem {
     this.fxT = 0;
     this.arrowCount = 0;
     this.dashHit = new Set();
+    // 流派符文（第 3 符文槽）
+    this.rune = this.id ? prog.activeSchoolRune() : null;
+    this.rp = this.rune ? this.rune.params : null;
+    this.fissures = [];
+    this.frenzy = 0;
+    this.moonExt = 0;
+    this.marked = new Set();
     if (this.id === 'archer') {
       const shaft = new THREE.CylinderGeometry(0.035, 0.035, 1.3, 5).rotateX(Math.PI / 2);
       const head = new THREE.ConeGeometry(0.12, 0.38, 5).rotateX(Math.PI / 2).translate(0, 0, 0.82);
@@ -38,6 +45,7 @@ export class SchoolSystem {
     }
   }
   val(v) { return this.ctx.progression.gemVal(v); }
+  has(id) { return !!this.rune && this.rune.id === id; }
   get cfg() { return this.info; }
   get active() { return !!this.id; }
 
@@ -115,7 +123,12 @@ export class SchoolSystem {
     const ctx = this.ctx, p = ctx.player;
     const fromP = src.isPlayer || opts.fromPlayer;
     if (this.id === 'hexer') {
-      if (src.faction === 'friendly' && this.isCursed(u)) { opts._hex = true; return this.cfg.summonMult; }
+      if (src.faction === 'friendly' && this.isCursed(u)) {
+        opts._hex = true;
+        // 血契：召喚魔物攻擊被詛咒的敵人時回血
+        if (this.has('bloodpact') && src.alive && !src.dying && src.maxHp) src.hp = Math.min(src.maxHp, src.hp + src.maxHp * this.rp.heal);
+        return this.cfg.summonMult;
+      }
       return 1;
     }
     if (this.id === 'berserker') {
@@ -126,6 +139,7 @@ export class SchoolSystem {
       if (src.faction === 'friendly' && src.resonant && this.combatT > 0) return 1 + this.res.summonDmg;
       return 1;
     }
+    if (this.id === 'archer' && src.faction === 'friendly' && !fromP && this.has('huntmark') && u.huntMarkT > ctx.time) return 1 + this.rp.bonus;
     if (this.id === 'archer' && fromP) {
       const d = Math.hypot(u.pos.x - p.pos.x, u.pos.z - p.pos.z);
       if (d >= this.cfg.farDist) return 1 + this.val(this.cfg.farBonus);
@@ -151,6 +165,26 @@ export class SchoolSystem {
     return this.val(this.cfg.rageMax) * f;
   }
   onKill(u, src) {
+    // 瘟疫：被詛咒的敵人死亡時擴散
+    if (this.id === 'hexer' && this.has('plague') && this.isCursed(u) && !u.structure) {
+      const ctx = this.ctx;
+      let n = 0;
+      for (const e of ctx.combat.enemiesIn(u.pos.x, u.pos.z, this.rp.radius, [])) {
+        if (e === u || e.structure) continue;
+        this.applyBleed(e, this.rp.stacks);
+        n++;
+      }
+      if (n) {
+        ctx.slashes.spawn({ x: u.pos.x, y: 0.3, z: u.pos.z, radius: 0.6, ring: true, grow: this.rp.radius, color: 0x6a70ff, duration: 0.4 });
+        ctx.particles.emit({ x: u.pos.x, y: 1, z: u.pos.z, count: 14, radius: 0.6, speed: 4, up: 1.5, color: 0x6a70ff, size: 0.35, life: 0.5 });
+      }
+    }
+    if (this.id === 'berserker' && src && src.isPlayer) {
+      // 血湧：血月期間擊殺延長
+      if (this.has('bloodtide') && this.bloodMoonT > 0 && this.moonExt < this.rp.maxExtend) { this.bloodMoonT += this.rp.perKill; this.moonExt += this.rp.perKill; }
+      // 戰吼：累積狂熱
+      if (this.has('warcry') && ++this.frenzy >= this.rp.stacks) { this.frenzy = 0; this._warcry(); }
+    }
     if (this.id === 'berserker' && src && src.isPlayer) {
       const p = this.ctx.player;
       if (!p.alive) return;
@@ -170,7 +204,8 @@ export class SchoolSystem {
   applyBleed(u, stacks = 1) {
     if (!u.alive || u.dying || u.structure) return;
     const b = this.cfg.bleed;
-    u.hexStacks = Math.min(b.maxStacks, (u.hexBleedT > 0 ? u.hexStacks || 0 : 0) + stacks);
+    const maxS = b.maxStacks + (this.has('wither') ? this.rp.maxStacks : 0);
+    u.hexStacks = Math.min(maxS, (u.hexBleedT > 0 ? u.hexStacks || 0 : 0) + stacks);
     u.hexBleedT = b.duration * this._curseScale(u);
     if (u.hexTick === undefined || u.hexTick <= 0) u.hexTick = b.tick;
     this.cursed.add(u);
@@ -264,7 +299,8 @@ export class SchoolSystem {
   _bloodMoon(p) {
     const ctx = this.ctx, b = this.cfg.bloodMoon, st = p.stats;
     p.setState('ultimate'); p.lockT = 0.8; p.invulnT = 1.1;
-    this.bloodMoonT = b.duration;
+    this.bloodMoonT = b.duration * (this.has('bloodtide') ? 1 + this.rp.durPct : 1);
+    this.moonExt = 0;
     ctx.hud.banner('血月狂宴', 'ultimate');
     ctx.magic.circle({ x: p.pos.x, z: p.pos.z, radius: b.blastRadius, duration: 1.2, color: 'red', spin: 3 });
     ctx.skills.after(0.45, () => {
@@ -277,6 +313,18 @@ export class SchoolSystem {
     });
   }
 
+  /** 戰吼符文：震退周圍敵人＋全軍團強化 */
+  _warcry() {
+    const ctx = this.ctx, p = ctx.player, rp = this.rp, st = p.stats;
+    ctx.combat.area(p.pos.x, p.pos.z, rp.radius, st.atk * rp.mult, { source: p, crit: st.crit, critDmg: st.critDmg, knock: 8, lift: 3, stagger: true });
+    ctx.slashes.spawn({ x: p.pos.x, y: 0.4, z: p.pos.z, radius: 1, ring: true, grow: rp.radius, color: 0xff9a30, duration: 0.5 });
+    ctx.particles.emit({ x: p.pos.x, y: 1.2, z: p.pos.z, count: 40, radius: 0.8, speed: 9, up: 2, color: 0xff9a30, size: 0.45, life: 0.6 });
+    for (const s of ctx.summons) if (s.alive && !s.dying) s.buffT = Math.max(s.buffT, rp.buff);
+    ctx.hud.banner('戰吼', 'ultimate');
+    ctx.audio.play('ultimate');
+    ctx.cameraCtl.shake(0.4);
+  }
+
   // ================================================================ 弓手
   _aimTarget(p, range) {
     const ctx = this.ctx;
@@ -285,7 +333,8 @@ export class SchoolSystem {
     if (t) p.yaw = Math.atan2(t.pos.x - p.pos.x, t.pos.z - p.pos.z);
     return t;
   }
-  _arrow(p, yaw, dmg, { pierce = false, crit = null, scale = 1 } = {}) {
+  _arrow(p, yaw, dmg, { pierce = false, crit = null, scale = 1, from = null, child = false } = {}) {
+    if (!child && this.has('pierce')) pierce = true;
     const a = this.cfg.arrow;
     let m = this.arrowPool.pop();
     if (!m) {
@@ -295,10 +344,12 @@ export class SchoolSystem {
     m.scale.setScalar(scale * (pierce ? 1.35 : 1));
     m.rotation.set(0, yaw, 0);
     const dx = Math.sin(yaw), dz = Math.cos(yaw);
-    m.position.set(p.pos.x + dx * 0.8, 1.15, p.pos.z + dz * 0.8);
+    const ox = from ? from.x : p.pos.x + dx * 0.8, oz = from ? from.z : p.pos.z + dz * 0.8;
+    m.position.set(ox, 1.15, oz);
     this.scene.add(m);
     const st = p.stats;
-    this.arrows.push({ m, x: m.position.x, z: m.position.z, dx, dz, life: a.range / a.speed, speed: a.speed, dmg, pierce, hit: new Set(), crit: crit ?? st.crit, critDmg: st.critDmg });
+    this.arrows.push({ m, x: m.position.x, z: m.position.z, dx, dz, life: (child ? 0.45 : 1) * a.range / a.speed, speed: a.speed, dmg, pierce, child, hit: new Set(), crit: crit ?? st.crit, critDmg: st.critDmg });
+    return this.arrows[this.arrows.length - 1];
   }
   _shoot(p, idx) {
     const ctx = this.ctx, a = this.cfg.arrow, st = p.stats;
@@ -353,6 +404,11 @@ export class SchoolSystem {
         this.whirl.next += w.interval;
         const r = w.radius * st.rangeMult;
         const hits = ctx.combat.area(p.pos.x, p.pos.z, r, st.atk * w.mult * st.chargePct, { source: p, crit: st.crit, critDmg: st.critDmg, knock: 2.5, stagger: true });
+        // 裂地：每兩圈留下一道血裂痕
+        if (this.has('fissure') && (this._fisN = (this._fisN || 0) + 1) % 2 === 1) {
+          this.fissures.push({ x: p.pos.x, z: p.pos.z, t: 0, tick: 0 });
+          ctx.magic.circle({ x: p.pos.x, z: p.pos.z, radius: this.rp.radius, duration: this.rp.dur, color: 'red', spin: 0.4 });
+        }
         ctx.slashes.spawn({ x: p.pos.x, y: 0.9, z: p.pos.z, yaw: this.whirl.t * 9, radius: r, arc: 240, color: 0xff2a3a, duration: 0.22, flip: Math.floor(this.whirl.t * 4) % 2 === 0 });
         if (hits) { ctx.audio.play('hit', { count: 1, soft: true }); ctx.combat.hitStop(0.02); }
         ctx.audio.play('swing', { pitch: 0.8 });
@@ -368,6 +424,7 @@ export class SchoolSystem {
     // 骨箭飛行
     for (let i = this.arrows.length - 1; i >= 0; i--) {
       const ar = this.arrows[i];
+      if (ar.base0 === undefined) ar.base0 = ar.dmg;
       const step = ar.speed * dt;
       ar.x += ar.dx * step; ar.z += ar.dz * step;
       ar.life -= dt;
@@ -382,7 +439,22 @@ export class SchoolSystem {
           ar.hit.add(u);
           ctx.combat.damage(u, ar.dmg, { source: p, crit: ar.crit, critDmg: ar.critDmg, kx: ar.dx, kz: ar.dz, knock: ar.pierce ? 2.5 : 1.2, stagger: true });
           ctx.particles.emit({ x: u.pos.x, y: 1.1 + (u.fly || 0), z: u.pos.z, count: 6, speed: 3, up: 1, color: 0x6aff9a, size: 0.25, life: 0.3 });
-          if (!ar.pierce) { done = true; break; }
+          // 獵印：標記命中的敵人
+          if (this.has('huntmark') && !u.structure) { u.huntMarkT = ctx.time + this.rp.dur; this.marked.add(u); }
+          // 穿心：每貫穿一個敵人傷害遞減
+          if (this.has('pierce') && !ar.child) ar.dmg = Math.max(ar.dmg * (1 - this.rp.falloff), ar.base0 * this.rp.minMult);
+          if (!ar.pierce) {
+            // 分裂：一般骨箭命中後分裂成小箭
+            if (this.has('split') && !ar.child) {
+              const yaw0 = Math.atan2(ar.dx, ar.dz), n = this.rp.count;
+              for (let k = 0; k < n; k++) {
+                const off = n === 1 ? 0 : (k / (n - 1) - 0.5) * this.rp.spread * 2;
+                const c = this._arrow(p, yaw0 + off, ar.dmg * this.rp.mult, { child: true, scale: 0.65, from: { x: u.pos.x, z: u.pos.z }, crit: ar.crit });
+                c.hit.add(u);
+              }
+            }
+            done = true; break;
+          }
         }
         if (Math.random() < 0.6) ctx.particles.emit({ x: ar.x, y: 1.15, z: ar.z, count: 1, speed: 0.1, up: 0, color: 0x30ff8a, size: 0.22, size1: 0.05, life: 0.25, drag: 0 });
       }
@@ -409,7 +481,7 @@ export class SchoolSystem {
     // 咒師：損血與詛咒狀態
     if (this.id === 'hexer') {
       const b = this.cfg.bleed, atk = p.stats.atk;
-      const pct = this.val(b.pct);
+      const pct = this.val(b.pct) * (this.has('wither') ? 1 + this.rp.pct : 1);
       for (const u of this.cursed) {
         if (!u.alive || u.dying) { this.cursed.delete(u); u.hexBleedT = 0; u.hexSlowT = 0; continue; }
         if (u.hexSlowT > 0) u.hexSlowT -= dt;
@@ -450,6 +522,27 @@ export class SchoolSystem {
           for (const u of ctx.combat.enemiesIn(z.x, z.z, z.r, _list)) this.applyBleed(u, 1);
         }
         if (z.t >= z.dur) this.zones.splice(i, 1);
+      }
+    }
+    // 裂地：血裂痕持續傷害
+    if (this.fissures.length) {
+      const rp = this.rp, st = p.stats;
+      for (let i = this.fissures.length - 1; i >= 0; i--) {
+        const f = this.fissures[i];
+        f.t += dt; f.tick -= dt;
+        if (f.tick <= 0) {
+          f.tick = rp.tick;
+          ctx.combat.area(f.x, f.z, rp.radius, st.atk * rp.mult, { source: p, crit: st.crit, critDmg: st.critDmg, knock: 0.3, noNumber: Math.random() < 0.5 });
+          ctx.particles.emit({ x: f.x, y: 0.2, z: f.z, count: 6, radius: rp.radius * 0.8, speed: 0.5, up: 2, color: 0xff3020, size: 0.35, life: 0.5 });
+        }
+        if (f.t >= rp.dur) this.fissures.splice(i, 1);
+      }
+    }
+    // 獵印：標記光點
+    if (this.marked.size && this.fxT <= 0) {
+      for (const u of this.marked) {
+        if (!u.alive || u.dying || !(u.huntMarkT > ctx.time)) { this.marked.delete(u); continue; }
+        ctx.particles.emit({ x: u.pos.x, y: 1.9 * u.scale + (u.fly || 0) + 0.4, z: u.pos.z, count: 1, speed: 0.1, up: 0.3, color: 0x30e8b0, size: 0.4, life: 0.3, drag: 0 });
       }
     }
     // 流派共鳴
@@ -494,5 +587,7 @@ export class SchoolSystem {
     this.arrows.length = 0;
     for (const u of this.cursed) { u.hexBleedT = 0; u.hexSlowT = 0; }
     this.cursed.clear();
+    this.marked.clear();
+    this.fissures.length = 0;
   }
 }

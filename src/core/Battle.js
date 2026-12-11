@@ -260,10 +260,13 @@ export class Battle {
     const time = this.elapsed;
     if (!nm) prof.stages[this.chapter.id] = { cleared: true, bestTime: prev && prev.bestTime ? Math.min(prev.bestTime, time) : time, clears: (prev?.clears || 0) + 1 };
     let nightmareUp = 0;
+    let runeGained = null;
     if (nm) {
       ctx.items.collectGems();
       // 永夜模式：通關獎勵寶石，並開放下一階
       ctx.items.rollGem(nm, true);
+      // 永夜模式通關：取得流派符文（優先目前流派，全部取得後不再掉落）
+      runeGained = ctx.progression.grantSchoolRune();
       const tiers = this.game.data.gems.nightmare.tiers.length;
       if (nm.tier >= ctx.progression.nightmareUnlocked() && nm.tier < tiers) { prof.nightmareMax = nm.tier + 1; nightmareUp = nm.tier + 1; }
       prof.nightmareBest = prof.nightmareBest || {};
@@ -278,7 +281,7 @@ export class Battle {
     ctx.audio.play('victory');
     ctx.hud.banner(`${this.chapter.name} 解放`, 'victory');
     this.game.autosave();
-    const result = { time, kos: ctx.combat.kos, maxCombo: ctx.combat.maxCombo, captures: this.stageCaptures, crystals: ctx.loot.crystalsGained + reward.boneCrystals, exp: reward.exp, first: first && !nm, level: prof.level, nightmare: nm, gems: this.gemsGained.slice(), nightmareUp, gemFirst, finale: !nm && first && !!this.chapter.final };
+    const result = { time, kos: ctx.combat.kos, maxCombo: ctx.combat.maxCombo, captures: this.stageCaptures, crystals: ctx.loot.crystalsGained + reward.boneCrystals, exp: reward.exp, first: first && !nm, level: prof.level, nightmare: nm, gems: this.gemsGained.slice(), nightmareUp, rune: runeGained, gemFirst, finale: !nm && first && !!this.chapter.final };
     setTimeout(() => { if (this.game.mode === this) this.game.hud.showResults(this, result); }, 2600); // 已離開此關卡時不再彈出
   }
 

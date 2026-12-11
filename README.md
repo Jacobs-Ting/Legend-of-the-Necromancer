@@ -337,3 +337,18 @@ src/audio/             AudioManager
 ## 女主角背景與序章
 - 故事文字集中在 `src/data/story.json`：`prologue`（新遊戲序章，每頁 title + lines，最後一頁 `final:true`）、`heroine`（白骨王座「女主角檔案」）、`epilogue`（第五章終章）。改完重新 `npm run build` 即可。
 - 序章：按「新的遊戲」後播放，Space / Enter / 點擊「繼續」翻頁，Esc 或「跳過」直接進第一章；白骨王座可「重看序章」。
+
+## 符文系統（通用符文＋流派符文）
+- 第 1、2 槽：通用符文（`skills.json` → `weaponUpgrade.runes`），骨晶 `runeCost` 鐫刻，同一種不可重複。
+- 第 3 槽：流派符文槽（武器第 `schoolRuneTier` 階開啟），依目前鑲嵌的寶石流派切換；每個流派各自記住鐫刻的符文（存檔 `schoolRuneSlot`），換寶石時自動切換，換回來即恢復。鐫刻花 `schoolRuneCost` 骨晶。
+- 流派符文（`weaponUpgrade.schoolRunes`，每流派 3 種：範圍／自身／軍團）只能從永夜模式通關取得，優先掉落目前流派、不會重複，9 種全部取得後不再掉落。
+  - 狂戰士：裂地（旋風斬留下血裂痕）、戰吼（擊殺 25 層狂熱→震退＋軍團強化）、血湧（血月延長）
+  - 弓手：分裂（命中分裂小箭）、穿心（全部貫穿、逐次遞減）、獵印（標記目標，召喚物傷害 +40%）
+  - 咒師：瘟疫（詛咒死亡擴散）、枯萎（疊層上限 +3、每層 +20%）、血契（召喚物打被詛咒目標回血）
+- 效果實作在 `src/systems/SchoolSystem.js`（`this.rune` / `has(id)`），數值在 `params` 可直接調整。
+- 舊存檔：第 3 槽原本的通用符文、以及重複的通用符文會自動移除並退還骨晶。
+
+## 背景音樂
+- 全遊戲使用 `src/assets/bgm_empire_of_perpetual_night.mp3`（Empire of Perpetual Night，128 kbps，建置時內嵌進 index.html），由 `src/audio/AudioManager.js` 播放：循環播放、換場景淡入淡出並從頭播放，戰鬥中 Boss 出場不中斷，音量跟隨設定中的「背景音樂」。
+- 要換曲子：替換這個 mp3（或改 AudioManager 開頭的 import），重新 `npm run build`。`TRACK_LEVEL` 可調整音樂整體音量。
+- 若音樂檔無法播放，會自動退回原本程序化的管風琴音樂。

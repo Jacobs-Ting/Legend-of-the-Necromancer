@@ -1,4 +1,10 @@
-// 聲音管理：Web Audio 原創合成音效、哥德式管風琴背景音樂、風聲與遠方鐘聲
+// 聲音管理：Web Audio 原創合成音效、背景音樂（Empire of Perpetual Night）、風聲
+// 背景音樂檔若無法播放，會自動退回程序化的哥德式管風琴音樂。
+import bgmTrack from '../assets/bgm_empire_of_perpetual_night.mp3';
+
+const TRACK_LEVEL = 0.9; // 背景音樂相對音量（× 設定中的「背景音樂」）
+const FADE_IN = 1.6, FADE_OUT = 1.2;
+
 export class AudioManager {
   constructor(settings) {
     this.settings = settings;
@@ -36,6 +42,7 @@ export class AudioManager {
     const nd = nb.getChannelData(0);
     for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
     this.noiseBuf = nb;
+    this._initTrack();
     this.applyVolume();
     this._startAmbience();
     this._tick = setInterval(() => this._schedule(), 120);
@@ -46,6 +53,7 @@ export class AudioManager {
     this.master.gain.value = s.mute ? 0 : 1;
     this.sfxGain.gain.value = s.sfx;
     this.musicGain.gain.value = s.bgm * 0.55;
+    if (this.trackVol) this.trackVol.gain.value = s.bgm * TRACK_LEVEL;
     if (this.windGain) this.windGain.gain.value = 0.05 * s.bgm + 0.02;
   }
   // ---------------------------------------------------------------- 基礎合成
@@ -252,10 +260,63 @@ export class AudioManager {
     this.applyVolume();
     this._bellT = 8;
   }
-  // ---------------------------------------------------------------- 哥德式管風琴音樂
-  playMusic(mode) {
-    this.musicMode = mode;
+  // ---------------------------------------------------------------- 背景音樂
+  _initTrack() {
+    const c = this.ctx;
+    try {
+      const el = new Audio();
+      el.src = bgmTrack;
+      el.loop = true;
+      el.preload = 'auto';
+      this.trackEl = el;
+      const src = c.createMediaElementSource(el);
+      this.trackFade = c.createGain(); this.trackFade.gain.value = 0.0001;
+      this.trackVol = c.createGain();
+      // 不經過音效壓縮器，避免戰鬥音效讓音樂忽大忽小
+      src.connect(this.trackFade); this.trackFade.connect(this.trackVol); this.trackVol.connect(this.master);
+      this.trackOk = true;
+      el.addEventListener('error', () => { this.trackOk = false; this._fallback(); });
+    } catch (e) {
+      this.trackOk = false;
+    }
+    if (this.musicMode) this.playMusic(this.musicMode, true);
+  }
+  _fallback() {
     if (this.ctx) this._nextBar = this.ctx.currentTime + 0.2;
+  }
+  /** mode：'title' | 'castle' | 'battle' | 'boss' | null（停止） */
+  playMusic(mode, force = false) {
+    const prev = this.musicMode;
+    this.musicMode = mode;
+    const c = this.ctx;
+    if (!c) return;
+    if (!this.trackOk) { this._fallback(); return; }
+    const g = this.trackFade.gain, t = c.currentTime, el = this.trackEl;
+    clearTimeout(this._stopT);
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(Math.max(0.0001, g.value), t);
+    if (!mode) {
+      g.exponentialRampToValueAtTime(0.0001, t + FADE_OUT);
+      this._stopT = setTimeout(() => { if (!this.musicMode) el.pause(); }, FADE_OUT * 1000 + 50);
+      return;
+    }
+    // 戰鬥 ↔ Boss 之間不中斷；換場景（標題／城堡／進入戰鬥）從頭播放
+    const sameScene = !force && prev && ((prev === 'battle' && mode === 'boss') || (prev === 'boss' && mode === 'battle') || prev === mode);
+    if (!sameScene && !el.paused && prev) {
+      g.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      this._stopT = setTimeout(() => { el.currentTime = 0; this._resume(); }, 520);
+      return;
+    }
+    if (!sameScene || el.paused) { if (el.paused && !sameScene) el.currentTime = 0; this._resume(); return; }
+    g.exponentialRampToValueAtTime(1, t + FADE_IN);
+  }
+  _resume() {
+    const c = this.ctx, el = this.trackEl, g = this.trackFade.gain, t = c.currentTime;
+    g.cancelScheduledValues(t);
+    g.setValueAtTime(0.0001, t);
+    g.exponentialRampToValueAtTime(1, t + FADE_IN);
+    const p = el.play();
+    if (p && p.catch) p.catch(() => {});
   }
   _organ(freq, t, dur, vel) {
     const c = this.ctx;
@@ -279,7 +340,7 @@ export class AudioManager {
     if (!c) return;
     // 遠方鐘聲
     this._bellT -= 0.12;
-    if (this._bellT <= 0) {
+    if (this._bellT <= 0 && !this.trackOk) {
       this._bellT = 22 + Math.random() * 20;
       if (!this.settings.mute) {
         const out = c.createGain(); out.gain.value = 0.25 * this.settings.bgm; out.connect(this.comp); this._wet(out);
@@ -287,7 +348,7 @@ export class AudioManager {
         [1, 2.0, 2.76, 5.4].forEach((h, i) => this._osc('sine', 98 * h, 98 * h, t, 5 / (1 + i * 0.6), 0.3 / (1 + i), out, 0.003));
       }
     }
-    if (!this.musicMode) return;
+    if (!this.musicMode || this.trackOk) return;
     while (this._nextBar < c.currentTime + 0.6) {
       const t = Math.max(this._nextBar, c.currentTime + 0.02);
       const mode = this.musicMode;

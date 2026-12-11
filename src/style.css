@@ -442,3 +442,18 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 .35em; border: 1px sol
 .th-replay { margin-left: 10px; vertical-align: middle; }
 .th-story { font-size: 12.5px; color: #d8d0e8; line-height: 1.7; max-height: 190px; overflow-y: auto; padding-right: 6px; }
 .th-story .ts-h { color: #c8a0ff; font-size: 13px; margin-top: 6px; } .th-story p { margin: 2px 0 6px; }
+
+/* ===== 流派符文 ===== */
+.rune-slot.school { border-style: double; border-width: 3px; }
+.rs-list { display: flex; flex-direction: column; gap: 2px; }
+.rs-opt { display: flex; align-items: center; gap: 5px; font-size: 11px; }
+.rs-opt i { width: 7px; height: 7px; transform: rotate(45deg); background: var(--rc); box-shadow: 0 0 6px var(--rc); }
+.rs-opt em { font-style: normal; color: var(--dim); font-size: 10px; }
+.rs-opt small { color: #8a7a6a; margin-left: auto; }
+.rs-opt.missing { opacity: .4; } .rs-opt.missing i { background: #444; box-shadow: none; }
+.rs-opt.on b { color: #fff; text-shadow: 0 0 6px var(--rc); }
+.rs-note { font-size: 10px; color: var(--dim); }
+.rs-lock.small { font-size: 11px; }
+.res-rune b { color: var(--rc); text-shadow: 0 0 8px var(--rc); } .res-rune small { color: var(--dim); margin-left: 4px; }
+.fg-runes .rune-slot { min-width: 0; } .fg-runes .rune-slot select { width: 100%; }
+.rune-slot.school { flex: 1.15; } .rune-slot.school .rs-cur small { display: block; }
