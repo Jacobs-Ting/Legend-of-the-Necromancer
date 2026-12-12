@@ -35,6 +35,7 @@ export class Unit {
     this.y = 0;
     this.vy = 0;
     this.fly = data.flying || 0;
+    this.immobile = !!data.immobile;
     this.yaw = opts.yaw ?? Math.random() * Math.PI * 2;
     this.anim = 'spawn';
     this.t = 0;
@@ -88,6 +89,7 @@ export class Unit {
   }
   /** 共用物理：擊退衰減、擊飛、浮空 */
   physics(dt, collision) {
+    if (this.immobile) { this.vel.x = this.vel.z = 0; this.move.set(0, 0, 0); this.vy = 0; this.y = 0; return; }
     this.pos.x += (this.move.x + this.vel.x) * dt;
     this.pos.z += (this.move.z + this.vel.z) * dt;
     const damp = Math.exp(-dt * (this.y > 0.05 ? 1.5 : 7));

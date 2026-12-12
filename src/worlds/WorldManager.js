@@ -4,6 +4,7 @@ import { buildPlagueVillage } from './PlagueVillage.js';
 import { buildCathedral } from './Cathedral.js';
 import { buildAbyss } from './Abyss.js';
 import { buildImperialCity } from './ImperialCity.js';
+import { buildEndLands } from './EndLands.js';
 
 const builders = {
   graveyard: buildGraveyard,
@@ -11,6 +12,7 @@ const builders = {
   cathedral: buildCathedral,
   abyss: buildAbyss,
   imperialCity: buildImperialCity,
+  endLands: buildEndLands,
 };
 
 export const WorldManager = {

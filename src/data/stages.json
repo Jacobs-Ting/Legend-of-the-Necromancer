@@ -1341,6 +1341,298 @@
     "exp": 4500,
     "boneCrystals": 1000
    },
+   "falseEnding": true
+  },
+  {
+   "id": "ch6",
+   "index": 6,
+   "name": "終結之地",
+   "subtitle": "第六章",
+   "implemented": true,
+   "world": "endLands",
+   "boss": "chaosLord",
+   "bossName": "混沌領主",
+   "desc": "被撕碎的世界拼貼漂浮在虛空中，天空裂隙裡的巨眼正緩緩睜開。一切陰謀的源頭——混沌領主就在眼之王座。",
+   "enemyTypes": [
+    "faceless",
+    "gazer",
+    "faceless"
+   ],
+   "events": [
+    {
+     "id": "shards",
+     "banner": "終結之地",
+     "objective": "穿越崩落的世界：擊倒混沌生物（{k}/24）",
+     "spawn": [
+      {
+       "type": "faceless",
+       "count": 4,
+       "at": [
+        0,
+        40
+       ],
+       "spread": 4
+      },
+      {
+       "type": "gazer",
+       "count": 2,
+       "at": [
+        -8,
+        36
+       ],
+       "spread": 3
+      },
+      {
+       "type": "cultist",
+       "count": 1,
+       "at": [
+        8,
+        34
+       ],
+       "spread": 2
+      }
+     ],
+     "ambient": {
+      "density": 0.18,
+      "types": [
+       "faceless",
+       "gazer",
+       "faceless"
+      ]
+     },
+     "complete": {
+      "kills": 24
+     }
+    },
+    {
+     "id": "hives",
+     "banner": "摧毀混沌孵化囊",
+     "objective": "摧毀不斷孵出混沌生物的孵化囊（{p}/3）",
+     "portals": [
+      [
+       -26,
+       22
+      ],
+      [
+       26,
+       14
+      ],
+      [
+       -22,
+       0
+      ]
+     ],
+     "portalHp": 560,
+     "portalStyle": "hive",
+     "ambient": {
+      "density": 0.22,
+      "types": [
+       "faceless",
+       "gazer",
+       "faceless"
+      ]
+     },
+     "complete": {
+      "portals": 3
+     }
+    },
+    {
+     "id": "corridor",
+     "banner": "低語迴廊：前代的幻影",
+     "objective": "擊敗混沌重現的前代幻影（{e}/3）",
+     "elites": [
+      {
+       "type": "guardian",
+       "at": [
+        -14,
+        -18
+       ],
+       "hpMult": 0.55,
+       "atkMult": 0.42,
+       "phantom": true
+      },
+      {
+       "type": "plagueWitch",
+       "at": [
+        14,
+        -22
+       ],
+       "hpMult": 0.75,
+       "atkMult": 0.5,
+       "phantom": true
+      },
+      {
+       "type": "fallenArchangel",
+       "at": [
+        0,
+        -30
+       ],
+       "hpMult": 0.7,
+       "atkMult": 0.45,
+       "phantom": true
+      }
+     ],
+     "spawn": [
+      {
+       "type": "cultist",
+       "count": 2,
+       "at": [
+        0,
+        -14
+       ],
+       "spread": 5
+      }
+     ],
+     "ambient": {
+      "density": 0.16,
+      "types": [
+       "faceless",
+       "gazer"
+      ]
+     },
+     "complete": {
+      "elites": 3
+     }
+    },
+    {
+     "id": "siege",
+     "banner": "無貌者的包圍",
+     "objective": "擊潰包圍的混沌生物（{k}/34）",
+     "surround": {
+      "types": [
+       "faceless",
+       "gazer",
+       "faceless",
+       "cultist"
+      ],
+      "count": 18,
+      "radius": 14
+     },
+     "ambient": {
+      "density": 0.28,
+      "types": [
+       "faceless",
+       "gazer",
+       "cultist"
+      ]
+     },
+     "complete": {
+      "kills": 34
+     }
+    },
+    {
+     "id": "tentacles",
+     "banner": "斬斷深淵觸手",
+     "objective": "斬斷從腳下裂縫竄出的深淵觸手（{e}/4）",
+     "elites": [
+      {
+       "type": "abyssTentacle",
+       "at": [
+        -7,
+        -7
+       ],
+       "hpMult": 1.1,
+       "atkMult": 0.8,
+       "rel": true
+      },
+      {
+       "type": "abyssTentacle",
+       "at": [
+        7,
+        -9
+       ],
+       "hpMult": 1.1,
+       "atkMult": 0.8,
+       "rel": true
+      },
+      {
+       "type": "abyssTentacle",
+       "at": [
+        -5,
+        -15
+       ],
+       "hpMult": 1.1,
+       "atkMult": 0.8,
+       "rel": true
+      },
+      {
+       "type": "abyssTentacle",
+       "at": [
+        6,
+        -17
+       ],
+       "hpMult": 1.1,
+       "atkMult": 0.8,
+       "rel": true
+      }
+     ],
+     "spawn": [],
+     "ambient": {
+      "density": 0.1,
+      "types": [
+       "faceless",
+       "gazer"
+      ]
+     },
+     "complete": {
+      "elites": 4
+     }
+    },
+    {
+     "id": "purge",
+     "banner": "限時殲滅戰",
+     "objective": "{t} 秒內擊倒魔物（{k}/50）",
+     "duration": 60,
+     "kills": 50,
+     "bonus": {
+      "boneCrystals": 300
+     },
+     "ambient": {
+      "density": 0.5,
+      "types": [
+       "faceless",
+       "gazer",
+       "cultist",
+       "faceless"
+      ]
+     },
+     "complete": {
+      "timedKills": true
+     }
+    },
+    {
+     "id": "boss",
+     "banner": "最終決戰：混沌領主",
+     "objective": "擊敗混沌領主（摧毀錨點把牠拉出裂隙；吞魂時打破靈魂繭）",
+     "boss": {
+      "type": "chaosLord",
+      "at": [
+       0,
+       -82
+      ],
+      "hpMult": 2.9,
+      "atkMult": 0.28
+     },
+     "ambient": {
+      "density": 0.08,
+      "types": [
+       "faceless",
+       "gazer"
+      ]
+     },
+     "complete": {
+      "boss": true
+     }
+    }
+   ],
+   "start": [
+    0,
+    56
+   ],
+   "reward": {
+    "exp": 6000,
+    "boneCrystals": 1400
+   },
    "final": true
   }
  ]

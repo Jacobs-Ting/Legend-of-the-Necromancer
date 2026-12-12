@@ -62,7 +62,7 @@ export class UnitRenderer {
       _sphere.radius = 2.2 * u.scale;
       if (!_frustum.intersectsSphere(_sphere)) continue;
       vis++;
-      const inst = this._inst(u.model, u.faction);
+      const inst = this._inst(u.model, u.renderFaction || u.faction);
       const def = inst.def;
       if (!u.pose || u.pose.n !== def.joints.length) u.pose = def.createPose();
       const dx = u.pos.x - cx, dz = u.pos.z - cz;

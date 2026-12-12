@@ -45,6 +45,13 @@ export function baseMaterials() {
     crimson: new THREE.MeshStandardMaterial({ color: 0x6a0e1a, roughness: 0.85, side: THREE.DoubleSide }),
     bloodGlow: new THREE.MeshStandardMaterial({ color: 0x300008, emissive: 0xff2038, emissiveIntensity: 2.2 }),
     royalPlate: std(0x2c2834, { metalness: 0.75, roughness: 0.35 }),
+    // 第六章：終結之地（混沌生物：沒有靈魂，不受陣營材質影響）
+    chaosFlesh: std(0x1e2a2a, { roughness: 0.55, metalness: 0.1, emissive: 0x0a1a18, emissiveIntensity: 0.6 }),
+    chaosHide: std(0x2a1f34, { roughness: 0.4, metalness: 0.25, emissive: 0x12061e, emissiveIntensity: 0.6 }),
+    chaosEye: new THREE.MeshStandardMaterial({ color: 0x404000, emissive: 0xd8ff40, emissiveIntensity: 2.4, roughness: 0.2 }),
+    chaosPupil: new THREE.MeshBasicMaterial({ color: 0x050208 }),
+    voidGlow: new THREE.MeshStandardMaterial({ color: 0x062420, emissive: 0x30ffc8, emissiveIntensity: 2.0 }),
+    voidRobe: std(0x14101c, { roughness: 0.95, side: THREE.DoubleSide }),
   };
   return _cache;
 }
@@ -71,6 +78,13 @@ export function factionMaterials(faction) {
     v.lava = new THREE.MeshStandardMaterial({ color: 0x240830, emissive: 0xb048ff, emissiveIntensity: 2.4, roughness: 0.5 });
     v.bloodGlow = new THREE.MeshStandardMaterial({ color: 0x200830, emissive: 0xc050ff, emissiveIntensity: 2.2 });
     v.crimson = new THREE.MeshStandardMaterial({ color: 0x3a1450, roughness: 0.85, side: THREE.DoubleSide });
+  }
+  if (faction === 'phantom') {
+    // 前代 Boss 的混沌幻影：半透明紫黑，雙眼泛著混沌黃綠光
+    const ph = new THREE.MeshStandardMaterial({ color: 0x140a24, emissive: 0x6a28c0, emissiveIntensity: 0.9, roughness: 0.5, transparent: true, opacity: 0.72, depthWrite: false });
+    const glow = new THREE.MeshStandardMaterial({ color: 0x202000, emissive: 0xd8ff40, emissiveIntensity: 2.4 });
+    for (const k of Object.keys(v)) v[k] = ph;
+    v.eye = glow; v.glow = glow; v.bloodGlow = glow; v.lava = glow; v.holyFire = glow; v.toxic = glow;
   }
   if (faction === 'silhouette') {
     const black = new THREE.MeshBasicMaterial({ color: 0x08060c });

@@ -460,6 +460,70 @@ export class SkillSystem {
         });
         return true;
       }
+      case 'gazeBeam': {
+        // 凝視之眼：鎖定後沿直線射出貫穿光束（黃綠色）
+        if (d > 14) return false;
+        const a = Math.atan2(tg.pos.x - u.pos.x, tg.pos.z - u.pos.z);
+        const sx = Math.sin(a), sz = Math.cos(a), L = 16;
+        u.yaw = a;
+        const bc = enemy ? 0xd8ff40 : 0xc050ff;
+        if (enemy) for (let i = 1; i <= 8; i++) ctx.magic.telegraph({ x: u.pos.x + sx * i * 2, z: u.pos.z + sz * i * 2, radius: 0.9, duration: 0.9, color: bc });
+        const hit = new Set();
+        this._begin(u, 1.3, 'cast', (t, f) => {
+          if (t > 0.9 && !f.has(0)) {
+            f.add(0);
+            for (let i = 0; i <= 16; i++) {
+              const x = u.pos.x + sx * i * (L / 16), z = u.pos.z + sz * i * (L / 16);
+              const list = tf === 'enemy' ? ctx.combat.enemiesIn(x, z, 1.0, _arr) : ctx.combat.friendliesIn(x, z, 1.0, _arr);
+              for (const e of list) if (!hit.has(e)) { hit.add(e); ctx.combat.damage(e, u.atk * s.mult, { source: u, kx: sx, kz: sz, knock: 3, stagger: true }); }
+              ctx.particles.emit({ x, y: 1.4 + (u.fly || 0) * (1 - i / 16), z, count: 2, speed: 0.4, up: 0.2, color: bc, size: 0.45, life: 0.4 });
+            }
+            ctx.audio.play('wave');
+          }
+        });
+        return true;
+      }
+      case 'whisper': {
+        // 低語祭司：強化並治療周圍的混沌生物（每隻只會被強化一次）
+        const allies = (tf === 'friendly' ? ctx.combat.enemiesIn(u.pos.x, u.pos.z, 9, []) : ctx.combat.friendliesIn(u.pos.x, u.pos.z, 9, [])).filter((e) => e !== u && !e.structure && !e.isBoss);
+        if (!allies.length) return false;
+        this._begin(u, 1.4, 'cast', (t, f) => {
+          if (t > 0.3 && !f.has('fx')) { f.add('fx'); ctx.magic.circle({ x: u.pos.x, z: u.pos.z, radius: 9, duration: 1.2, color: 'red', spin: -2 }); }
+          if (t > 1.0 && !f.has(0)) {
+            f.add(0);
+            for (const e of allies) {
+              if (!e.alive || e.dying) continue;
+              e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.2);
+              if (!e.whispered) { e.whispered = true; e.atk = Math.round(e.atk * 1.15); e.speed *= 1.1; }
+              ctx.particles.emit({ x: e.pos.x, y: 1.4, z: e.pos.z, count: 8, radius: 0.5, speed: 1, up: 2, color: 0x30ffc8, size: 0.35, life: 0.7 });
+            }
+            if (enemy) ctx.hud.toast('低語祭司強化了周圍的混沌生物', 'warn');
+            ctx.audio.play('magic');
+          }
+        });
+        return true;
+      }
+      case 'tentacleLash': {
+        // 深淵觸手：捲住遠處目標並拖到身邊
+        if (d < 3 || d > 11) return false;
+        const tx = tg.pos.x, tz = tg.pos.z;
+        u.yaw = Math.atan2(tx - u.pos.x, tz - u.pos.z);
+        ctx.magic.telegraph({ x: tx, z: tz, radius: 1.8, duration: 0.8, color: 0x30ffc8 });
+        this._begin(u, 1.3, 'skill', (t, f) => {
+          if (t > 0.8 && !f.has(0)) {
+            f.add(0);
+            const list = tf === 'enemy' ? ctx.combat.enemiesIn(tx, tz, 1.8, _arr) : ctx.combat.friendliesIn(tx, tz, 1.8, _arr);
+            for (const e of list) {
+              const dx = u.pos.x - e.pos.x, dz = u.pos.z - e.pos.z, dd = Math.hypot(dx, dz) || 1;
+              ctx.combat.damage(e, u.atk * s.mult, { source: u, stagger: true });
+              if (e.vel) { e.vel.x += (dx / dd) * Math.min(14, dd * 2.2); e.vel.z += (dz / dd) * Math.min(14, dd * 2.2); }
+            }
+            for (let i = 0; i <= 8; i++) { const k = i / 8; ctx.particles.emit({ x: u.pos.x + (tx - u.pos.x) * k, y: 1 + Math.sin(k * Math.PI) * 1.5, z: u.pos.z + (tz - u.pos.z) * k, count: 2, speed: 0.3, up: 0.2, color: 0x30ffc8, size: 0.4, life: 0.4 }); }
+            ctx.audio.play('heavySwing');
+          }
+        });
+        return true;
+      }
       case 'shieldCharge': {
         if (d < 3 || d > 10) return false;
         const sx = u.pos.x, sz = u.pos.z;

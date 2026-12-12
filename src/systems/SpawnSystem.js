@@ -5,9 +5,10 @@ import { WitchBoss } from '../entities/WitchBoss.js';
 import { ArchangelBoss } from '../entities/ArchangelBoss.js';
 import { DragonBoss } from '../entities/DragonBoss.js';
 import { EmperorBoss } from '../entities/EmperorBoss.js';
+import { ChaosLordBoss } from '../entities/ChaosLordBoss.js';
 
 // Boss 種類對應的 AI 類別（新 Boss 在此註冊）
-const BOSS_CLASSES = { guardian: Boss, plagueWitch: WitchBoss, fallenArchangel: ArchangelBoss, dragon: DragonBoss, eternalEmperor: EmperorBoss };
+const BOSS_CLASSES = { guardian: Boss, plagueWitch: WitchBoss, fallenArchangel: ArchangelBoss, dragon: DragonBoss, eternalEmperor: EmperorBoss, chaosLord: ChaosLordBoss };
 // 可破壞結構外觀（傳送門類事件）
 const PORTAL_STYLES = {
   cauldron: { name: '瘟疫煉鍋', build: () => GothicBuildingFactory.plagueCauldron() },
@@ -15,6 +16,9 @@ const PORTAL_STYLES = {
   crystal: { name: '深淵魔晶', build: () => GothicBuildingFactory.abyssCrystal() },
   obelisk: { name: '血月方尖碑', build: () => GothicBuildingFactory.bloodObelisk() },
   bloodCrystal: { name: '血月結晶', build: () => GothicBuildingFactory.bloodCrystal() },
+  hive: { name: '混沌孵化囊', build: () => GothicBuildingFactory.chaosHive() },
+  anchor: { name: '混沌錨點', build: () => GothicBuildingFactory.chaosAnchor() },
+  cocoon: { name: '靈魂繭', build: () => GothicBuildingFactory.soulCocoon() },
 };
 import { Unit } from '../entities/Unit.js';
 import { GothicBuildingFactory } from '../models/GothicBuildingFactory.js';
@@ -131,7 +135,18 @@ export class SpawnSystem {
       this.ev.remain = ev.duration;
     }
     if (ev.elites) {
-      for (const el of ev.elites) this.spawnEnemy(el.type, el.at[0], el.at[1], { elite: true, hpMult: el.hpMult ?? 2.6, atkMult: el.atkMult ?? 1.1, aggro: true });
+      for (const el of ev.elites) {
+        // rel：以女主角目前位置為基準（固定不動的精英，例如深淵觸手，必須出現在附近）
+        let ex = el.at[0], ez = el.at[1];
+        if (el.rel) {
+          const pp = ctx.player.pos, bb = ctx.collision.bounds;
+          ex = Math.max(bb.minX + 4, Math.min(bb.maxX - 4, pp.x + el.at[0]));
+          ez = Math.max(bb.minZ + 4, Math.min(bb.maxZ - 4, pp.z + el.at[1]));
+        }
+        const e = this.spawnEnemy(el.type, ex, ez, { elite: true, hpMult: el.hpMult ?? 2.6, atkMult: el.atkMult ?? 1.1, aggro: true });
+        // 前代 Boss 的混沌幻影：半透明紫黑外觀、不掉落骸骨
+        if (el.phantom) { e.phantom = true; e.renderFaction = 'phantom'; ctx.magic.circle({ x: e.pos.x, z: e.pos.z, radius: 3, duration: 1.6, color: 'purple', spin: -2 }); }
+      }
       this.ev.elitesLeft = ev.elites.length;
       this.ev.elitesTotal = ev.elites.length;
     }
@@ -201,7 +216,7 @@ export class SpawnSystem {
     const e = this.ev;
     e.t += dt;
     // 背景持續生成，維持戰場密度
-    if (ev.ambient) {
+    if (ev.ambient && !ctx.battle.noAmbient) {
       this.ambientT -= dt;
       const target = Math.floor(this.maxEnemies * ev.ambient.density);
       if (this.ambientT <= 0 && this.aliveCount() + this.queue.length < target) {
@@ -224,7 +239,9 @@ export class SpawnSystem {
       if (p.group.userData.swirl) p.group.userData.swirl.rotation.z += dt * 3;
       const ud = p.group.userData;
       if (ud.core) { ud.core.rotation.y += dt * 1.5; ud.core.position.y = ud.coreY + Math.sin(ctx.time * 2.5) * 0.25; }
-      const pc = ud.cauldron ? 0x7dff3a : ud.crystal ? 0xc060ff : 0xff3020;
+      const pc = ud.cauldron ? 0x7dff3a : ud.crystal || ud.soul ? 0xc060ff : ud.chaos ? 0x30ffc8 : 0xff3020;
+      if (ud.pulse) { const k = 1 + Math.sin(ctx.time * 4 + p.pos.x) * 0.06; ud.pulse.scale.set(k, 1 / k, k); }
+      if (ud.lookAt) ud.lookAt.lookAt(ctx.player.pos.x, ud.coreY, ctx.player.pos.z);
       if (Math.random() < dt * 10) ctx.particles.emit({ x: p.pos.x, y: p.group.userData.cauldron ? 1.6 : 2.4, z: p.pos.z, count: 1, radius: 1.5, up: p.group.userData.cauldron ? 2 : 0.5, speed: 1, color: pc, size: 0.5, life: 0.8 });
       if (p.spawnT <= 0 && this.aliveCount() < this.maxEnemies) {
         p.spawnT = pace.portalInterval;

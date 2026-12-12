@@ -26,7 +26,7 @@ export class SummonSystem {
   /** 召喚一隻魔物 */
   summon(type, x, z, opts = {}) {
     const ctx = this.ctx;
-    const chk = this.canSummon(type);
+    const chk = opts.force ? { ok: true } : this.canSummon(type);
     if (!chk.ok) { if (!opts.silent) ctx.hud.toast(chk.reason, 'warn'); return null; }
     const m = ctx.data.monsters.monsters[type];
     if (!opts.free) {

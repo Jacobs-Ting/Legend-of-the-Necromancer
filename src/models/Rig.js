@@ -88,6 +88,7 @@ export class Pose {
   o(i, x, y, z) {
     this.off[i * 3] += x; this.off[i * 3 + 1] += y; this.off[i * 3 + 2] += z;
   }
+  s(i, v) { this.scl[i] *= v; }
 }
 
 const _local = new THREE.Matrix4();

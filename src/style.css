@@ -457,3 +457,6 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 .35em; border: 1px sol
 .res-rune b { color: var(--rc); text-shadow: 0 0 8px var(--rc); } .res-rune small { color: var(--dim); margin-left: 4px; }
 .fg-runes .rune-slot { min-width: 0; } .fg-runes .rune-slot select { width: 100%; }
 .rune-slot.school { flex: 1.15; } .rune-slot.school .rs-cur small { display: block; }
+/* ===== 第六章：混沌生物圖鑑 ===== */
+.mon-sep { margin: 10px 0 4px; padding-top: 6px; border-top: 1px solid rgba(48,255,200,.3); color: #30ffc8; font-size: 12px; letter-spacing: .2em; }
+.mon-item.chaos .mn { color: #9affe0; }

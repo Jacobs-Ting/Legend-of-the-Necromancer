@@ -68,6 +68,13 @@ export function envMaterials() {
     bloodCrystal: new THREE.MeshStandardMaterial({ color: 0x40000c, emissive: 0xe01838, emissiveIntensity: 0.9, roughness: 0.15, metalness: 0.3 }),
     banner: new THREE.MeshStandardMaterial({ color: 0x6a0e1a, roughness: 0.85, side: THREE.DoubleSide }),
     blackStone: new THREE.MeshStandardMaterial({ map: st2, color: 0x4a4652, roughness: 0.9 }),
+    // 第六章：終結之地
+    chaosFlesh: new THREE.MeshStandardMaterial({ color: 0x1e2a2a, roughness: 0.5, metalness: 0.1, emissive: 0x0a1a18, emissiveIntensity: 0.6 }),
+    chaosHide: new THREE.MeshStandardMaterial({ color: 0x2a1f34, roughness: 0.4, metalness: 0.25, emissive: 0x12061e, emissiveIntensity: 0.6 }),
+    voidGlow: new THREE.MeshStandardMaterial({ color: 0x062420, emissive: 0x30ffc8, emissiveIntensity: 1.8 }),
+    chaosEye: new THREE.MeshStandardMaterial({ color: 0x404000, emissive: 0xd8ff40, emissiveIntensity: 2.2, roughness: 0.2 }),
+    soulGlow: new THREE.MeshStandardMaterial({ color: 0x1a0830, emissive: 0xb060ff, emissiveIntensity: 1.6, transparent: true, opacity: 0.85 }),
+    voidRock: new THREE.MeshStandardMaterial({ map: st2, color: 0x3a3448, roughness: 0.9 }),
     cobble: new THREE.MeshStandardMaterial({ map: st, color: 0x6a6470, roughness: 0.95 }),
   };
   return M;
@@ -641,6 +648,63 @@ export const GothicBuildingFactory = {
     g.add(mesh(merge([T(G.box(2.4, 0.6, 1.8), [0, 1.8, -0.8]), T(G.box(2.4, 4.5, 0.4), [0, 3.8, -1.6]), T(G.box(0.35, 1.4, 1.8), [1.2, 2.3, -0.8]), T(G.box(0.35, 1.4, 1.8), [-1.2, 2.3, -0.8])]), m.obsidian));
     g.add(mesh(merge([...[-1, -0.5, 0, 0.5, 1].map((x, i) => T(G.cone(0.14, 1 + (2 - Math.abs(i - 2)) * 0.5, 5), [x, 6.4 + (2 - Math.abs(i - 2)) * 0.25, -1.6])), T(G.torus(0.6, 0.06, 4, 16), [0, 5.2, -1.38])]), m.gold));
     g.add(mesh(T(G.box(2.0, 0.05, 3.5), [0, 1.53, 1.3]), m.banner, false));
+    return g;
+  },
+  // ------------------------------------------------- 第六章：混沌結構
+  /** 混沌孵化囊：脈動的肉囊，會不斷孵出混沌生物 */
+  chaosHive() {
+    const m = envMaterials();
+    const g = new THREE.Group();
+    g.add(mesh(merge([0, 1, 2, 3, 4, 5, 6].map((i) => { const a = (i / 7) * PI * 2; return T(G.dodeca(0.9), [Math.cos(a) * 1.6, 0.2, Math.sin(a) * 1.6], [a, i, 0], [1.3, 0.5, 0.9]); })), m.voidRock));
+    const sac = new THREE.Group();
+    sac.add(mesh(merge([T(G.sphere(1.5, 16, 12), [0, 0, 0], [0, 0, 0], [1, 1.25, 1]), T(G.sphere(0.8, 12, 9), [0.9, -0.6, 0.4]), T(G.sphere(0.7, 12, 9), [-0.8, -0.7, -0.3])]), m.chaosFlesh));
+    sac.add(mesh(merge([0, 1, 2, 3, 4, 5].map((i) => { const a = (i / 6) * PI * 2; return T(G.torus(1.48, 0.06, 4, 18, PI * 0.9), [0, 0, 0], [PI / 2 + Math.cos(a) * 0.3, a, 0]); })), m.voidGlow, false));
+    sac.add(mesh(merge([[0.6, 0.6, 1.2], [-0.7, 0.3, 1.2], [0, 1.2, 0.8], [1.2, -0.2, 0.8]].map(([x, y, z]) => T(G.sphere(0.2, 8, 6), [x, y, z]))), m.chaosEye, false));
+    sac.position.y = 2.1;
+    g.add(sac);
+    const tent = [];
+    for (let i = 0; i < 5; i++) { const a = (i / 5) * PI * 2; tent.push(T(G.cone(0.18, 2.6, 6), [Math.cos(a) * 1.4, 1.4, Math.sin(a) * 1.4], [Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6])); }
+    g.add(mesh(merge(tent), m.chaosHide));
+    const light = new THREE.PointLight(0x30ffc8, 8, 12, 1.6);
+    light.position.set(0, 2.5, 0);
+    g.add(light);
+    g.userData.core = sac; g.userData.coreY = 2.1; g.userData.chaos = true; g.userData.pulse = sac;
+    return g;
+  },
+  /** 混沌錨點：把混沌領主束縛在裂隙中的肉柱 */
+  chaosAnchor() {
+    const m = envMaterials();
+    const g = new THREE.Group();
+    g.add(mesh(T(G.dodeca(1.4), [0, 0.2, 0], [0.3, 0.5, 0.1], [1.3, 0.4, 1.3]), m.voidRock));
+    const parts = [];
+    for (let i = 0; i < 4; i++) { const a = (i / 4) * PI * 2; parts.push(T(G.cyl(0.18, 0.5, 6.5, 7), [Math.cos(a) * 0.4, 3.2, Math.sin(a) * 0.4], [Math.sin(a) * 0.12, 0, -Math.cos(a) * 0.12])); }
+    g.add(mesh(merge(parts), m.chaosFlesh));
+    const eye = new THREE.Group();
+    eye.add(mesh(T(G.sphere(0.75, 14, 10), [0, 0, 0]), m.bone));
+    eye.add(mesh(T(G.sphere(0.48, 12, 8, 0, PI * 2, 0, PI * 0.45), [0, 0, 0.35], [PI / 2, 0, 0], [1, 0.5, 1]), m.chaosEye, false));
+    eye.position.y = 6.8;
+    g.add(eye);
+    g.add(mesh(T(G.torus(0.9, 0.05, 4, 24), [0, 6.8, 0], [PI / 2, 0, 0]), m.voidGlow, false));
+    const light = new THREE.PointLight(0xd8ff40, 8, 12, 1.6);
+    light.position.set(0, 6, 0);
+    g.add(light);
+    g.userData.core = eye; g.userData.coreY = 6.8; g.userData.chaos = true; g.userData.lookAt = eye;
+    return g;
+  },
+  /** 靈魂繭：混沌領主吞下的靈魂被包在其中 */
+  soulCocoon() {
+    const m = envMaterials();
+    const g = new THREE.Group();
+    const shell = new THREE.Group();
+    shell.add(mesh(merge([0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = (i / 8) * PI * 2; return T(G.torus(1.0, 0.09, 5, 16, PI), [0, 0, 0], [0, a, PI / 2]); })), m.chaosFlesh));
+    shell.add(mesh(T(G.sphere(0.65, 12, 9), [0, 0, 0]), m.soulGlow, false));
+    shell.position.y = 1.6;
+    g.add(shell);
+    g.add(mesh(merge([0, 1, 2, 3].map((i) => { const a = (i / 4) * PI * 2; return T(G.cone(0.14, 1.8, 5), [Math.cos(a) * 0.7, 0.6, Math.sin(a) * 0.7], [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5]); })), m.chaosHide));
+    const light = new THREE.PointLight(0xb060ff, 7, 10, 1.6);
+    light.position.set(0, 1.6, 0);
+    g.add(light);
+    g.userData.core = shell; g.userData.coreY = 1.6; g.userData.soul = true;
     return g;
   },
   // ------------------------------------------------- 魔物傳送門

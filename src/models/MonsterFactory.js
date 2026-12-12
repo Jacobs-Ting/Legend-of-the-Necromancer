@@ -973,7 +973,277 @@ function eternalEmperor() {
   return r.finalize();
 }
 
-const builders = { skeleton, hound, ghoul, lich, guardian, minotaur, angel, dragon, plagueDoctor, plagueWitch, gargoyle, archangel, lavaFiend, crystalSpider, bloodArbalest, imperialGuard, eternalEmperor };
+
+// ---------------------------------------------------------------- 第六章：終結之地（混沌生物）
+/** 觸手鏈：在 parent 關節下建立 n 段逐漸變細的觸手，回傳關節名稱陣列 */
+function tentacleChain(r, name, parent, base, dir, n, segLen, r0, r1, mat = 'chaosFlesh', suckers = false) {
+  const names = [];
+  let par = parent, pos = base;
+  for (let i = 0; i < n; i++) {
+    const jn = `${name}_${i}`;
+    r.joint(jn, par, pos);
+    const k0 = i / n, k1 = (i + 1) / n;
+    const ra = r0 + (r1 - r0) * k0, rb = r0 + (r1 - r0) * k1;
+    const end = [dir[0] * segLen, dir[1] * segLen, dir[2] * segLen];
+    r.add(jn, mat, segBetween([0, 0, 0], end, ra, rb, 7));
+    r.add(jn, mat, T(G.sphere(ra * 1.02, 7, 5), [0, 0, 0]));
+    if (suckers && i < n - 1) r.add(jn, 'voidGlow', merge([0.3, 0.7].map((f) => T(G.sphere(ra * 0.28, 5, 4), [end[0] * f, end[1] * f + ra * 0.5, end[2] * f + ra * 0.7]))), true);
+    names.push(jn);
+    par = jn; pos = end;
+  }
+  return names;
+}
+/** 觸手波動：每段依序延遲的擺動 */
+function writhe(p, J, names, t, amp, freq, phase, axis = 'x') {
+  names.forEach((n, i) => {
+    const w = Math.sin(t * freq - i * 0.7 + phase) * amp * (0.6 + i * 0.25);
+    const w2 = Math.cos(t * freq * 0.7 - i * 0.6 + phase * 1.3) * amp * 0.6 * (0.5 + i * 0.2);
+    if (axis === 'x') p.r(J[n], w, 0, w2); else p.r(J[n], w2, 0, w);
+  });
+}
+/** 混沌之眼：外殼＋虹膜＋瞳孔（面向 +z） */
+function chaosEyeGeo(rr) {
+  return {
+    shell: T(G.sphere(rr, 14, 10), [0, 0, 0]),
+    iris: T(G.sphere(rr * 0.62, 12, 8, 0, PI * 2, 0, PI * 0.45), [0, 0, rr * 0.48], [PI / 2, 0, 0], [1, 0.5, 1]),
+    pupil: T(G.box(rr * 0.16, rr * 0.75, rr * 0.08), [0, 0, rr * 0.86]),
+  };
+}
+
+// 無貌者：佝僂的人形，臉是一團垂下的觸手，胸口裂開一隻直立的眼
+function faceless() {
+  const r = new RigDef('faceless');
+  const L = humanoidJoints(r, { hip: 0.95, shoulder: 0.26, upper: 0.4, fore: 0.44, thigh: 0.44, shin: 0.44, hipW: 0.12 });
+  r.add('hips', 'chaosFlesh', G.lathe([[0.0, 0.12], [0.2, 0.1], [0.24, -0.1], [0.2, -0.24], [0.0, -0.26]], 9));
+  r.add('spine', 'chaosFlesh', T(G.cyl(0.15, 0.19, 0.3, 8), [0, 0.12, 0]));
+  r.add('chest', 'chaosFlesh', T(G.sphere(0.3, 12, 9), [0, 0.12, 0], [0, 0, 0], [1.05, 1.05, 0.85]));
+  r.add('chest', 'chaosHide', merge([0, 1, 2, 3].map((i) => T(G.cone(0.04, 0.26 - i * 0.03, 4), [0, 0.36 - i * 0.11, -0.22], [-1.3, 0, 0]))));
+  // 胸口直立之眼
+  r.add('chest', 'chaosHide', T(G.torus(0.11, 0.03, 5, 12), [0, 0.12, 0.25], [0, 0, 0], [0.55, 1.2, 1]));
+  r.add('chest', 'chaosEye', T(G.sphere(0.09, 8, 6), [0, 0.12, 0.23], [0, 0, 0], [0.5, 1.1, 0.6]), true);
+  r.add('chest', 'chaosPupil', T(G.box(0.02, 0.14, 0.02), [0, 0.12, 0.29]), true);
+  // 頭：無臉的肉瘤＋垂下的臉部觸手
+  r.add('head', 'chaosFlesh', T(G.sphere(0.17, 10, 8), [0, 0.06, -0.02], [0, 0, 0], [1, 1.25, 1.05]));
+  r.add('head', 'chaosHide', merge([0, 1, 2, 3, 4, 5, 6].map((i) => {
+    const a = -0.9 + (i / 6) * 1.8;
+    return segBetween([Math.sin(a) * 0.12, 0.0, 0.1], [Math.sin(a) * 0.2, -0.34 - Math.abs(Math.cos(i * 1.7)) * 0.12, 0.2 + Math.cos(a) * 0.06], 0.035, 0.008, 5);
+  })));
+  r.add('head', 'voidGlow', merge([0.06, -0.06].map((x) => T(G.sphere(0.022, 5, 4), [x, 0.02, 0.15]))), true);
+  for (const sd of ['L', 'R']) {
+    r.add('arm' + sd, 'chaosFlesh', segBetween([0, 0, 0], [0, -L.up, 0], 0.08, 0.06, 7));
+    r.add('fore' + sd, 'chaosFlesh', segBetween([0, 0, 0], [0, -L.fl, 0], 0.06, 0.04, 7));
+    r.add('fore' + sd, 'chaosHide', merge([-0.05, 0, 0.05].map((x) => segBetween([x, -L.fl, 0], [x * 1.6, -L.fl - 0.26, 0.1], 0.02, 0.004, 4))));
+    r.add('thigh' + sd, 'chaosFlesh', segBetween([0, 0, 0], [0, -L.th, 0], 0.09, 0.065, 7));
+    r.add('shin' + sd, 'chaosFlesh', merge([segBetween([0, 0, 0], [0, -L.sn, 0], 0.065, 0.045, 7), T(G.box(0.12, 0.05, 0.22), [0, -L.sn - 0.01, 0.05])]));
+  }
+  r.animator = (p, d, s) => {
+    humanoidAnim(p, d, s, { hunch: 0.5, claw: true, armSpread: 0.22, stride: 1.1, lurch: true, jitter: true });
+    const J = d.index;
+    p.r(J.head, Math.sin(s.time * 9 + s.seed) * 0.06, 0, Math.sin(s.time * 6.3 + s.seed) * 0.12);
+  };
+  r.height = 1.95;
+  return r.finalize();
+}
+
+// 凝視之眼：漂浮的巨眼，周圍長著眼柄，下方垂著觸手
+function gazer() {
+  const r = new RigDef('gazer');
+  r.joint('root', null, [0, 0, 0]).joint('body', 'root', [0, 1.1, 0]);
+  const E = chaosEyeGeo(0.48);
+  r.add('body', 'chaosHide', E.shell);
+  r.add('body', 'chaosEye', E.iris, true);
+  r.add('body', 'chaosPupil', E.pupil, true);
+  // 眼瞼
+  r.add('body', 'chaosFlesh', merge([T(G.torus(0.42, 0.07, 6, 18, PI), [0, 0.04, 0.22], [0, 0, 0]), T(G.torus(0.42, 0.06, 6, 18, PI), [0, -0.04, 0.22], [0, 0, PI])]));
+  // 眼柄
+  const stalks = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * PI * 2;
+    const dir = [Math.cos(a) * 0.55, 0.75, Math.sin(a) * 0.4 - 0.2];
+    const n = 'stalk' + i;
+    r.joint(n, 'body', [Math.cos(a) * 0.3, 0.32, Math.sin(a) * 0.22 - 0.1]);
+    const tip = [dir[0] * 0.5, dir[1] * 0.5, dir[2] * 0.5];
+    r.add(n, 'chaosFlesh', segBetween([0, 0, 0], tip, 0.04, 0.025, 5));
+    r.add(n, 'chaosHide', T(G.sphere(0.08, 8, 6), tip));
+    r.add(n, 'chaosEye', T(G.sphere(0.05, 6, 5), [tip[0], tip[1], tip[2] + 0.05]), true);
+    stalks.push(n);
+  }
+  // 下垂觸手
+  const tents = [];
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * PI * 2 + 0.3;
+    tents.push(tentacleChain(r, 'tent' + i, 'body', [Math.cos(a) * 0.28, -0.32, Math.sin(a) * 0.28], [Math.cos(a) * 0.1, -1, Math.sin(a) * 0.1], 3, 0.32, 0.06, 0.012, 'chaosFlesh'));
+  }
+  r.animator = (p, d, s) => {
+    const J = d.index, t = s.time;
+    p.o(J.body, 0, Math.sin(t * 1.7 + s.seed) * 0.08, 0);
+    stalks.forEach((n, i) => p.r(J[n], Math.sin(t * 2 + i) * 0.2, 0, Math.cos(t * 1.6 + i * 1.3) * 0.2));
+    tents.forEach((c, i) => writhe(p, J, c, t, 0.22, 2.4, i * 1.1 + s.seed));
+    switch (s.anim) {
+      case 'attack': case 'skill': case 'cast': {
+        const k = Math.sin(clamp01(s.at) * PI);
+        p.r(J.body, -0.25 * k); p.o(J.body, 0, 0.1 * k, -0.15 * k);
+        const sc = 1 + 0.12 * k; p.s(J.body, sc);
+        break;
+      }
+      case 'hit': { const k = 1 - clamp01(s.t / 0.25); p.r(J.body, 0.4 * k); break; }
+      case 'death': { const k = ease(s.t / 0.7); p.o(J.body, 0, -1.1 * k, 0); p.r(J.body, 1.2 * k, 0, 0.6 * k); break; }
+      case 'spawn': { const k = ease(s.t / 0.9); p.s(J.body, 0.2 + 0.8 * k); break; }
+    }
+  };
+  r.height = 1.6; r.castPoint = [0, 1.1, 0.5];
+  return r.finalize();
+}
+
+// 低語祭司：被混沌同化的人類祭司，兜帽下是觸手，手持頂端嵌著眼球的法杖
+function cultist() {
+  const r = new RigDef('cultist');
+  const L = humanoidJoints(r, { hip: 1.0, shoulder: 0.22 });
+  r.add('hips', 'voidRobe', G.lathe([[0.0, 0.12], [0.2, 0.1], [0.3, -0.3], [0.42, -0.75], [0.5, -1.0], [0.0, -1.0]], 11));
+  r.add('hips', 'voidGlow', T(G.torus(0.47, 0.015, 4, 20), [0, -0.92, 0], [PI / 2, 0, 0]), true);
+  r.add('spine', 'voidRobe', T(G.cyl(0.18, 0.2, 0.3, 9), [0, 0.12, 0]));
+  r.add('chest', 'voidRobe', merge([T(G.box(0.42, 0.44, 0.28), [0, 0.1, 0]), T(G.box(0.5, 0.12, 0.3), [0, 0.32, 0])]));
+  // 胸前混沌符印
+  r.add('chest', 'voidGlow', merge([T(G.torus(0.08, 0.012, 4, 14), [0, 0.12, 0.15]), T(G.box(0.012, 0.2, 0.01), [0, 0.12, 0.15]), T(G.box(0.14, 0.012, 0.01), [0, 0.12, 0.15], [0, 0, 0.6])]), true);
+  r.add('head', 'voidRobe', T(G.sphere(0.24, 10, 8, 0, PI * 2, 0, PI * 0.65), [0, 0.02, -0.04], [-0.25, 0, 0], [1, 1.3, 1.15]));
+  r.add('head', 'chaosFlesh', merge([0, 1, 2, 3, 4].map((i) => { const a = -0.6 + (i / 4) * 1.2; return segBetween([Math.sin(a) * 0.07, -0.02, 0.08], [Math.sin(a) * 0.12, -0.3, 0.16], 0.025, 0.006, 4); })));
+  r.add('head', 'chaosEye', merge([0.05, -0.05].map((x) => T(G.sphere(0.02, 5, 4), [x, 0.03, 0.12]))), true);
+  for (const sd of ['L', 'R']) {
+    r.add('arm' + sd, 'voidRobe', T(G.cyl(0.07, 0.11, L.up, 7, true), [0, -L.up / 2, 0]));
+    r.add('fore' + sd, 'voidRobe', T(G.cyl(0.06, 0.1, L.fl, 7, true), [0, -L.fl / 2, 0]));
+    r.add('fore' + sd, 'chaosFlesh', T(G.box(0.07, 0.1, 0.05), [0, -L.fl - 0.05, 0]));
+  }
+  // 眼杖
+  r.add('foreR', 'wood', T(G.cyl(0.025, 0.03, 1.8, 6), [0, -L.fl - 0.05, 0.02]));
+  r.add('foreR', 'chaosFlesh', merge([0, 1, 2, 3].map((i) => segBetween([0, -L.fl + 0.82, 0.02], [Math.cos(i * 1.6) * 0.14, -L.fl + 1.02, Math.sin(i * 1.6) * 0.14 + 0.02], 0.02, 0.005, 4))));
+  r.add('foreR', 'chaosHide', T(G.sphere(0.09, 8, 6), [0, -L.fl + 0.95, 0.02]));
+  r.add('foreR', 'chaosEye', T(G.sphere(0.06, 8, 6), [0, -L.fl + 0.95, 0.08]), true);
+  r.animator = (p, d, s) => {
+    humanoidAnim(p, d, s, { float: 0.15, armSpread: 0.05 });
+    const J = d.index;
+    p.r(J.thighL, 0); p.r(J.thighR, 0);
+    p.r(J.head, 0, 0, Math.sin(s.time * 3 + s.seed) * 0.1);
+  };
+  r.height = 2.1; r.castPoint = [0, 2.0, 0.2];
+  return r.finalize();
+}
+
+// 深淵觸手：從地面裂縫竄出的巨型觸手，尖端裂開一張長滿眼睛的口
+function abyssTentacle() {
+  const r = new RigDef('abyssTentacle');
+  r.joint('root', null, [0, 0, 0]).joint('base', 'root', [0, 0, 0]);
+  r.add('root', 'chaosHide', merge([0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = (i / 8) * PI * 2; return T(G.dodeca(0.35), [Math.cos(a) * 0.9, 0.05, Math.sin(a) * 0.9], [a, i, 0], [1.2, 0.35, 0.8]); })));
+  r.add('root', 'voidGlow', T(G.cyl(0.75, 0.85, 0.04, 16), [0, 0.02, 0]), true);
+  const chain = tentacleChain(r, 'seg', 'base', [0, 0, 0], [0, 1, 0], 7, 0.62, 0.42, 0.06, 'chaosFlesh', true);
+  const tip = chain[chain.length - 1];
+  r.joint('maw', tip, [0, 0.62, 0]);
+  r.add('maw', 'chaosHide', merge([0, 1, 2, 3].map((i) => { const a = (i / 4) * PI * 2; return T(G.cone(0.08, 0.38, 5), [Math.cos(a) * 0.08, 0.16, Math.sin(a) * 0.08], [Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6]); })));
+  r.add('maw', 'chaosEye', T(G.sphere(0.1, 8, 6), [0, 0.06, 0]), true);
+  r.add('maw', 'bone', merge([0, 1, 2, 3, 4, 5].map((i) => { const a = (i / 6) * PI * 2; return T(G.cone(0.02, 0.1, 4), [Math.cos(a) * 0.12, 0.14, Math.sin(a) * 0.12], [0, 0, 0]); })));
+  r.animator = (p, d, s) => {
+    const J = d.index, t = s.time;
+    writhe(p, J, chain, t, 0.12, 1.6, s.seed);
+    p.r(J.maw, 0, t * 0.6, 0);
+    switch (s.anim) {
+      case 'attack': case 'skill': {
+        const a = s.at;
+        const k = a < 0.5 ? -ease(a / 0.5) * 0.35 : ease((a - 0.5) / 0.2) * 1.0 - ease((a - 0.7) / 0.3) * 1.0;
+        chain.forEach((n, i) => p.r(J[n], k * (0.12 + i * 0.05), 0, 0));
+        break;
+      }
+      case 'cast': { const k = Math.sin(clamp01(s.at) * PI); chain.forEach((n, i) => p.r(J[n], -0.12 * k, i * 0.2 * k, 0)); break; }
+      case 'hit': { const k = 1 - clamp01(s.t / 0.25); p.r(J.seg_0, -0.2 * k); break; }
+      case 'death': { const k = ease(s.t / 0.8); p.o(J.base, 0, -3.6 * k, 0); chain.forEach((n, i) => p.r(J[n], 0.25 * k, 0, 0.1 * k * i)); break; }
+      case 'spawn': { const k = ease(s.t / 0.9); p.o(J.base, 0, -(1 - k) * 4.5, 0); break; }
+    }
+  };
+  r.height = 4.6; r.castPoint = [0, 4.2, 0];
+  return r.finalize();
+}
+
+// 混沌領主：從異次元裂隙中擠進世界的存在——巨眼、眼冠、三張口與八條巨觸手
+function chaosLord() {
+  const r = new RigDef('chaosLord');
+  r.joint('root', null, [0, 0, 0]).joint('body', 'root', [0, 3.2, 0]).joint('eye', 'body', [0, 0.6, 1.2]).joint('crown', 'body', [0, 2.2, 0]);
+  // 裂隙基座
+  r.add('root', 'chaosHide', merge([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => { const a = (i / 12) * PI * 2; return T(G.cone(0.5, 2.2 + (i % 3) * 0.6, 5), [Math.cos(a) * 3.2, 0.6, Math.sin(a) * 3.2], [Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5]); })));
+  r.add('root', 'voidGlow', T(G.cyl(3.4, 3.6, 0.06, 28), [0, 0.03, 0]), true);
+  // 主體：層疊的肉塊
+  r.add('body', 'chaosFlesh', merge([
+    T(G.sphere(2.0, 18, 14), [0, 0, 0], [0, 0, 0], [1.05, 1.15, 0.95]),
+    T(G.sphere(1.3, 14, 10), [1.1, -1.4, 0.3], [0.3, 0, 0.4]),
+    T(G.sphere(1.25, 14, 10), [-1.15, -1.3, 0.2], [0.2, 0, -0.5]),
+    T(G.sphere(1.4, 14, 10), [0, -2.0, -0.6]),
+  ]));
+  r.add('body', 'chaosHide', merge([0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => { const a = -1.2 + (i / 8) * 2.4; return T(G.cone(0.16, 1.1 - Math.abs(i - 4) * 0.08, 5), [Math.sin(a) * 1.6, 1.4 - Math.abs(i - 4) * 0.12, -Math.cos(a) * 1.1], [-0.6, a, 0]); })));
+  // 三張口
+  for (const [x, y, z, rr, rot] of [[0, -0.9, 1.75, 0.55, 0], [1.4, -0.4, 1.2, 0.35, 0.7], [-1.4, -0.5, 1.15, 0.38, -0.7]]) {
+    r.add('body', 'chaosPupil', T(G.sphere(rr, 10, 8), [x, y, z], [0, rot, 0], [1, 0.55, 0.4]), true);
+    r.add('body', 'bone', merge([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => { const a = (i / 10) * PI * 2; return T(G.cone(0.05, rr * 0.5, 4), [x + Math.cos(a) * rr * 0.9 * Math.cos(rot), y + Math.sin(a) * rr * 0.5, z + 0.12 - Math.cos(a) * rr * 0.9 * Math.sin(rot)], [0, rot, a + PI / 2]); })), true);
+  }
+  // 巨眼
+  const E = chaosEyeGeo(1.05);
+  r.add('eye', 'chaosHide', T(G.torus(1.05, 0.22, 8, 24), [0, 0, 0.35], [0, 0, 0], [1.15, 0.85, 1]));
+  r.add('eye', 'bone', E.shell);
+  r.add('eye', 'chaosEye', E.iris, true);
+  r.add('eye', 'chaosPupil', E.pupil, true);
+  // 眼冠
+  const crown = [];
+  for (let i = 0; i < 7; i++) {
+    const a = -1.1 + (i / 6) * 2.2;
+    const n = 'ce' + i;
+    r.joint(n, 'crown', [Math.sin(a) * 1.0, Math.cos(a) * 0.3 - 0.2, Math.cos(a) * 0.6]);
+    const tip = [Math.sin(a) * 0.4, 0.9 - Math.abs(a) * 0.2, Math.cos(a) * 0.3];
+    r.add(n, 'chaosFlesh', segBetween([0, 0, 0], tip, 0.12, 0.07, 6));
+    r.add(n, 'chaosHide', T(G.sphere(0.24, 10, 8), tip));
+    r.add(n, 'chaosEye', T(G.sphere(0.15, 8, 6), [tip[0], tip[1], tip[2] + 0.13]), true);
+    crown.push(n);
+  }
+  // 八條巨觸手
+  const tents = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * PI * 2 + PI / 8;
+    const base = [Math.sin(a) * 1.7, -1.2 + (i % 2) * 0.6, Math.cos(a) * 1.4];
+    const dir = [Math.sin(a) * 0.75, 0.55, Math.cos(a) * 0.75];
+    tents.push({ c: tentacleChain(r, 'lt' + i, 'body', base, dir, 5, 1.05, 0.42, 0.08, 'chaosFlesh', true), a, i });
+  }
+  r.animator = (p, d, s) => {
+    const J = d.index, t = s.time;
+    p.o(J.body, 0, Math.sin(t * 0.9 + s.seed) * 0.15, 0);
+    p.r(J.body, Math.sin(t * 0.6) * 0.04, Math.sin(t * 0.4) * 0.08, 0);
+    crown.forEach((n, i) => p.r(J[n], Math.sin(t * 1.8 + i) * 0.15, 0, Math.cos(t * 1.3 + i * 1.7) * 0.15));
+    p.r(J.eye, Math.sin(t * 0.9) * 0.08, Math.sin(t * 0.7) * 0.15, 0);
+    for (const T0 of tents) writhe(p, J, T0.c, t, 0.16, 1.2, T0.i * 0.9);
+    switch (s.anim) {
+      case 'attack': case 'skill': {
+        // 前方觸手高舉再砸下
+        const a = s.at;
+        const k = a < 0.45 ? -ease(a / 0.45) : -1 + ease((a - 0.45) / 0.15) * 2.2 - ease((a - 0.6) / 0.4) * 1.2;
+        for (const T0 of tents) if (Math.cos(T0.a) > 0.2) T0.c.forEach((n, i) => p.r(J[n], k * (0.25 + i * 0.06), 0, 0));
+        p.r(J.body, -0.12 * Math.max(0, -k));
+        break;
+      }
+      case 'cast': {
+        const k = Math.sin(clamp01(s.at) * PI);
+        p.o(J.body, 0, 0.6 * k, 0); p.s(J.eye, 1 + 0.25 * k);
+        for (const T0 of tents) T0.c.forEach((n, i) => p.r(J[n], -0.25 * k, 0, 0));
+        break;
+      }
+      case 'hit': { const k = 1 - clamp01(s.t / 0.3); p.r(J.body, 0.12 * k); p.s(J.eye, 1 - 0.15 * k); break; }
+      case 'death': {
+        const k = ease(s.t / 2.4);
+        p.o(J.body, 0, -4.5 * k, 0); p.r(J.body, 0.3 * k, 0, 0.2 * k); p.s(J.eye, 1 - 0.6 * k);
+        for (const T0 of tents) T0.c.forEach((n, i) => p.r(J[n], 0.3 * k, 0, 0.2 * k));
+        break;
+      }
+      case 'spawn': { const k = ease(s.t / 2); p.o(J.body, 0, -(1 - k) * 7, 0); break; }
+    }
+  };
+  r.height = 7.5; r.castPoint = [0, 4.2, 1.8];
+  return r.finalize();
+}
+
+const builders = { skeleton, hound, ghoul, lich, guardian, minotaur, angel, dragon, plagueDoctor, plagueWitch, gargoyle, archangel, lavaFiend, crystalSpider, bloodArbalest, imperialGuard, eternalEmperor, faceless, gazer, cultist, abyssTentacle, chaosLord };
 const cache = {};
 
 export const MonsterFactory = {

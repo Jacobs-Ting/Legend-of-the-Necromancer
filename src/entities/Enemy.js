@@ -15,6 +15,8 @@ export class Enemy extends Unit {
     this.wx = this.pos.x; this.wz = this.pos.z;
     this.atkDur = data.roleKey === 'ranged' ? 1.0 : 0.85;
     this.ranged = data.roleKey === 'ranged';
+    this.phantom = false; this.renderFaction = null; this.whispered = false; this.invuln = false; // 物件池重用時重置
+    if (data.immobile) this.superArmor = true; // 固定型（深淵觸手）：不會被擊退或硬直
     this.setState('spawn');
     this.setAnim('spawn');
     return this;

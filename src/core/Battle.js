@@ -111,13 +111,20 @@ export class Battle {
     ctx.loot.rollBone(u);
     ctx.items.rollDrop(u);
     ctx.spawn.onEnemyKilled(u);
+    // 無貌者：被斬殺時分裂
+    const sp = u.data.splitInto;
+    if (sp && !u.phantom) for (let i = 0; i < sp.count; i++) { const a = Math.random() * Math.PI * 2; ctx.spawn.enqueue(sp.type, u.pos.x + Math.cos(a) * 0.8, u.pos.z + Math.sin(a) * 0.8, { aggro: true }); }
     ctx.hud.ko();
     if (u.isBoss) this.onBossKilled(u);
   }
   finishDeath(u) {
     const ctx = this.ctx;
     u.active = false;
-    if (u.faction === 'enemy') {
+    if (u.faction === 'enemy' && (u.data.soulless || u.phantom)) {
+      // 混沌生物／幻影：化為黑綠色的混沌霧氣，沒有骸骨也沒有靈魂
+      ctx.particles.emit({ x: u.pos.x, y: 1 + u.y + (u.fly || 0), z: u.pos.z, count: u.isBoss ? 120 : 16, radius: 0.6 * u.scale * (u.isBoss ? 3 : 1), speed: 1.2, up: 1.6, color: u.phantom ? 0x8a40ff : 0x30ffc8, size: 0.5, size1: 0.1, life: 1.1, drag: 0.6, colorJitter: 0.3 });
+      ctx.particles.emit({ x: u.pos.x, y: 0.4, z: u.pos.z, count: u.isBoss ? 40 : 6, radius: 0.5 * u.scale, speed: 2, up: 0.4, color: 0x101018, size: 0.6, life: 0.9 });
+    } else if (u.faction === 'enemy') {
       // 骨骼散落 + 幽紫色靈魂消散
       ctx.bones.burst(u.pos.x, u.y + 0.4, u.pos.z, u.isBoss ? 30 : u.model === 'hound' ? 5 : 7, u.scale, u.isBoss ? 1.6 : 1);
       ctx.particles.emit({ x: u.pos.x, y: 1 + u.y, z: u.pos.z, count: u.isBoss ? 60 : 10, radius: 0.5 * u.scale, speed: 0.6, up: 2.8, color: 0x9a50ff, size: 0.45, size1: 0.1, life: 1.3, drag: 0.6 });
@@ -134,11 +141,12 @@ export class Battle {
   onStructureDestroyed(u) {
     const ctx = this.ctx;
     u.alive = false;
+    if (u.onDestroyed) u.onDestroyed(u);
     if (u.type === 'portal') {
       ctx.spawn.onPortalDestroyed(u);
       this.scene.remove(u.group);
       const ud = u.group.userData;
-      const col = ud.cauldron ? 0x7dff3a : ud.crystal ? 0xc060ff : 0xff4020;
+      const col = ud.cauldron ? 0x7dff3a : ud.crystal || ud.soul ? 0xc060ff : ud.chaos ? 0x30ffc8 : 0xff4020;
       ctx.particles.emit({ x: u.pos.x, y: 2, z: u.pos.z, count: 80, speed: 9, up: 3, color: col, size: 0.6, life: 0.8 });
       if (ud.crystal) {
         for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; ctx.skills.spike(u.pos.x + Math.cos(a) * 2.2, u.pos.z + Math.sin(a) * 2.2, { scale: 0.6 + Math.random() * 0.4, dur: 1.2 }); }
@@ -211,6 +219,14 @@ export class Battle {
   }
   onBossKilled(u) {
     this.bossDefeated = true;
+    // 伏筆：前五章的 Boss 倒下時，一縷紫黑色的混沌之絲從體內抽離、飄向天空
+    if (!u.data.soulless) {
+      const x = u.pos.x, z = u.pos.z, ctx = this.ctx;
+      for (let i = 0; i < 26; i++) ctx.skills.after(0.6 + i * 0.09, () => {
+        const w = Math.sin(i * 0.7) * 0.6;
+        ctx.particles.emit({ x: x + w, y: 1.5 + i * 0.25, z: z + Math.cos(i * 0.5) * 0.4, count: 2, speed: 0.2, up: 7, color: i % 3 ? 0x5a20a0 : 0x30ffc8, size: 0.35, size1: 0.05, life: 1.6, drag: 0 });
+      });
+    }
     this.bossActive = false;
     this.ctx.hud.setBoss(null);
     this.game.cameraCtl.setExtra(0);
@@ -281,7 +297,7 @@ export class Battle {
     ctx.audio.play('victory');
     ctx.hud.banner(`${this.chapter.name} 解放`, 'victory');
     this.game.autosave();
-    const result = { time, kos: ctx.combat.kos, maxCombo: ctx.combat.maxCombo, captures: this.stageCaptures, crystals: ctx.loot.crystalsGained + reward.boneCrystals, exp: reward.exp, first: first && !nm, level: prof.level, nightmare: nm, gems: this.gemsGained.slice(), nightmareUp, rune: runeGained, gemFirst, finale: !nm && first && !!this.chapter.final };
+    const result = { time, kos: ctx.combat.kos, maxCombo: ctx.combat.maxCombo, captures: this.stageCaptures, crystals: ctx.loot.crystalsGained + reward.boneCrystals, exp: reward.exp, first: first && !nm, level: prof.level, nightmare: nm, gems: this.gemsGained.slice(), nightmareUp, rune: runeGained, gemFirst, finale: !nm && first && !!this.chapter.final, falseEnding: !nm && first && !!this.chapter.falseEnding };
     setTimeout(() => { if (this.game.mode === this) this.game.hud.showResults(this, result); }, 2600); // 已離開此關卡時不再彈出
   }
 

@@ -35,7 +35,7 @@ export class MonsterViewer {
     if (this.group) this.scene.remove(this.group.root);
     const mats = factionMaterials(known ? 'friendly' : 'silhouette');
     this.group = MonsterFactory.buildGroup(data.model, mats);
-    const s = data.model === 'dragon' ? 0.55 : data.model === 'guardian' || data.model === 'minotaur' ? 0.85 : data.model === 'crystalSpider' ? 0.8 : data.model === 'eternalEmperor' ? 0.62 : 1;
+    const s = data.model === 'dragon' ? 0.55 : data.model === 'guardian' || data.model === 'minotaur' ? 0.85 : data.model === 'crystalSpider' ? 0.8 : data.model === 'eternalEmperor' ? 0.62 : data.model === 'chaosLord' ? 0.3 : data.model === 'abyssTentacle' ? 0.48 : 1;
     this.group.root.scale.setScalar(s * (advanced ? 1.08 : 1));
     this.scene.add(this.group.root);
     const h = this.group.def.height * s;
@@ -84,7 +84,10 @@ export class Bestiary {
     const prog = g.progression;
     if (!this.viewer) this.viewer = new MonsterViewer();
     if (opts.focusType) this.selected = opts.focusType;
-    const types = Object.keys(data.monsters);
+    const all = Object.keys(data.monsters).filter((t) => !data.monsters[t].hidden);
+    const types = all.filter((t) => !data.monsters[t].soulless);
+    // 混沌生物：沒有靈魂、無法收伏，遭遇後才會出現在圖鑑末尾
+    const chaos = all.filter((t) => data.monsters[t].soulless && prog.profile.seen[t]);
     container.innerHTML = `
       <div class="book">
         <div class="page left">
@@ -96,7 +99,7 @@ export class Bestiary {
               <span class="gem" style="background:${own ? r.color : '#222'}"></span>
               <span class="mn">${own ? m.name : '？？？'}</span>
               <span class="ml">${own ? `Lv.${own.level}` : (prog.profile.seen[t] ? '已遭遇' : '未知')}</span></div>`;
-          }).join('')}</div>
+          }).join('')}${chaos.length ? `<div class="mon-sep">混沌生物（無法收伏）</div>${chaos.map((t) => `<div class="mon-item chaos ${t === this.selected ? 'sel' : ''}" data-t="${t}"><span class="gem" style="background:${data.rarities.chaos.color}"></span><span class="mn">${data.monsters[t].name}</span><span class="ml">已遭遇</span></div>`).join('')}` : ''}</div>
         </div>
         <div class="page right"><div class="viewer-wrap"></div><div class="mon-detail"></div></div>
       </div>`;
@@ -117,6 +120,14 @@ export class Bestiary {
     const m = data.monsters[t];
     const own = prog.owned(t);
     const r = data.rarities[m.rarity];
+    if (m.soulless) {
+      this.viewer.show(t, m, true, false);
+      box.innerHTML = `<div class="md-name" style="color:${r.color}">${m.name}</div><div class="md-r">混沌生物・${m.role}</div>
+        <p class="lore">${m.lore}</p>
+        <ul class="md-skills">${m.skills.map((s) => `<li><b>${s.name}</b>：${s.desc}</li>`).join('')}</ul>
+        <div class="md-hint">混沌生物是混沌領主血肉的碎片，從來沒有靈魂——死靈法師無法收伏或召喚牠們。</div>`;
+      return;
+    }
     const st = own ? prog.summonStats(t) : null;
     this.viewer.show(t, m, !!own, st && st.advanced);
     if (!own) {

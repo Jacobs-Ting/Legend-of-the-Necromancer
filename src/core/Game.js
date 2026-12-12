@@ -193,6 +193,9 @@ export class Game {
     this.progression.sanitizeArmy();
     this.autosave();
     this.setMode(new NecromancerCastle(this));
+    // 舊存檔：已通關第五章但尚未看過「偽結局」時，補播一次並開放第六章
+    const p = this.progression.profile;
+    if (p.stages.ch5?.cleared && !p.falseEndingSeen) setTimeout(() => { if (this.mode instanceof NecromancerCastle && !this.hud.isBlocking()) this.menus.falseEnding(null); }, 900);
   }
   onStatsChanged() {
     const m = this.mode;

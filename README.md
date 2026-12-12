@@ -352,3 +352,12 @@ src/audio/             AudioManager
 - 全遊戲使用 `src/assets/bgm_empire_of_perpetual_night.mp3`（Empire of Perpetual Night，128 kbps，建置時內嵌進 index.html），由 `src/audio/AudioManager.js` 播放：循環播放、換場景淡入淡出並從頭播放，戰鬥中 Boss 出場不中斷，音量跟隨設定中的「背景音樂」。
 - 要換曲子：替換這個 mp3（或改 AudioManager 開頭的 import），重新 `npm run build`。`TRACK_LEVEL` 可調整音樂整體音量。
 - 若音樂檔無法播放，會自動退回原本程序化的管風琴音樂。
+
+## 第六章：終結之地（真結局）
+- 劇情：第五章擊敗魔皇後播放「偽結局」（`story.json` → `falseEnding`）：魔皇恢復清醒、揭露自己也是棋子並加入軍團，血月裂開露出異次元巨眼。已通關第五章的舊存檔進城堡時會自動補播一次（`profile.falseEndingSeen`）。第六章通關後播放真結局（`story.json` → `epilogue`），白骨王座的女主角檔案新增「真相」段落（`after: "ch6"`）。
+- 伏筆：前五章 Boss 倒下時會從體內飄出一縷紫黑色的混沌之絲（`Battle.onBossKilled`）。
+- 場景 `src/worlds/EndLands.js`：前五章土地碎片拼貼的漂浮大地、地面會轉動的眼睛、虛空碎島、天空巨眼（`setEyeOpen` 隨戰鬥睜開）、環繞決戰場的巨型觸手。
+- 混沌生物（`monsters.json` 中 `soulless: true`，無法收伏、不掉骸骨，圖鑑另列「混沌生物」區）：無貌者（死亡分裂 `splitInto`）、凝視之眼（`gazeBeam`）、低語祭司（`whisper` 強化治療同伴）、深淵觸手（`immobile` 固定不動，`tentacleLash` 拖拽）、混沌孵化囊（傳送門樣式 `hive`）。
+- 低語迴廊：前三章 Boss 的「混沌幻影」（關卡精英 `phantom: true`，半透明紫黑材質）。
+- 最終 Boss `src/entities/ChaosLordBoss.js`：門扉（摧毀 4 個混沌錨點）→ 降臨（深淵重砸、終焉凝視、空間撕裂、觸手橫掃）→ 吞魂（40%：吞下召喚魔物封入靈魂繭，25 秒內打破可讓召喚物歸來、女主角攻擊 +12%／個）→ 終幕（8%：魔皇擋下致命一擊，「萬魂歸葬」）。
+- 數值：`stages.json` 的 ch6 事件與 Boss `hpMult` / `atkMult`；深淵觸手精英使用 `rel: true`（以女主角位置為基準生成）。
