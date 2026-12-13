@@ -155,7 +155,7 @@ export class NecromancerCastle {
     col.addCircle(0, 0, 1.3);
     this.altar = altar;
     // 西側：魔物收藏大廳（台座）
-    const types = Object.keys(this.game.data.monsters.monsters).filter((t) => !this.game.data.monsters.monsters[t].soulless);
+    const types = Object.keys(this.game.data.monsters.monsters).filter((t) => !this.game.data.monsters.monsters[t].soulless && !this.game.data.monsters.monsters[t].uncapturable);
     this.pedestals = [];
     const pedMat = M.darkStone;
     types.forEach((t, i) => {

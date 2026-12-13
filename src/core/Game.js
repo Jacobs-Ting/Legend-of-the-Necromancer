@@ -186,6 +186,13 @@ export class Game {
   startStage(id, opts = {}) {
     const ch = this.data.stages.chapters.find((c) => c.id === id);
     if (!ch || !ch.implemented || !WorldManager.has(ch.world)) { this.hud.toast('此關卡尚未實作', 'warn'); return; }
+    // 第七章：第一次進入時先播放開場過場（亡靈戰場）
+    const seen = this.progression.profile.endingsSeen || {};
+    if (ch.introSlides && !opts.nightmare && !opts._introDone && !seen[ch.introSlides]) {
+      this.menus.closePanel(true);
+      this.menus.storySlides(ch.introSlides, () => this.startStage(id, { ...opts, _introDone: true }));
+      return;
+    }
     this.progression.sanitizeArmy();
     this.setMode(new Battle(this, ch, opts));
   }
@@ -193,9 +200,12 @@ export class Game {
     this.progression.sanitizeArmy();
     this.autosave();
     this.setMode(new NecromancerCastle(this));
-    // 舊存檔：已通關第五章但尚未看過「偽結局」時，補播一次並開放第六章
+    // 舊存檔：已通關某章但尚未看過該章的結局過場時，補播最新的一段（第五章偽結局／第六章結局）
     const p = this.progression.profile;
-    if (p.stages.ch5?.cleared && !p.falseEndingSeen) setTimeout(() => { if (this.mode instanceof NecromancerCastle && !this.hud.isBlocking()) this.menus.falseEnding(null); }, 900);
+    const seen = p.endingsSeen || {};
+    if (p.falseEndingSeen) seen.falseEnding = true;
+    const pending = this.data.stages.chapters.filter((c) => c.endingSlides && p.stages[c.id]?.cleared && !seen[c.endingSlides]).pop();
+    if (pending) setTimeout(() => { if (this.mode instanceof NecromancerCastle && !this.hud.isBlocking()) this.menus.storySlides(pending.endingSlides, null); }, 900);
   }
   onStatsChanged() {
     const m = this.mode;

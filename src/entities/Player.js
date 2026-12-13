@@ -19,6 +19,12 @@ export class Player {
     this.root = c.root;
     scene.add(this.root);
     this.weaponJoint = c.joints[c.def.index.weapon];
+    this.handL = c.joints[c.def.index.handL];
+    this.root.scale.setScalar(1.18); // 俯視鏡頭下放大一點，輪廓更清楚
+    // 柔和的紫色靈光：讓深色禮服在暗色地面上也看得出輪廓
+    this.aura = new THREE.PointLight(0xa070ff, 3.2, 5.5, 1.6);
+    this.aura.position.set(0, 1.6, 0.6);
+    this.root.add(this.aura);
     this.pos = this.root.position;
     this.radius = 0.45;
     this.yaw = Math.PI;
@@ -320,6 +326,13 @@ export class Player {
       const t = this.weapon.group.matrixWorld;
       ctx.particles.emit({ x: t.elements[12], y: t.elements[13] + 1.0, z: t.elements[14], count: 1, radius: 0.5, speed: 0.4, up: 0.8, color: this.weaponColor, size: 0.3, life: 0.6 });
     }
+    // ---- 左手掌心的紫色魂火（立繪中的魂火）
+    this.flameT = (this.flameT || 0) - dt;
+    if (this.flameT <= 0 && this.alive) {
+      this.flameT = 0.06;
+      this.handL.getWorldPosition(_tip);
+      ctx.particles.emit({ x: _tip.x, y: _tip.y - 0.08, z: _tip.z, count: 1, radius: 0.04, speed: 0.15, up: 1.1, color: Math.random() < 0.7 ? 0xb060ff : 0xe0b0ff, size: 0.16, size1: 0.02, life: 0.45, drag: 0.3 });
+    }
     // ---- 環繞魔法粒子
     this.particleT -= dt;
     if (this.particleT <= 0 && this.state !== 'charge') {
@@ -389,7 +402,14 @@ export class Player {
     }
     // 受擊閃光：調整主材質發光
     const em = this.flash;
-    this.model.materials.cloth.emissive.setRGB(em * 0.8, 0, 0);
+    const gm = this.model.materials.gown;
+    if (em > 0 || this._flashing) {
+      // 受擊時禮服泛紅；結束後恢復原本的微光
+      gm.emissive.setRGB(0.11 + em * 0.8, 0.04, 0.17 * (1 - em));
+      gm.emissiveIntensity = em > 0 ? 1 : 0.6;
+      this._flashing = em > 0;
+      if (!this._flashing) gm.emissive.setHex(0x24103a);
+    }
   }
   dispose() {
     this.scene.remove(this.root);

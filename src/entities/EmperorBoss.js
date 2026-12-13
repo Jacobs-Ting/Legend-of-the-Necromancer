@@ -47,12 +47,12 @@ export class EmperorBoss extends Boss {
         this._beginAct('summon', 1.5, 'cast', (k, first) => {
           if (first) { ctx.audio.play('roar', { big: true }); ctx.cameraCtl.shake(0.5); ctx.magic.circle({ x: this.pos.x, z: this.pos.z, radius: 8, duration: 1.5, color: 'red', spin: 2 }); }
         }, () => {
-          const list = second ? ['imperialGuard', 'imperialGuard', 'bloodArbalest', 'lavaFiend', 'bloodArbalest', 'imperialGuard'] : ['imperialGuard', 'bloodArbalest', 'imperialGuard', 'bloodArbalest', 'skeleton', 'skeleton'];
+          const list = this.summonList(second);
           list.forEach((t, i) => {
             const a = (i / list.length) * Math.PI * 2;
             ctx.spawn.spawnEnemy(t, this.pos.x + Math.cos(a) * 8, this.pos.z + Math.sin(a) * 8, { aggro: true });
           });
-          ctx.hud.toast(second ? '魔皇號令：禁衛軍，誓死護駕！' : '魔皇召來了皇家禁衛！', 'warn');
+          ctx.hud.toast(this.summonToast(second), 'warn');
         }, 0.7);
       } else if (!this.nightDone && hpK < 0.5) {
         this._eternalNight();
@@ -120,6 +120,11 @@ export class EmperorBoss extends Boss {
     if (this.state === 'night' || this.state === 'stunned') ctx.collision.resolve(this.pos, this.radius);
     else this.physics(dt, ctx.collision);
   }
+  // 可由子類別（第七章：千年前的魔皇）覆寫
+  summonList(second) { return second ? ['imperialGuard', 'imperialGuard', 'bloodArbalest', 'lavaFiend', 'bloodArbalest', 'imperialGuard'] : ['imperialGuard', 'bloodArbalest', 'imperialGuard', 'bloodArbalest', 'skeleton', 'skeleton']; }
+  summonToast(second) { return second ? '魔皇號令：禁衛軍，誓死護駕！' : '魔皇召來了皇家禁衛！'; }
+  nightCenter() { return { x: THRONE.x, z: THRONE.z, ax: ARENA.x, az: ARENA.z }; }
+  nightText() { return { banner: '永夜降臨', toast: '魔皇展開了永夜護盾！30 秒內摧毀 4 座血月結晶' }; }
   /** 魔劍橫斬：前方扇形 */
   _swing() {
     const ctx = this.ctx, yaw = this.yaw;
@@ -138,19 +143,21 @@ export class EmperorBoss extends Boss {
     this.setState('night');
     this.setAnim('cast');
     ctx.particles.emit({ x: this.pos.x, y: 2, z: this.pos.z, count: 60, radius: 1.5, speed: 6, up: 2, color: 0xc01030, size: 0.6, life: 0.7 });
-    this.pos.x = THRONE.x; this.pos.z = THRONE.z;
+    const nc = this.nightCenter();
+    this.pos.x = nc.x; this.pos.z = nc.z;
     this.yaw = 0;
     ctx.particles.emit({ x: this.pos.x, y: 2, z: this.pos.z, count: 60, radius: 1.5, speed: 6, up: 2, color: 0xc01030, size: 0.6, life: 0.7 });
     ctx.battle.nightDark = 0.8;
-    ctx.hud.banner('永夜降臨', 'boss');
-    ctx.hud.toast('魔皇展開了永夜護盾！30 秒內摧毀 4 座血月結晶', 'warn');
+    const nt = this.nightText();
+    ctx.hud.banner(nt.banner, 'boss');
+    ctx.hud.toast(nt.toast, 'warn');
     ctx.audio.play('roar', { big: true });
     ctx.cameraCtl.shake(1.0);
     const shards = [];
     const hp = 500;
     for (let i = 0; i < 4; i++) {
       const a = Math.PI / 4 + (i / 4) * Math.PI * 2;
-      const x = ARENA.x + Math.cos(a) * 12, z = ARENA.z + Math.sin(a) * 10;
+      const x = nc.ax + Math.cos(a) * 12, z = nc.az + Math.sin(a) * 10;
       ctx.spawn.makePortal(x, z, hp, 'bloodCrystal');
       const u = ctx.spawn.portals[ctx.spawn.portals.length - 1];
       u.spawnT = Infinity; // 結晶不會生成魔物

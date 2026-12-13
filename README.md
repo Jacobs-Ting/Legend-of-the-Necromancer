@@ -361,3 +361,16 @@ src/audio/             AudioManager
 - 低語迴廊：前三章 Boss 的「混沌幻影」（關卡精英 `phantom: true`，半透明紫黑材質）。
 - 最終 Boss `src/entities/ChaosLordBoss.js`：門扉（摧毀 4 個混沌錨點）→ 降臨（深淵重砸、終焉凝視、空間撕裂、觸手橫掃）→ 吞魂（40%：吞下召喚魔物封入靈魂繭，25 秒內打破可讓召喚物歸來、女主角攻擊 +12%／個）→ 終幕（8%：魔皇擋下致命一擊，「萬魂歸葬」）。
 - 數值：`stages.json` 的 ch6 事件與 Boss `hpMult` / `atkMult`；深淵觸手精英使用 `rel: true`（以女主角位置為基準生成）。
+
+## 第七章：亡靈戰場（最終章・閉環結局）
+- 劇情流程：第六章改為懸念結局（`story.json` → `ch6Ending`：巨眼碎片飄回裂隙、「只要那道詛咒還在，我就不會死」），結尾開放第七章。第一次進入第七章播放開場過場（`ch7Intro`，玩家撰寫的「再次踏入亡靈戰場」）。第七章通關播放閉環真結局（`epilogue`）。
+- 章節結局過場統一由 `stages.json` 的 `endingSlides`／`endingNote` 指定，播放紀錄在存檔 `endingsSeen`；舊存檔進城堡時會補播最新一段未看過的結局。
+- 場景 `src/worlds/UndeadBattlefield.js`：血月下的平原、西側骨之軍團陣地（白骨圖騰、骸骨祭壇、白旗）、東側血之軍團陣地（帝國營帳、血旗、血池、火盆）、中央焦土（長矛、盾牌、投石器殘骸、燃燒戰車）、誓約之丘（立石環＋誓約石台）；掙扎爬行的骷髏、垂死哀鳴的幽靈、奄奄一息的巨龍。
+- 兩大死靈軍團：關卡資料的魔物類型可寫成「類型@色調」（`skeleton@ancient`、`imperialGuard@blood`），共用既有模型、換陣營材質（`Materials.js` 的 ancient / blood / living / pastSelena）。
+- 記憶碎片：戰場上 12 枚，靠近即拾取，內容在 `story.json` → `warFragments`，收錄於白骨王座「亡靈大戰戰史」（存檔 `warChronicle`）。
+- 劇情字幕：`hud.say(名字, 台詞, 秒數)`；關卡事件的 `narration` 會在事件開始時播放魔皇的回憶。Boss 被擊敗時播放 `monsters.json` 的 `defeatLines`。
+- Boss：
+  - 千年前的瑟蕾娜 `src/entities/PastSerenaBoss.js`（女主角骨架＋內建骨鐮的鏡像戰，沒有寶石流派）：白骨三連斬、魂步斬、死神迴旋、亡者之潮、號令古代骨之軍團；50% 骨之壁壘（3 座白骨圖騰，28 秒）。
+  - 千年前的魔皇 `src/entities/PastEmperorBoss.js`（繼承第五章魔皇）：血之死靈法師，50% 血之復甦（4 座血之祭壇＋持續喚起血之軍團）。
+  - 混沌領主（`variant: "past"`）：同第六章四階段，終幕改為閉環——瑟蕾娜以自己的靈魂為鎖封住混沌領主。
+- 千年前的兩人與混沌生物都無法收伏（`uncapturable` / `soulless`），圖鑑列在「無法收伏的存在」。

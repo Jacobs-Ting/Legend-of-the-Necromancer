@@ -811,7 +811,7 @@
         "mpCost": 90,
         "cooldown": 45
       },
-      "lore": "以整座帝國的靈魂換來血月的不死皇帝。千年前，他被死靈法師瑟蕾娜封印在王座之下，臨終前以詛咒讓她沉睡千年。如今封印鬆動，他與血月一同歸來，等著與宿敵再次對決。只是在他赤紅的雙眼深處，似乎總有一縷不屬於他的紫黑色光芒。"
+      "lore": "以整座帝國的靈魂換來血月的不死皇帝。千年前，他被死靈法師瑟蕾娜封印在王座之下，臨終前以詛咒讓她沉睡千年。如今封印鬆動，他與血月一同歸來，等著與宿敵再次對決。只是在他赤紅的雙眼深處，似乎總有一縷不屬於他的紫黑色光芒。 世人只知道他是不死皇帝，卻很少人記得：他的本質和瑟蕾娜一樣是死靈法師——以鮮血與支配驅使亡者的「血之死靈術」。"
     },
     "faceless": {
       "name": "無貌者",
@@ -1033,6 +1033,145 @@
       "soulCost": 0,
       "boneDropRate": 0,
       "soulless": true
+    },
+    "pastSelena": {
+      "name": "千年前的瑟蕾娜",
+      "rarity": "mythic",
+      "role": "骨之死靈法師",
+      "roleKey": "melee",
+      "model": "pastSelena",
+      "projColor": "#ffe090",
+      "hp": 3000,
+      "atk": 150,
+      "speed": 5.6,
+      "radius": 0.6,
+      "scale": 1.35,
+      "attackRange": 2.6,
+      "attackCooldown": 1.2,
+      "detectRange": 40,
+      "exp": 1600,
+      "unlockLevel": 99,
+      "soulCost": 0,
+      "boneDropRate": 0,
+      "noBones": true,
+      "hidden": false,
+      "soulless": false,
+      "uncapturable": true,
+      "skills": [
+        {
+          "id": "boneCombo",
+          "name": "白骨三連斬",
+          "desc": "骨鐮連續斬擊前方。",
+          "cooldown": 2,
+          "mult": 0.6
+        },
+        {
+          "id": "phantomDash",
+          "name": "魂步斬",
+          "desc": "化為魂影突進，斬過路徑上的一切。",
+          "cooldown": 6,
+          "mult": 1.0
+        },
+        {
+          "id": "reaperSpin",
+          "name": "死神迴旋",
+          "desc": "蓄力後以骨鐮迴旋橫掃周圍。",
+          "cooldown": 8,
+          "mult": 1.3
+        },
+        {
+          "id": "tideOfDead",
+          "name": "亡者之潮",
+          "desc": "喚起三道向外擴散的白骨之潮。",
+          "cooldown": 15,
+          "mult": 1.0
+        },
+        {
+          "id": "boneBastion",
+          "name": "骨之壁壘",
+          "desc": "以三座白骨圖騰展開壁壘，並號令古代軍團。",
+          "cooldown": 0,
+          "mult": 0
+        }
+      ],
+      "lore": "千年前、全盛時期的白骨女王。她以骨之死靈術號令亡者，和魔皇在亡靈戰場上對峙了整整一夜。此時的她還不知道寶石流派為何物——那是千年後的她，在一次次戰鬥中才領悟的力量。",
+      "defeatLines": [
+        [
+          "千年前的瑟蕾娜",
+          "……原來，我會變成這樣的人。",
+          4
+        ],
+        [
+          "瑟蕾娜",
+          "不。只要今晚妳不必犧牲自己，妳會變成更好的人。",
+          4.5
+        ]
+      ]
+    },
+    "pastEmperor": {
+      "name": "千年前的魔皇",
+      "rarity": "mythic",
+      "unlockLevel": 99,
+      "soulCost": 0,
+      "role": "血之死靈法師",
+      "roleKey": "melee",
+      "model": "eternalEmperor",
+      "projColor": "#ff2040",
+      "hp": 3000,
+      "atk": 170,
+      "speed": 4.6,
+      "radius": 1.0,
+      "scale": 2.0,
+      "attackRange": 3.4,
+      "attackCooldown": 1.6,
+      "detectRange": 24,
+      "exp": 1200,
+      "boneDropRate": 0,
+      "skills": [
+        {
+          "id": "royalCleave",
+          "name": "皇權三連斬",
+          "desc": "以血月魔劍連續斬擊前方三次。",
+          "cooldown": 6,
+          "mult": 1.1
+        },
+        {
+          "id": "crimsonJudgment",
+          "name": "血月審判",
+          "desc": "自血月降下數道血色光柱。",
+          "cooldown": 10,
+          "mult": 1.3
+        },
+        {
+          "id": "imperialCharge",
+          "name": "王權衝鋒",
+          "desc": "沿直線突進，貫穿並擊飛路徑上的敵人。",
+          "cooldown": 12,
+          "mult": 1.8
+        },
+        {
+          "id": "eternalNight",
+          "name": "永夜降臨",
+          "desc": "召喚永夜之力：周圍敵人受到持續傷害並減速。",
+          "cooldown": 20,
+          "mult": 0.5
+        }
+      ],
+      "lore": "尚未成為不死者的皇帝——當時世上最強的血之死靈法師。他以鮮血與血月驅使亡者，和瑟蕾娜的骨之死靈術正面對決。在亡靈戰場的這一夜，他第一次聽見了那個來自裂隙的低語。",
+      "noBones": true,
+      "uncapturable": true,
+      "defeatLines": [
+        [
+          "千年前的魔皇",
+          "那個聲音……原來一直在騙我……",
+          4
+        ],
+        [
+          "永夜魔皇",
+          "活下去吧。這一次，別再聽它的。",
+          4
+        ]
+      ]
     }
   }
 }

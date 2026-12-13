@@ -1,6 +1,7 @@
 // 八種魔物的程序化 3D 骨架模型與動畫
 import * as THREE from 'three';
 import { RigDef } from './Rig.js';
+import { pastSelenaRig } from './CharacterFactory.js';
 import { G, T, merge, boneSeg, skullGeo, eyePair, ribCage, pelvisGeo, curvedBlade, straightBlade, featherFan, membrane } from './geo.js';
 
 const PI = Math.PI;
@@ -1243,7 +1244,7 @@ function chaosLord() {
   return r.finalize();
 }
 
-const builders = { skeleton, hound, ghoul, lich, guardian, minotaur, angel, dragon, plagueDoctor, plagueWitch, gargoyle, archangel, lavaFiend, crystalSpider, bloodArbalest, imperialGuard, eternalEmperor, faceless, gazer, cultist, abyssTentacle, chaosLord };
+const builders = { skeleton, hound, ghoul, lich, guardian, minotaur, angel, dragon, plagueDoctor, plagueWitch, gargoyle, archangel, lavaFiend, crystalSpider, bloodArbalest, imperialGuard, eternalEmperor, faceless, gazer, cultist, abyssTentacle, chaosLord, pastSelena: () => pastSelenaRig() };
 const cache = {};
 
 export const MonsterFactory = {

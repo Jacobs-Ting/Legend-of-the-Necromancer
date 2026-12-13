@@ -25,12 +25,17 @@ export class ChaosLordBoss extends Boss {
     this.souls = 0;
     this.enraged = false;
     this._onActEnd = null;
+    this.variant = null;
+    this.A = ARENA;
     return this;
   }
-  get world() { return this.ctx.world; }
+  /** 'past'：第七章「詛咒之夜」——千年前的混沌領主，終幕為閉環結局 */
+  setVariant(v) { this.variant = v; }
+  get world() { return this.ctx.world || {}; }
 
   update(dt, ctx, think) {
     this.ctx = ctx;
+    this.A = (ctx.world && ctx.world.arena) || ARENA;
     if (this.dying) {
       // 混沌領主沉回裂隙：死亡動畫較長
       this.deathT += dt;
@@ -84,7 +89,7 @@ export class ChaosLordBoss extends Boss {
     const ty = this.phaseId === 'gate' ? SINK : 0;
     this.y += (ty - this.y) * Math.min(1, dt * 0.9);
     ctx.collision.resolve(this.pos, 0.1);
-    this.pos.x = ARENA.x; this.pos.z = ARENA.z - 4;
+    this.pos.x = this.A.x; this.pos.z = this.A.z - 4;
   }
 
   // ================================================================ 階段
@@ -105,7 +110,7 @@ export class ChaosLordBoss extends Boss {
         const list = second ? ['faceless', 'gazer', 'cultist', 'faceless', 'gazer', 'faceless'] : ['faceless', 'faceless', 'gazer', 'cultist'];
         list.forEach((t, i) => {
           const a = (i / list.length) * Math.PI * 2;
-          ctx.spawn.spawnEnemy(t, ARENA.x + Math.cos(a) * 12, ARENA.z + Math.sin(a) * 10, { aggro: true });
+          ctx.spawn.spawnEnemy(t, this.A.x + Math.cos(a) * 12, this.A.z + Math.sin(a) * 10, { aggro: true });
         });
         ctx.hud.toast(second ? '混沌領主撕開了更多的血肉碎片！' : '混沌領主的血肉化為無貌者！', 'warn');
       }, 0.7);
@@ -150,12 +155,12 @@ export class ChaosLordBoss extends Boss {
   // ---------------------------------------------------------------- 一、門扉
   _beginGate() {
     const ctx = this.ctx;
-    ctx.collision.addCircle(ARENA.x, ARENA.z - 4, 2.6);
+    ctx.collision.addCircle(this.A.x, this.A.z - 4, 2.6);
     ctx.hud.banner('門扉：混沌領主', 'boss');
     ctx.hud.toast('混沌領主仍被束縛在裂隙中——摧毀 4 個混沌錨點，把牠拉進這個世界！', 'warn');
     for (let i = 0; i < 4; i++) {
       const a = Math.PI / 4 + (i / 4) * Math.PI * 2;
-      const x = ARENA.x + Math.cos(a) * 14, z = ARENA.z + Math.sin(a) * 12;
+      const x = this.A.x + Math.cos(a) * 14, z = this.A.z + Math.sin(a) * 12;
       ctx.spawn.makePortal(x, z, 620, 'anchor');
       const u = ctx.spawn.portals[ctx.spawn.portals.length - 1];
       u.spawnT = Infinity; u.bossShard = true;
@@ -297,10 +302,10 @@ export class ChaosLordBoss extends Boss {
     }
     for (let i = spots.length; i < 4; i++) {
       const a = Math.PI / 4 + (i / 4) * Math.PI * 2;
-      spots.push({ x: ARENA.x + Math.cos(a) * 11, z: ARENA.z + Math.sin(a) * 9, type: null });
+      spots.push({ x: this.A.x + Math.cos(a) * 11, z: this.A.z + Math.sin(a) * 9, type: null });
     }
     this.cocoons = spots.map((sp) => {
-      const x = Math.max(ARENA.x - 18, Math.min(ARENA.x + 18, sp.x)), z = Math.max(ARENA.z - 16, Math.min(ARENA.z + 16, sp.z));
+      const x = Math.max(this.A.x - 18, Math.min(this.A.x + 18, sp.x)), z = Math.max(this.A.z - 16, Math.min(this.A.z + 16, sp.z));
       ctx.spawn.makePortal(x, z, 340, 'cocoon');
       const u = ctx.spawn.portals[ctx.spawn.portals.length - 1];
       u.spawnT = Infinity; u.bossShard = true; u.soulType = sp.type;
@@ -381,7 +386,10 @@ export class ChaosLordBoss extends Boss {
     ctx.spawn.queue.length = 0;
     for (const e of ctx.enemies) if (e !== this && !e.dying && e.alive) { e.hp = 0; ctx.combat.kill(e, null); }
     ctx.battle.nightDark = 0.5;
-    ctx.hud.banner('混沌領主：「靈魂……全部……都是我的！」', 'boss');
+    if (this.variant === 'past') {
+      ctx.hud.banner('混沌領主：「沒有詛咒……那就由我親手刻下！」', 'boss');
+      ctx.hud.say('混沌領主', '兩個死靈法師的靈魂……今晚，我一定要得到！', 4);
+    } else ctx.hud.banner('混沌領主：「靈魂……全部……都是我的！」', 'boss');
   }
   _finaleTick(dt) {
     const ctx = this.ctx, p = ctx.player, F = this.fin;
@@ -422,12 +430,19 @@ export class ChaosLordBoss extends Boss {
       ctx.cameraCtl.shake(1.0);
     });
     step(3, 5.8, () => {
+      if (this.variant === 'past') {
+        ctx.hud.banner('瑟蕾娜：「這一次，由我來當鎖。」', 'ultimate');
+        ctx.hud.say('瑟蕾娜', '鎖住的不是你，也不是我——是牠。', 4);
+        ctx.audio.play('choir');
+        ctx.battle.nightDark = 0.85;
+        return;
+      }
       ctx.hud.banner('瑟蕾娜：「萬魂歸葬。」', 'ultimate');
       ctx.audio.play('choir');
       ctx.battle.nightDark = 0.85;
     });
     // 萬魂歸葬：四面八方的亡魂匯聚成光柱貫穿巨眼
-    if (F.step >= 4 && F.t < 9.5) {
+    if (F.step >= 4 && F.t < 9.5 && this.variant !== 'past') {
       if (Math.random() < dt * 30) {
         const a = Math.random() * Math.PI * 2, r = 18 + Math.random() * 10;
         const sx = this.pos.x + Math.cos(a) * r, sz = this.pos.z + Math.sin(a) * r;
@@ -435,6 +450,20 @@ export class ChaosLordBoss extends Boss {
       }
     }
     step(4, 7.2, () => {
+      if (this.variant === 'past') {
+        // 閉環：白金色的鎖鏈從誓約之丘的立石射向混沌領主
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2, R = this.A.r || 20;
+          const sx = this.A.x + Math.cos(a) * R, sz = this.A.z + Math.sin(a) * R;
+          for (let j = 0; j < 14; j++) { const f = j / 14; ctx.particles.emit({ x: sx + (this.pos.x - sx) * f, y: 2 + f * 3, z: sz + (this.pos.z - sz) * f, count: 2, speed: 0.2, up: 0.1, color: j % 2 ? 0xfff0c0 : 0xffd870, size: 0.5, life: 1.6, drag: 0 }); }
+          ctx.magic.beam({ x: sx, z: sz, radius: 0.7, height: 14, duration: 2.2, color: 0xffe8a0 });
+        }
+        ctx.magic.beam({ x: this.pos.x, z: this.pos.z, radius: 4, height: 40, duration: 2.4, color: 0xffe8a0 });
+        ctx.slashes.spawn({ x: this.pos.x, y: 0.5, z: this.pos.z, radius: 2, ring: true, grow: 24, color: 0xffe8a0, duration: 1.2 });
+        ctx.audio.play('ultimate'); ctx.audio.play('explode');
+        ctx.cameraCtl.shake(1.6);
+        return;
+      }
       ctx.magic.beam({ x: this.pos.x, z: this.pos.z, radius: 4, height: 40, duration: 2.4, color: 0xb060ff });
       ctx.slashes.spawn({ x: this.pos.x, y: 0.5, z: this.pos.z, radius: 2, ring: true, grow: 30, color: 0xb060ff, duration: 1.2 });
       ctx.particles.emit({ x: this.pos.x, y: 4, z: this.pos.z, count: 200, radius: 3, speed: 16, up: 6, color: 0xd090ff, size: 0.8, life: 1.4 });

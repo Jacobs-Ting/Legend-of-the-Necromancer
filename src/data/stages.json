@@ -1341,7 +1341,8 @@
     "exp": 4500,
     "boneCrystals": 1000
    },
-   "falseEnding": true
+   "endingSlides": "falseEnding",
+   "endingNote": "永夜魔皇倒下了。但血月……並沒有消散——"
   },
   {
    "id": "ch6",
@@ -1611,7 +1612,8 @@
        -82
       ],
       "hpMult": 2.9,
-      "atkMult": 0.28
+      "atkMult": 0.28,
+      "variant": null
      },
      "ambient": {
       "density": 0.08,
@@ -1632,6 +1634,351 @@
    "reward": {
     "exp": 6000,
     "boneCrystals": 1400
+   },
+   "endingSlides": "ch6Ending",
+   "endingNote": "巨眼碎裂了。但牠……真的死了嗎——"
+  },
+  {
+   "id": "ch7",
+   "index": 7,
+   "name": "亡靈戰場",
+   "subtitle": "第七章",
+   "implemented": true,
+   "world": "undeadBattlefield",
+   "boss": "chaosLord",
+   "bossName": "混沌領主",
+   "desc": "千年前的亡靈大戰——兩大死靈法師的戰爭。回到詛咒發動的那一夜，親手擊敗千年前的自己與魔皇，讓那道詛咒從未發生。",
+   "enemyTypes": [
+    "skeleton@ancient",
+    "skeleton@blood",
+    "ghoul@ancient",
+    "bloodArbalest@blood"
+   ],
+   "introSlides": "ch7Intro",
+   "events": [
+    {
+     "id": "war1",
+     "banner": "亡靈大戰・開戰之夜",
+     "objective": "在骨之軍團與血之軍團的亂戰中站穩腳步（{k}/26）",
+     "narration": [
+      [
+       "永夜魔皇",
+       "這一夜……我第一次聽見那個聲音。",
+       5
+      ],
+      [
+       "瑟蕾娜",
+       "那就讓它成為最後一次。",
+       4
+      ]
+     ],
+     "spawn": [
+      {
+       "type": "skeleton@ancient",
+       "count": 3,
+       "at": [
+        -6,
+        40
+       ],
+       "spread": 3
+      },
+      {
+       "type": "imperialGuard@blood",
+       "count": 2,
+       "at": [
+        6,
+        38
+       ],
+       "spread": 2
+      },
+      {
+       "type": "bloodArbalest@blood",
+       "count": 1,
+       "at": [
+        8,
+        34
+       ],
+       "spread": 1
+      }
+     ],
+     "ambient": {
+      "density": 0.24,
+      "types": [
+       "skeleton@ancient",
+       "ghoul@ancient",
+       "skeleton@blood",
+       "bloodArbalest@blood"
+      ]
+     },
+     "complete": {
+      "kills": 26
+     }
+    },
+    {
+     "id": "rifts",
+     "banner": "時間裂隙",
+     "objective": "關閉混沌領主撕開的時間裂隙（{p}/3）",
+     "narration": [
+      [
+       "永夜魔皇",
+       "牠知道我們來了。牠想保住這條時間線。",
+       5
+      ]
+     ],
+     "portals": [
+      [
+       -14,
+       14
+      ],
+      [
+       14,
+       2
+      ],
+      [
+       -4,
+       -12
+      ]
+     ],
+     "portalHp": 600,
+     "portalStyle": "timeRift",
+     "portalTypes": [
+      "faceless",
+      "gazer",
+      "faceless"
+     ],
+     "ambient": {
+      "density": 0.18,
+      "types": [
+       "faceless",
+       "skeleton@ancient",
+       "skeleton@blood"
+      ]
+     },
+     "complete": {
+      "portals": 3
+     }
+    },
+    {
+     "id": "boneCharge",
+     "banner": "骨之軍團的衝鋒",
+     "objective": "突破西側的骨之軍團陣地（{k}/30）",
+     "narration": [
+      [
+       "永夜魔皇",
+       "那是妳的軍團。千年前，它們曾讓我的禁衛軍潰不成軍。",
+       5
+      ],
+      [
+       "瑟蕾娜",
+       "……我記得每一個。",
+       3.5
+      ]
+     ],
+     "surround": {
+      "types": [
+       "skeleton@ancient",
+       "ghoul@ancient",
+       "hound@ancient",
+       "lich@ancient"
+      ],
+      "count": 16,
+      "radius": 13
+     },
+     "ambient": {
+      "density": 0.3,
+      "types": [
+       "skeleton@ancient",
+       "ghoul@ancient",
+       "hound@ancient",
+       "lich@ancient"
+      ]
+     },
+     "complete": {
+      "kills": 30
+     }
+    },
+    {
+     "id": "bossSerena",
+     "banner": "白骨女王：千年前的瑟蕾娜",
+     "objective": "擊敗千年前的瑟蕾娜（不是殺死她——是阻止她）",
+     "narration": [
+      [
+       "千年前的瑟蕾娜",
+       "又一個魔皇的爪牙？……不對，妳的氣息……",
+       4
+      ],
+      [
+       "瑟蕾娜",
+       "對不起。今晚，我必須阻止妳。",
+       4
+      ]
+     ],
+     "boss": {
+      "type": "pastSelena",
+      "at": [
+       -34,
+       -6
+      ],
+      "hpMult": 2.3,
+      "atkMult": 0.3
+     },
+     "ambient": {
+      "density": 0.06,
+      "types": [
+       "skeleton@ancient"
+      ]
+     },
+     "complete": {
+      "boss": true
+     }
+    },
+    {
+     "id": "bloodRise",
+     "banner": "血月升起",
+     "objective": "擊敗血之軍團的指揮官（{e}/3）",
+     "narration": [
+      [
+       "永夜魔皇",
+       "血月升起的那一刻……我以為自己終於得到了力量。",
+       5
+      ]
+     ],
+     "elites": [
+      {
+       "type": "imperialGuard@blood",
+       "at": [
+        -7,
+        -8
+       ],
+       "hpMult": 2.2,
+       "atkMult": 0.9,
+       "rel": true
+      },
+      {
+       "type": "imperialGuard@blood",
+       "at": [
+        7,
+        -10
+       ],
+       "hpMult": 2.2,
+       "atkMult": 0.9,
+       "rel": true
+      },
+      {
+       "type": "imperialGuard@blood",
+       "at": [
+        0,
+        -15
+       ],
+       "hpMult": 2.2,
+       "atkMult": 0.9,
+       "rel": true
+      }
+     ],
+     "spawn": [
+      {
+       "type": "bloodArbalest@blood",
+       "count": 3,
+       "at": [
+        30,
+        -8
+       ],
+       "spread": 5
+      }
+     ],
+     "ambient": {
+      "density": 0.28,
+      "types": [
+       "skeleton@blood",
+       "bloodArbalest@blood",
+       "imperialGuard@blood",
+       "ghoul@blood"
+      ]
+     },
+     "complete": {
+      "elites": 3
+     }
+    },
+    {
+     "id": "bossEmperor",
+     "banner": "血之死靈法師：千年前的魔皇",
+     "objective": "擊敗千年前的魔皇",
+     "narration": [
+      [
+       "千年前的魔皇",
+       "闖入者……妳也想要這份力量嗎？",
+       4
+      ],
+      [
+       "永夜魔皇",
+       "那就是被低語迷惑的我……讓我親手斬斷它。",
+       5
+      ]
+     ],
+     "boss": {
+      "type": "pastEmperor",
+      "at": [
+       36,
+       -16
+      ],
+      "hpMult": 2.3,
+      "atkMult": 0.3
+     },
+     "ambient": {
+      "density": 0.06,
+      "types": [
+       "skeleton@blood"
+      ]
+     },
+     "complete": {
+      "boss": true
+     }
+    },
+    {
+     "id": "curseNight",
+     "banner": "詛咒之夜",
+     "objective": "在誓約之丘擊敗混沌領主（摧毀錨點把牠拉出裂隙；吞魂時打破靈魂繭）",
+     "narration": [
+      [
+       "混沌領主",
+       "你們以為，改寫歷史就能擺脫我？",
+       4
+      ],
+      [
+       "瑟蕾娜",
+       "不。我們是來結束它的。",
+       4
+      ]
+     ],
+     "boss": {
+      "type": "chaosLord",
+      "at": [
+       0,
+       -76
+      ],
+      "hpMult": 2.4,
+      "atkMult": 0.27,
+      "variant": "past"
+     },
+     "ambient": {
+      "density": 0.06,
+      "types": [
+       "faceless",
+       "gazer"
+      ]
+     },
+     "complete": {
+      "boss": true
+     }
+    }
+   ],
+   "start": [
+    0,
+    52
+   ],
+   "reward": {
+    "exp": 8000,
+    "boneCrystals": 1800
    },
    "final": true
   }

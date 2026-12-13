@@ -85,9 +85,9 @@ export class Bestiary {
     if (!this.viewer) this.viewer = new MonsterViewer();
     if (opts.focusType) this.selected = opts.focusType;
     const all = Object.keys(data.monsters).filter((t) => !data.monsters[t].hidden);
-    const types = all.filter((t) => !data.monsters[t].soulless);
-    // 混沌生物：沒有靈魂、無法收伏，遭遇後才會出現在圖鑑末尾
-    const chaos = all.filter((t) => data.monsters[t].soulless && prog.profile.seen[t]);
+    const types = all.filter((t) => !data.monsters[t].soulless && !data.monsters[t].uncapturable);
+    // 混沌生物與千年前的兩大死靈法師：無法收伏，遭遇後才會出現在圖鑑末尾
+    const chaos = all.filter((t) => (data.monsters[t].soulless || data.monsters[t].uncapturable) && prog.profile.seen[t]);
     container.innerHTML = `
       <div class="book">
         <div class="page left">
@@ -99,7 +99,7 @@ export class Bestiary {
               <span class="gem" style="background:${own ? r.color : '#222'}"></span>
               <span class="mn">${own ? m.name : '？？？'}</span>
               <span class="ml">${own ? `Lv.${own.level}` : (prog.profile.seen[t] ? '已遭遇' : '未知')}</span></div>`;
-          }).join('')}${chaos.length ? `<div class="mon-sep">混沌生物（無法收伏）</div>${chaos.map((t) => `<div class="mon-item chaos ${t === this.selected ? 'sel' : ''}" data-t="${t}"><span class="gem" style="background:${data.rarities.chaos.color}"></span><span class="mn">${data.monsters[t].name}</span><span class="ml">已遭遇</span></div>`).join('')}` : ''}</div>
+          }).join('')}${chaos.length ? `<div class="mon-sep">無法收伏的存在</div>${chaos.map((t) => `<div class="mon-item chaos ${t === this.selected ? 'sel' : ''}" data-t="${t}"><span class="gem" style="background:${data.rarities[data.monsters[t].rarity].color}"></span><span class="mn">${data.monsters[t].name}</span><span class="ml">已遭遇</span></div>`).join('')}` : ''}</div>
         </div>
         <div class="page right"><div class="viewer-wrap"></div><div class="mon-detail"></div></div>
       </div>`;
@@ -120,12 +120,12 @@ export class Bestiary {
     const m = data.monsters[t];
     const own = prog.owned(t);
     const r = data.rarities[m.rarity];
-    if (m.soulless) {
+    if (m.soulless || m.uncapturable) {
       this.viewer.show(t, m, true, false);
-      box.innerHTML = `<div class="md-name" style="color:${r.color}">${m.name}</div><div class="md-r">混沌生物・${m.role}</div>
+      box.innerHTML = `<div class="md-name" style="color:${r.color}">${m.name}</div><div class="md-r">${m.soulless ? '混沌生物' : '千年前・亡靈大戰'}・${m.role}</div>
         <p class="lore">${m.lore}</p>
         <ul class="md-skills">${m.skills.map((s) => `<li><b>${s.name}</b>：${s.desc}</li>`).join('')}</ul>
-        <div class="md-hint">混沌生物是混沌領主血肉的碎片，從來沒有靈魂——死靈法師無法收伏或召喚牠們。</div>`;
+        <div class="md-hint">${m.soulless ? '混沌生物是混沌領主血肉的碎片，從來沒有靈魂——死靈法師無法收伏或召喚牠們。' : '這是千年前的歷史本身。擊敗他們是為了改寫那一夜，而不是收伏——他們必須活下去。'}</div>`;
       return;
     }
     const st = own ? prog.summonStats(t) : null;

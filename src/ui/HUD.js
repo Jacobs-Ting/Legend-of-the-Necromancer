@@ -30,6 +30,7 @@ export class HUD {
   clear() {
     this.layer.innerHTML = '';
     this.overlay.innerHTML = '';
+    this._sayQ = []; this._saying = null;
     this.bannerBox.innerHTML = '';
     this.toastBox.innerHTML = '';
     for (const d of this.dmgActive) d.el.style.display = 'none';
@@ -348,6 +349,26 @@ export class HUD {
   }
   hurtFlash() { this._hurt = 0.6; }
   // ================================================================ 訊息
+  /** 劇情字幕：角色台詞或記憶碎片（同時只顯示一條，新的會排隊） */
+  say(name, text, dur = 5.5, kind = 'line') {
+    this._sayQ = this._sayQ || [];
+    this._sayQ.push({ name, text, dur, kind });
+    if (!this._saying) this._nextSay();
+  }
+  clearSay() {
+    this._sayQ = [];
+    if (this._saying) { this._saying.remove(); this._saying = null; }
+  }
+  _nextSay() {
+    const it = this._sayQ.shift();
+    if (!it) { this._saying = null; return; }
+    const b = el('div', 'say-box ' + it.kind);
+    b.innerHTML = `${it.name ? `<div class="say-name">${it.name}</div>` : ''}<div class="say-text">${it.text}</div>`;
+    this.overlay.appendChild(b);
+    this._saying = b;
+    setTimeout(() => b.classList.add('out'), it.dur * 1000);
+    setTimeout(() => { b.remove(); if (this._saying === b) this._nextSay(); }, it.dur * 1000 + 450);
+  }
   toast(text, type = 'info') {
     const now = performance.now();
     if (this._lastToast === text && now - this._lastToastT < 900) return;

@@ -28,6 +28,11 @@ export function baseMaterials() {
     feather: std(0x16121c, { roughness: 0.6, side: THREE.DoubleSide }),
     membrane: new THREE.MeshStandardMaterial({ color: 0x3a2050, roughness: 0.8, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false }),
     lips: std(0x5a2848, { roughness: 0.5 }),
+    // 女主角專用（依 Higgsfield 立繪重新設計）：深紫黑禮服帶微光，在暗色地面上仍看得出輪廓
+    gown: std(0x2e2040, { roughness: 0.75, side: THREE.DoubleSide, emissive: 0x24103a, emissiveIntensity: 0.6 }),
+    gownSheen: std(0x6a34a0, { roughness: 0.55, side: THREE.DoubleSide, emissive: 0x4a1a78, emissiveIntensity: 0.8 }),
+    hairS: std(0xf0f0fa, { roughness: 0.5, side: THREE.DoubleSide, emissive: 0x404058, emissiveIntensity: 0.45 }),
+    crownBone: std(0xc8b48a, { roughness: 0.45, metalness: 0.35, emissive: 0x2a2010, emissiveIntensity: 0.4 }),
     toxic: new THREE.MeshStandardMaterial({ color: 0x1a3008, emissive: 0x7dff3a, emissiveIntensity: 2.0, roughness: 0.4 }),
     plagueCloth: std(0x2c3328, { roughness: 0.95, side: THREE.DoubleSide }),
     oldLeather: std(0x3a2a1e, { roughness: 0.75 }),
@@ -78,6 +83,39 @@ export function factionMaterials(faction) {
     v.lava = new THREE.MeshStandardMaterial({ color: 0x240830, emissive: 0xb048ff, emissiveIntensity: 2.4, roughness: 0.5 });
     v.bloodGlow = new THREE.MeshStandardMaterial({ color: 0x200830, emissive: 0xc050ff, emissiveIntensity: 2.2 });
     v.crimson = new THREE.MeshStandardMaterial({ color: 0x3a1450, roughness: 0.85, side: THREE.DoubleSide });
+  }
+  if (faction === 'ancient' || faction === 'blood' || faction === 'living' || faction === 'pastSelena') {
+    // 第七章：千年前的兩大死靈軍團
+    const tint = (m, color, em, ei) => { const c = m.clone(); if (color != null) c.color = new THREE.Color(color); if (em != null) { c.emissive = new THREE.Color(em); c.emissiveIntensity = ei; } return c; };
+    if (faction === 'ancient') {
+      // 骨之軍團（千年前瑟蕾娜）：象牙金白的古代骸骨，金色魂火
+      for (const k of ['bone', 'boneDark', 'boneOld']) if (v[k]) v[k] = tint(v[k], 0xf0e4c0, 0x806020, 0.35);
+      for (const k of ['armor', 'iron', 'rust', 'plate', 'royalPlate']) if (v[k]) v[k] = tint(v[k], 0xb89850, 0x402800, 0.3);
+      for (const k of ['cloth', 'robe', 'cape']) if (v[k]) v[k] = tint(v[k], 0xe8e0d0, 0x403010, 0.2);
+      const g = new THREE.MeshStandardMaterial({ color: 0x302000, emissive: 0xffd870, emissiveIntensity: 2.4 });
+      v.eye = g; v.glow = g; v.soul = g;
+    } else if (faction === 'blood') {
+      // 血之軍團（千年前魔皇）：被血月浸染的亡者
+      for (const k of ['bone', 'boneDark', 'boneOld']) if (v[k]) v[k] = tint(v[k], 0xb07068, 0x400008, 0.4);
+      for (const k of ['armor', 'iron', 'rust', 'plate', 'royalPlate']) if (v[k]) v[k] = tint(v[k], 0x501018, 0x300004, 0.4);
+      for (const k of ['cloth', 'robe', 'cape']) if (v[k]) v[k] = tint(v[k], 0x6a0c14, 0x200002, 0.3);
+      const g = new THREE.MeshStandardMaterial({ color: 0x300000, emissive: 0xff2030, emissiveIntensity: 2.4 });
+      v.eye = g; v.glow = g; v.soul = g;
+    } else if (faction === 'living') {
+      // 千年前的魔皇：尚未成為不死者的血之死靈法師
+      for (const k of ['armor', 'iron', 'plate', 'royalPlate']) if (v[k]) v[k] = tint(v[k], 0x8a6a2a, 0x301800, 0.35);
+      for (const k of ['bone', 'boneDark']) if (v[k]) v[k] = tint(v[k], 0xd8b8a0, null, 0);
+      const g = new THREE.MeshStandardMaterial({ color: 0x300000, emissive: 0xff4030, emissiveIntensity: 2.6 });
+      v.eye = g; v.glow = g; v.bloodGlow = g;
+    } else {
+      // 千年前的瑟蕾娜：全盛時期的白骨女王（象牙白金禮服＋金色魂光）
+      v.clothPurple = tint(v.clothPurple, 0x3a2a50, 0x201030, 0.3);
+      v.gown = tint(v.gown, 0xd8ccb0, 0x302410, 0.35);
+      v.gownSheen = tint(v.gownSheen, 0xb8903a, 0x403008, 0.5);
+      v.crownBone = tint(v.crownBone, 0xf0d890, 0x604010, 0.6);
+      const g = new THREE.MeshStandardMaterial({ color: 0x302000, emissive: 0xffe090, emissiveIntensity: 2.6 });
+      v.eye = g; v.glow = g;
+    }
   }
   if (faction === 'phantom') {
     // 前代 Boss 的混沌幻影：半透明紫黑，雙眼泛著混沌黃綠光

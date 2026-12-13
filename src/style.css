@@ -460,3 +460,15 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 .35em; border: 1px sol
 /* ===== 第六章：混沌生物圖鑑 ===== */
 .mon-sep { margin: 10px 0 4px; padding-top: 6px; border-top: 1px solid rgba(48,255,200,.3); color: #30ffc8; font-size: 12px; letter-spacing: .2em; }
 .mon-item.chaos .mn { color: #9affe0; }
+/* ===== 第七章：劇情字幕／記憶碎片 ===== */
+.say-box { position: absolute; left: 50%; bottom: 17%; transform: translateX(-50%); min-width: 380px; max-width: min(720px, 80vw); padding: 12px 22px 14px; background: linear-gradient(180deg, rgba(10,6,16,.88), rgba(20,8,24,.92)); border: 1px solid rgba(200,160,255,.35); border-radius: 4px; box-shadow: 0 0 24px rgba(0,0,0,.6); animation: sayIn .35s ease-out both; pointer-events: none; z-index: 2; }
+.say-box.out { animation: sayOut .45s ease-in both; }
+.say-name { font-size: 12px; letter-spacing: .3em; color: #ff8070; margin-bottom: 4px; }
+.say-text { font-size: 16px; line-height: 1.7; color: #f0e8f4; letter-spacing: .05em; text-shadow: 0 1px 2px #000; }
+.say-box.memory { border-color: rgba(255,220,140,.5); background: linear-gradient(180deg, rgba(24,18,8,.9), rgba(12,8,4,.94)); }
+.say-box.memory .say-name { color: #ffd870; }
+.say-box.memory .say-text { font-size: 15px; font-style: italic; color: #f4ecd8; }
+@keyframes sayIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes sayOut { from { opacity: 1; } to { opacity: 0; } }
+.th-chron .tc-item { margin: 4px 0 8px; } .th-chron .tc-item b { color: #ffd870; font-size: 12.5px; } .th-chron .tc-item p { margin: 2px 0; font-size: 12px; color: #d8d0c0; font-style: italic; }
+.th-chron .tc-miss { color: #6a6070; font-size: 12px; }

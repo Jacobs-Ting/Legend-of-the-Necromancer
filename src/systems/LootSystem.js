@@ -54,7 +54,7 @@ export class LootSystem {
     const ev = ctx.spawn && ctx.spawn.event;
     if (ev && ev.complete && ev.complete.captures && !this.piles.length && !ctx.capture.rituals.length) chance = 1;
     // 混沌生物與幻影沒有靈魂：不會留下可收伏的骸骨
-    if (!u.data.soulless && !u.phantom && Math.random() < chance) this.drop(u.type, u.pos.x, u.pos.z, u.isBoss);
+    if (!u.data.soulless && !u.data.noBones && !u.phantom && Math.random() < chance) this.drop(u.type, u.pos.x, u.pos.z, u.isBoss);
     // 骨晶（鍛造材料）
     const cr = u.isBoss ? 120 : u.isElite ? 12 : 1 + (Math.random() < 0.35 ? 1 : 0);
     this.crystalsGained += cr;

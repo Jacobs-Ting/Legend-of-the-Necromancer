@@ -6,9 +6,11 @@ import { ArchangelBoss } from '../entities/ArchangelBoss.js';
 import { DragonBoss } from '../entities/DragonBoss.js';
 import { EmperorBoss } from '../entities/EmperorBoss.js';
 import { ChaosLordBoss } from '../entities/ChaosLordBoss.js';
+import { PastSerenaBoss } from '../entities/PastSerenaBoss.js';
+import { PastEmperorBoss } from '../entities/PastEmperorBoss.js';
 
 // Boss 種類對應的 AI 類別（新 Boss 在此註冊）
-const BOSS_CLASSES = { guardian: Boss, plagueWitch: WitchBoss, fallenArchangel: ArchangelBoss, dragon: DragonBoss, eternalEmperor: EmperorBoss, chaosLord: ChaosLordBoss };
+const BOSS_CLASSES = { guardian: Boss, plagueWitch: WitchBoss, fallenArchangel: ArchangelBoss, dragon: DragonBoss, eternalEmperor: EmperorBoss, chaosLord: ChaosLordBoss, pastSelena: PastSerenaBoss, pastEmperor: PastEmperorBoss };
 // 可破壞結構外觀（傳送門類事件）
 const PORTAL_STYLES = {
   cauldron: { name: '瘟疫煉鍋', build: () => GothicBuildingFactory.plagueCauldron() },
@@ -19,6 +21,8 @@ const PORTAL_STYLES = {
   hive: { name: '混沌孵化囊', build: () => GothicBuildingFactory.chaosHive() },
   anchor: { name: '混沌錨點', build: () => GothicBuildingFactory.chaosAnchor() },
   cocoon: { name: '靈魂繭', build: () => GothicBuildingFactory.soulCocoon() },
+  boneTotem: { name: '白骨圖騰', build: () => GothicBuildingFactory.boneTotem() },
+  timeRift: { name: '時間裂隙', build: () => GothicBuildingFactory.timeRift() },
 };
 import { Unit } from '../entities/Unit.js';
 import { GothicBuildingFactory } from '../models/GothicBuildingFactory.js';
@@ -41,6 +45,9 @@ export class SpawnSystem {
 
   spawnEnemy(type, x, z, opts = {}) {
     const ctx = this.ctx;
+    // 「類型@色調」：第七章的骨之軍團（ancient）與血之軍團（blood）共用既有模型，只換陣營材質
+    let tint = opts.tint || null;
+    if (type.includes('@')) { const sp = type.split('@'); type = sp[0]; tint = sp[1]; }
     const data = ctx.data.monsters.monsters[type];
     const e = opts.boss ? new (BOSS_CLASSES[type] || Boss)() : (this.pool.pop() || new Enemy());
     // 敵人強度隨女主角等級成長，避免後期毫無威脅
@@ -53,6 +60,8 @@ export class SpawnSystem {
     const nmHp = nm ? nm.hp : 1, nmAtk = nm ? nm.atk : 1;
     e.init(type, data, { x, z, aggro: opts.aggro ?? true, elite: opts.elite, targetAltar: opts.targetAltar, hp: Math.round(data.hp * hpMult * nmHp), atk: Math.round(data.atk * atkMult * nmAtk), boss: opts.boss });
     if (nm && (opts.elite || opts.boss)) this._affix(e, nm.affixes);
+    if (tint) { e.renderFaction = tint; e.tint = tint; }
+    if (opts.boss && e.setVariant) e.setVariant(opts.variant || null, opts);
     ctx.collision.resolve(e.pos, e.radius);
     ctx.enemies.push(e);
     const s = ctx.progression.profile.seen;
@@ -107,6 +116,8 @@ export class SpawnSystem {
     this.event = ev;
     this.ev = { t: 0, kills0: ctx.combat.kos, portalsLeft: 0, elitesLeft: 0, captures0: ctx.battle.stageCaptures };
     if (ev.banner) ctx.hud.banner(ev.banner, ev.boss ? 'boss' : 'event');
+    // 劇情旁白（第七章：魔皇回憶亡靈大戰）
+    if (ev.narration && !ctx.nightmare) for (const n of ev.narration) ctx.hud.say(n[0], n[1], n[2] || 5);
     if (ev.id !== 'awaken') ctx.audio.play('eventHorn');
     for (const s of ev.spawn || []) {
       for (let i = 0; i < s.count; i++) {
@@ -153,7 +164,7 @@ export class SpawnSystem {
     if (ev.duration && ev.kills) { this.ev.remain = ev.duration; this.ev.purge = true; }
     if (ev.boss) {
       const m = ctx.data.monsters.monsters[ev.boss.type];
-      const boss = this.spawnEnemy(ev.boss.type, ev.boss.at[0], ev.boss.at[1], { boss: true, hpMult: ev.boss.hpMult ?? 3.6, atkMult: ev.boss.atkMult ?? 1.0 });
+      const boss = this.spawnEnemy(ev.boss.type, ev.boss.at[0], ev.boss.at[1], { boss: true, hpMult: ev.boss.hpMult ?? 3.6, atkMult: ev.boss.atkMult ?? 1.0, variant: ev.boss.variant, tint: ev.boss.tint });
       boss.yaw = 0;
       ctx.battle.setBoss(boss, m.name);
     }
@@ -239,13 +250,13 @@ export class SpawnSystem {
       if (p.group.userData.swirl) p.group.userData.swirl.rotation.z += dt * 3;
       const ud = p.group.userData;
       if (ud.core) { ud.core.rotation.y += dt * 1.5; ud.core.position.y = ud.coreY + Math.sin(ctx.time * 2.5) * 0.25; }
-      const pc = ud.cauldron ? 0x7dff3a : ud.crystal || ud.soul ? 0xc060ff : ud.chaos ? 0x30ffc8 : 0xff3020;
+      const pc = ud.cauldron ? 0x7dff3a : ud.crystal || ud.soul ? 0xc060ff : ud.chaos ? 0x30ffc8 : ud.ancient ? 0xffd870 : 0xff3020;
       if (ud.pulse) { const k = 1 + Math.sin(ctx.time * 4 + p.pos.x) * 0.06; ud.pulse.scale.set(k, 1 / k, k); }
       if (ud.lookAt) ud.lookAt.lookAt(ctx.player.pos.x, ud.coreY, ctx.player.pos.z);
       if (Math.random() < dt * 10) ctx.particles.emit({ x: p.pos.x, y: p.group.userData.cauldron ? 1.6 : 2.4, z: p.pos.z, count: 1, radius: 1.5, up: p.group.userData.cauldron ? 2 : 0.5, speed: 1, color: pc, size: 0.5, life: 0.8 });
       if (p.spawnT <= 0 && this.aliveCount() < this.maxEnemies) {
         p.spawnT = pace.portalInterval;
-        const types = this.chapter.enemyTypes;
+        const types = (this.event && this.event.portalTypes) || this.chapter.enemyTypes;
         for (let i = 0; i < pace.portalCount; i++) this.enqueue(types[Math.floor(Math.random() * types.length)], p.pos.x + (Math.random() - 0.5) * 3, p.pos.z + 2 + Math.random() * 2, { aggro: true });
         ctx.particles.emit({ x: p.pos.x, y: 2.4, z: p.pos.z, count: 25, speed: 5, up: 1, color: pc, size: 0.6, life: 0.6 });
       }

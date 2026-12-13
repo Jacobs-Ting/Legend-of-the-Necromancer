@@ -5,6 +5,7 @@ import { buildCathedral } from './Cathedral.js';
 import { buildAbyss } from './Abyss.js';
 import { buildImperialCity } from './ImperialCity.js';
 import { buildEndLands } from './EndLands.js';
+import { buildUndeadBattlefield } from './UndeadBattlefield.js';
 
 const builders = {
   graveyard: buildGraveyard,
@@ -13,6 +14,7 @@ const builders = {
   abyss: buildAbyss,
   imperialCity: buildImperialCity,
   endLands: buildEndLands,
+  undeadBattlefield: buildUndeadBattlefield,
 };
 
 export const WorldManager = {

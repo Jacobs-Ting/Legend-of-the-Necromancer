@@ -120,7 +120,12 @@ export class Battle {
   finishDeath(u) {
     const ctx = this.ctx;
     u.active = false;
-    if (u.faction === 'enemy' && (u.data.soulless || u.phantom)) {
+    if (u.faction === 'enemy' && u.data.noBones) {
+      // 千年前的瑟蕾娜／魔皇：被擊敗後化為光點，被時間送回原處（他們沒有死）
+      const col = u.type === 'pastSelena' ? 0xffe090 : 0xff4030;
+      ctx.particles.emit({ x: u.pos.x, y: 1.5, z: u.pos.z, count: 90, radius: 1, speed: 2, up: 3, color: col, size: 0.5, size1: 0.05, life: 1.6, drag: 0.4 });
+      ctx.magic.beam({ x: u.pos.x, z: u.pos.z, radius: 1.4, height: 18, duration: 1.4, color: col });
+    } else if (u.faction === 'enemy' && (u.data.soulless || u.phantom)) {
       // 混沌生物／幻影：化為黑綠色的混沌霧氣，沒有骸骨也沒有靈魂
       ctx.particles.emit({ x: u.pos.x, y: 1 + u.y + (u.fly || 0), z: u.pos.z, count: u.isBoss ? 120 : 16, radius: 0.6 * u.scale * (u.isBoss ? 3 : 1), speed: 1.2, up: 1.6, color: u.phantom ? 0x8a40ff : 0x30ffc8, size: 0.5, size1: 0.1, life: 1.1, drag: 0.6, colorJitter: 0.3 });
       ctx.particles.emit({ x: u.pos.x, y: 0.4, z: u.pos.z, count: u.isBoss ? 40 : 6, radius: 0.5 * u.scale, speed: 2, up: 0.4, color: 0x101018, size: 0.6, life: 0.9 });
@@ -146,7 +151,7 @@ export class Battle {
       ctx.spawn.onPortalDestroyed(u);
       this.scene.remove(u.group);
       const ud = u.group.userData;
-      const col = ud.cauldron ? 0x7dff3a : ud.crystal || ud.soul ? 0xc060ff : ud.chaos ? 0x30ffc8 : 0xff4020;
+      const col = ud.cauldron ? 0x7dff3a : ud.crystal || ud.soul ? 0xc060ff : ud.chaos ? 0x30ffc8 : ud.ancient ? 0xffd870 : 0xff4020;
       ctx.particles.emit({ x: u.pos.x, y: 2, z: u.pos.z, count: 80, speed: 9, up: 3, color: col, size: 0.6, life: 0.8 });
       if (ud.crystal) {
         for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; ctx.skills.spike(u.pos.x + Math.cos(a) * 2.2, u.pos.z + Math.sin(a) * 2.2, { scale: 0.6 + Math.random() * 0.4, dur: 1.2 }); }
@@ -206,8 +211,23 @@ export class Battle {
     if (bonus && bonus.boneCrystals) { ctx.progression.profile.boneCrystals += bonus.boneCrystals; ctx.loot.crystalsGained += bonus.boneCrystals; ctx.hud.notify(`骨晶 +${bonus.boneCrystals}`, 'loot'); }
     ctx.progression.addExp(120);
   }
+  /** 第七章：拾取記憶碎片（記錄在白骨王座的「亡靈大戰戰史」） */
+  onFragment(i, x, z) {
+    const ctx = this.ctx;
+    const f = ctx.data.story.warFragments[i];
+    if (!f) return;
+    const p = ctx.progression.profile;
+    if (!Array.isArray(p.warChronicle)) p.warChronicle = [];
+    const isNew = !p.warChronicle.includes(f.id);
+    if (isNew) p.warChronicle.push(f.id);
+    ctx.hud.say(`記憶碎片・${f.title}`, f.text, 7, 'memory');
+    ctx.hud.notify(`記憶碎片 ${p.warChronicle.length}/${ctx.data.story.warFragments.length}${isNew ? '' : '（已收錄）'}`, 'loot');
+    ctx.particles.emit({ x, y: 1.3, z, count: 30, radius: 0.5, speed: 3, up: 2, color: 0xffe090, size: 0.4, life: 1 });
+    ctx.audio.play('crystal');
+  }
   setBoss(boss, name) {
     this.boss = boss;
+    this.bossDefeated = false; // 第七章一關有多個 Boss
     this.bossActive = true;
     this.ctx.hud.setBoss(boss, name);
     this.game.cameraCtl.setExtra(boss.cameraExtra || 5);
@@ -227,6 +247,8 @@ export class Battle {
         ctx.particles.emit({ x: x + w, y: 1.5 + i * 0.25, z: z + Math.cos(i * 0.5) * 0.4, count: 2, speed: 0.2, up: 7, color: i % 3 ? 0x5a20a0 : 0x30ffc8, size: 0.35, size1: 0.05, life: 1.6, drag: 0 });
       });
     }
+    // 千年前的瑟蕾娜／魔皇被擊敗時的對白
+    if (u.data.defeatLines) for (const l of u.data.defeatLines) this.ctx.hud.say(l[0], l[1], l[2] || 4);
     this.bossActive = false;
     this.ctx.hud.setBoss(null);
     this.game.cameraCtl.setExtra(0);
@@ -259,7 +281,7 @@ export class Battle {
     this.ctx.audio.play('death');
     this.game.audio.playMusic(null);
     this.game.autosave();
-    setTimeout(() => { if (this.game.mode === this) this.game.hud.showDefeat(this); }, 2200); // 已離開此關卡時不再彈出
+    setTimeout(() => { if (this.game.mode === this) { this.game.hud.clearSay(); this.game.hud.showDefeat(this); } }, 2200); // 已離開此關卡時不再彈出
   }
   victory() {
     if (this.ended) return;
@@ -297,8 +319,8 @@ export class Battle {
     ctx.audio.play('victory');
     ctx.hud.banner(`${this.chapter.name} 解放`, 'victory');
     this.game.autosave();
-    const result = { time, kos: ctx.combat.kos, maxCombo: ctx.combat.maxCombo, captures: this.stageCaptures, crystals: ctx.loot.crystalsGained + reward.boneCrystals, exp: reward.exp, first: first && !nm, level: prof.level, nightmare: nm, gems: this.gemsGained.slice(), nightmareUp, rune: runeGained, gemFirst, finale: !nm && first && !!this.chapter.final, falseEnding: !nm && first && !!this.chapter.falseEnding };
-    setTimeout(() => { if (this.game.mode === this) this.game.hud.showResults(this, result); }, 2600); // 已離開此關卡時不再彈出
+    const result = { time, kos: ctx.combat.kos, maxCombo: ctx.combat.maxCombo, captures: this.stageCaptures, crystals: ctx.loot.crystalsGained + reward.boneCrystals, exp: reward.exp, first: first && !nm, level: prof.level, nightmare: nm, gems: this.gemsGained.slice(), nightmareUp, rune: runeGained, gemFirst, finale: !nm && first && !!this.chapter.final, endingSlides: !nm && first ? this.chapter.endingSlides || null : null, endingNote: this.chapter.endingNote || '' };
+    setTimeout(() => { if (this.game.mode === this) { this.game.hud.clearSay(); this.game.hud.showResults(this, result); } }, 2600); // 已離開此關卡時不再彈出
   }
 
   // ================================================================ 主更新

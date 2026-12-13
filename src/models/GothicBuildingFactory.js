@@ -707,6 +707,43 @@ export const GothicBuildingFactory = {
     g.userData.core = shell; g.userData.coreY = 1.6; g.userData.soul = true;
     return g;
   },
+  // ------------------------------------------------- 第七章：亡靈戰場
+  /** 白骨圖騰：千年前瑟蕾娜「骨之壁壘」的支柱 */
+  boneTotem() {
+    const m = envMaterials();
+    const g = new THREE.Group();
+    const parts = [T(G.cyl(0.35, 0.55, 5.2, 8), [0, 2.6, 0])];
+    for (let i = 0; i < 5; i++) parts.push(T(G.sphere(0.42, 10, 8), [Math.cos(i * 1.4) * 0.4, 1.0 + i * 0.95, Math.sin(i * 1.4) * 0.4], [0, i, 0], [1, 0.9, 1.1]));
+    for (let i = 0; i < 8; i++) parts.push(T(G.cone(0.08, 1.3, 4), [0, 4.4 + (i % 2) * 0.4, 0], [Math.cos(i) * 1.1, 0, Math.sin(i) * 1.1]));
+    g.add(mesh(merge(parts), m.bone));
+    const core = new THREE.Group();
+    core.add(mesh(T(G.oct(0.42), [0, 0, 0]), new THREE.MeshStandardMaterial({ color: 0x302000, emissive: 0xffd870, emissiveIntensity: 2.4 }), false));
+    core.position.y = 5.8;
+    g.add(core);
+    const light = new THREE.PointLight(0xffd870, 9, 12, 1.6);
+    light.position.set(0, 5.5, 0);
+    g.add(light);
+    g.userData.core = core; g.userData.coreY = 5.8; g.userData.ancient = true;
+    return g;
+  },
+  /** 時間裂隙：混沌領主撕開的時空傷口，會吐出混沌生物 */
+  timeRift() {
+    const m = envMaterials();
+    const g = new THREE.Group();
+    g.add(mesh(merge([0, 1, 2, 3, 4, 5].map((i) => { const a = (i / 6) * PI * 2; return T(G.dodeca(0.6), [Math.cos(a) * 1.7, 0.2, Math.sin(a) * 1.7], [a, i, 0], [1.2, 0.5, 0.9]); })), m.voidRock));
+    const ring = new THREE.Group();
+    ring.add(mesh(T(G.torus(1.8, 0.16, 8, 32), [0, 0, 0]), m.chaosHide));
+    ring.add(mesh(T(G.torus(1.62, 0.05, 4, 32), [0, 0, 0.05]), m.voidGlow, false));
+    ring.add(mesh(new THREE.CircleGeometry(1.6, 32), new THREE.MeshBasicMaterial({ color: 0x050208, side: THREE.DoubleSide }), false));
+    ring.add(mesh(merge([0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = (i / 8) * PI * 2; return T(G.cone(0.09, 0.8, 4), [Math.cos(a) * 1.9, Math.sin(a) * 1.9, 0], [0, 0, a - PI / 2]); })), m.chaosFlesh));
+    ring.position.y = 2.6;
+    g.add(ring);
+    const light = new THREE.PointLight(0x30ffc8, 9, 12, 1.6);
+    light.position.set(0, 2.6, 0);
+    g.add(light);
+    g.userData.core = ring; g.userData.coreY = 2.6; g.userData.chaos = true; g.userData.spinRing = ring;
+    return g;
+  },
   // ------------------------------------------------- 魔物傳送門
   portal() {
     const g = new THREE.Group();

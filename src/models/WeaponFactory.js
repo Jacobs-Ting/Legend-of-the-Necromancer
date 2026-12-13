@@ -15,11 +15,11 @@ export const WeaponFactory = {
     const runeColors = opts.runeColors || [];
     const m = baseMaterials();
     const color = new THREE.Color(colorHex);
-    const coreMat = new THREE.MeshStandardMaterial({ color: 0x14061e, emissive: color, emissiveIntensity: Math.min(4.2, (2.2 + tier * 0.3) * (1 + enhance * 0.06)) });
+    const coreMat = new THREE.MeshStandardMaterial({ color: 0x14061e, emissive: color, emissiveIntensity: Math.min(2.8, (1.6 + tier * 0.2) * (1 + enhance * 0.04)) }); // 刃光不再蓋過角色本身
     const boneMat = tier >= 4
-      ? new THREE.MeshStandardMaterial({ color: 0xe8e0d0, roughness: 0.5, emissive: color, emissiveIntensity: 0.12 })
+      ? new THREE.MeshStandardMaterial({ color: 0xd8ccb0, roughness: 0.5, emissive: color, emissiveIntensity: 0.04 })
       : m.bone;
-    const s = 1 + (tier - 1) * 0.09; // 模型隨階級變大
+    const s = 1 + (tier - 1) * 0.05; // 模型隨階級略為變大
     const group = new THREE.Group();
     const top = 1.25 * s, bottom = -0.75 * s;
 

@@ -225,27 +225,32 @@ export class Menus {
         ${r.nightmareUp ? `<div class="res-note">已開放「${g.data.gems.nightmare.tiers[r.nightmareUp - 1].name}」！</div>` : ''}
         ${r.gemFirst ? '<div class="res-note gemnote">✦ 寶石系統已開放：返回亡靈城堡領取「永夜之石」，深淵傳送門也開放了永夜模式。</div>' : ''}
         ${r.first ? '<div class="res-note">亡靈城堡開始恢復……新的區域已在城堡中甦醒。</div>' : ''}
-        ${r.falseEnding ? '<div class="res-note gemnote">✦ 永夜魔皇倒下了。但血月……並沒有消散——</div><button class="btn primary finale-btn" data-a="falseEnding">觀看結局</button>' : ''}
-        ${r.finale ? '<div class="res-note gemnote">✦ 混沌領主已被擊敗。千年的陰謀迎來終章——</div><button class="btn primary finale-btn" data-a="finale">觀看終章</button>' : ''}
+        ${r.endingSlides ? `<div class="res-note gemnote">✦ ${r.endingNote}</div><button class="btn primary finale-btn" data-a="endingSlides">觀看結局</button>` : ''}
+        ${r.finale ? '<div class="res-note gemnote">✦ 詛咒從未發生。千年的亡靈大戰，在這一夜畫下句點——</div><button class="btn primary finale-btn" data-a="finale">觀看終章</button>' : ''}
         <div class="res-btns"><button class="btn big primary" data-a="castle">返回亡靈城堡</button><button class="btn big" data-a="again">再次挑戰</button></div>
       </div>`;
       b.querySelector('[data-a="castle"]').onclick = () => { this.closePanel(true); g.enterCastle(); };
       b.querySelector('[data-a="again"]').onclick = () => { this.closePanel(true); g.startStage(battle.chapter.id, { nightmare: battle.nightmare ? battle.nightmare.tier : 0 }); };
       const fb = b.querySelector('[data-a="finale"]');
       if (fb) fb.onclick = () => { this.closePanel(true); this.epilogue(); };
-      const fe = b.querySelector('[data-a="falseEnding"]');
-      if (fe) fe.onclick = () => { this.closePanel(true); this.falseEnding(() => g.enterCastle()); };
+      const fe = b.querySelector('[data-a="endingSlides"]');
+      if (fe) fe.onclick = () => { this.closePanel(true); this.storySlides(r.endingSlides, () => g.enterCastle()); };
     }, { noClose: true, id: 'results' });
   }
   /** 序章：女主角的背景故事（新遊戲開始時播放，也可在白骨王座重看） */
   /** 第五章結局（偽結局）：魔皇的遺言與裂開的天空 */
-  falseEnding(onDone) {
+  /** 劇情過場：第五章偽結局（falseEnding）、第六章結局（ch6Ending）、第七章開場（ch7Intro） */
+  storySlides(key, onDone) {
     const g = this.game;
-    g.progression.profile.falseEndingSeen = true;
+    const p = g.progression.profile;
+    if (!p.endingsSeen) p.endingsSeen = {};
+    p.endingsSeen[key] = true;
+    if (key === 'falseEnding') p.falseEndingSeen = true;
     g.autosave();
     g.audio.playMusic('castle');
-    this.prologue(onDone, g.data.story.falseEnding, { art: false });
+    this.prologue(onDone, g.data.story[key], { art: false });
   }
+  falseEnding(onDone) { this.storySlides('falseEnding', onDone); }
   prologue(onDone, slidesIn = null, opt = {}) {
     const g = this.game;
     const slides = slidesIn || g.data.story.prologue;
@@ -290,7 +295,7 @@ export class Menus {
   epilogue() {
     const g = this.game;
     g.audio.play('choir');
-    this.openPanel('終章・永夜之後', (b) => {
+    this.openPanel('終章・閉環', (b) => {
       b.innerHTML = `<div class="epilogue">
         ${g.data.story.epilogue.map((l) => `<p>${l}</p>`).join('')}
         <div class="ep-end">— 永夜輓歌：白骨女王・完 —</div>
@@ -335,6 +340,13 @@ export class Menus {
           <div class="th-stats"><span>總擊殺 <b>${p.stats.kills}</b></span><span>總收伏 <b>${p.stats.captures}</b></span><span>最大連擊 <b>${p.stats.maxCombo}</b></span><span>遊玩時間 <b>${Math.floor(p.stats.playTime / 60)} 分</b></span></div>
           <div class="th-h">女主角檔案 <button class="btn small th-replay" data-a="prologue">重看序章</button></div>
           <div class="th-story">${g.data.story.heroine.sections.filter((x) => !x.after || p.stages[x.after]?.cleared).map((x) => `<div class="ts-h">${x.h}</div><p>${x.p}</p>`).join('')}</div>
+          ${(() => {
+            const frs = g.data.story.warFragments || [];
+            const got = p.warChronicle || [];
+            if (!got.length && !p.stages.ch6?.cleared) return '';
+            return `<div class="th-h">亡靈大戰戰史 <small>（記憶碎片 ${got.length}/${frs.length}・於第七章「亡靈戰場」收集）</small></div>
+              <div class="th-story th-chron">${frs.map((f) => got.includes(f.id) ? `<div class="tc-item"><b>${f.title}</b><p>${f.text}</p></div>` : '').join('') || '<div class="tc-miss">尚未收集任何記憶碎片。</div>'}${got.length < frs.length ? `<div class="tc-miss">還有 ${frs.length - got.length} 枚記憶碎片散落在亡靈戰場上……</div>` : ''}</div>`;
+          })()}
         </div></div>`;
       b.querySelector('[data-a="prologue"]').onclick = () => { this.closePanel(true); this.prologue(null); };
     }, { wide: true });
