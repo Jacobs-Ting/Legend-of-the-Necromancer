@@ -1,4 +1,6 @@
 // 戰鬥場景：整合所有系統的關卡實例
+import { AlertSystem } from '../systems/AlertSystem.js';
+import { DefenseSystem } from '../systems/DefenseSystem.js';
 import * as THREE from 'three';
 import { Player } from '../entities/Player.js';
 import { WorldManager } from '../worlds/WorldManager.js';
@@ -47,6 +49,8 @@ export class Battle {
       enemies: [], summons: [], structures: [], battle: this, time: 0, mouseGround: null, uiBlocking: false,
     };
     ctx.nightmare = this.nightmare;
+    // 出戰軍團：白骨亡靈（祭壇）或賽博亡靈（伺服器），兩者互斥
+    ctx.legion = game.progression.activeLegion(chapter);
     this.ctx = ctx;
     ctx.collision = new CollisionSystem();
     ctx.grid = new SpatialHash(4);
@@ -65,6 +69,10 @@ export class Battle {
     ctx.loot = new LootSystem(ctx, this.scene);
     ctx.capture = new BoneCaptureSystem(ctx);
     ctx.spawn = new SpawnSystem(ctx, this.scene);
+    // 第十章：警戒等級
+    ctx.alert = chapter.alert ? new AlertSystem(ctx, this.scene) : null;
+    // 第十一章：屏蔽塔與編譯進度
+    ctx.defense = chapter.defense ? new DefenseSystem(ctx, chapter.defense) : null;
     ctx.items = new ItemSystem(ctx, this.scene);
     ctx.school = new SchoolSystem(ctx, this.scene);
     ctx.player = new Player(ctx, this.scene);
@@ -81,6 +89,8 @@ export class Battle {
       for (const t of (ev.surround && ev.surround.types) || []) warmTypes.add(t);
       for (const t of (ev.ambient && ev.ambient.types) || []) warmTypes.add(t);
     }
+    // 賽博亡靈出戰時預先編譯友軍版本
+    if (ctx.legion === 'cyber') this.renderer.warm([...new Set(game.progression.profile.cyberArmy)].map((t) => game.data.monsters.monsters[t].model), ['friendly']);
     this.renderer.warm([...warmTypes].filter((t) => game.data.monsters.monsters[t]).map((t) => game.data.monsters.monsters[t].model), ['enemy']);
     game.cameraCtl.yaw = 0;
     game.cameraCtl.extraTarget = 0;
@@ -100,6 +110,12 @@ export class Battle {
     ctx.particles.emit({ x: st[0], y: 0.5, z: st[1] - 2, count: 60, radius: 1.5, speed: 2, up: 3, color: 0xa050ff, size: 0.5, life: 1.4 });
     // 若已有軍團配置，開場自動召喚（首次遊玩時軍團為空，必須親手建立）
     setTimeout(() => { if (!this.ended && this.game.mode === this) ctx.summon.summonLoadout(false); }, 2400);
+    // 選了賽博軍團、但這張地圖還不能帶賽博亡靈：明確告知改由白骨軍團出戰
+    const pr = game.progression;
+    if (pr.hasServer() && pr.profile.legion === 'cyber' && ctx.legion !== 'cyber') {
+      const why = !pr.profile.cyberArmy.length ? '賽博編組是空的' : '第一部的地圖要在第二部全破後才能帶賽博亡靈';
+      setTimeout(() => { if (this.game.mode === this) game.hud.toast(`${why}：本關改由白骨軍團出戰`, 'warn'); }, 2600);
+    }
   }
 
   // ================================================================ 事件回呼
@@ -111,6 +127,7 @@ export class Battle {
     ctx.loot.rollBone(u);
     ctx.items.rollDrop(u);
     ctx.spawn.onEnemyKilled(u);
+    this._dataNecromancy(u);
     // 無貌者：被斬殺時分裂
     const sp = u.data.splitInto;
     if (sp && !u.phantom) for (let i = 0; i < sp.count; i++) { const a = Math.random() * Math.PI * 2; ctx.spawn.enqueue(sp.type, u.pos.x + Math.cos(a) * 0.8, u.pos.z + Math.sin(a) * 0.8, { aggro: true }); }
@@ -125,6 +142,12 @@ export class Battle {
       const col = u.type === 'pastSelena' ? 0xffe090 : 0xff4030;
       ctx.particles.emit({ x: u.pos.x, y: 1.5, z: u.pos.z, count: 90, radius: 1, speed: 2, up: 3, color: col, size: 0.5, size1: 0.05, life: 1.6, drag: 0.4 });
       ctx.magic.beam({ x: u.pos.x, z: u.pos.z, radius: 1.4, height: 18, duration: 1.4, color: col });
+    } else if (u.faction === 'enemy' && u.data.cyber) {
+      // 賽博機械：火花、金屬碎片，被拘禁的靈魂殘響化為青色光點飄散
+      ctx.particles.emit({ x: u.pos.x, y: 0.8 + u.y + (u.fly || 0), z: u.pos.z, count: u.isBoss ? 120 : 18, radius: 0.5 * u.scale * (u.isBoss ? 3 : 1), speed: 6, up: 3, color: 0xffb040, size: 0.22, size1: 0.02, life: 0.6, gravity: 9, colorJitter: 0.2 });
+      ctx.particles.emit({ x: u.pos.x, y: 0.6 + (u.fly || 0), z: u.pos.z, count: u.isBoss ? 50 : 8, radius: 0.5 * u.scale, speed: 3, up: 2, color: 0x2a2c34, size: 0.5, life: 0.9, gravity: 6 });
+      ctx.particles.emit({ x: u.pos.x, y: 1 + (u.fly || 0), z: u.pos.z, count: u.isBoss ? 80 : 8, radius: 0.5 * u.scale, speed: 0.6, up: 2.6, color: 0x38d8ff, size: 0.35, size1: 0.05, life: 1.4, drag: 0.6 });
+      if (Math.random() < 0.4 || u.isBoss) ctx.audio.play('explode');
     } else if (u.faction === 'enemy' && (u.data.soulless || u.phantom)) {
       // 混沌生物／幻影：化為黑綠色的混沌霧氣，沒有骸骨也沒有靈魂
       ctx.particles.emit({ x: u.pos.x, y: 1 + u.y + (u.fly || 0), z: u.pos.z, count: u.isBoss ? 120 : 16, radius: 0.6 * u.scale * (u.isBoss ? 3 : 1), speed: 1.2, up: 1.6, color: u.phantom ? 0x8a40ff : 0x30ffc8, size: 0.5, size1: 0.1, life: 1.1, drag: 0.6, colorJitter: 0.3 });
@@ -134,6 +157,10 @@ export class Battle {
       ctx.bones.burst(u.pos.x, u.y + 0.4, u.pos.z, u.isBoss ? 30 : u.model === 'hound' ? 5 : 7, u.scale, u.isBoss ? 1.6 : 1);
       ctx.particles.emit({ x: u.pos.x, y: 1 + u.y, z: u.pos.z, count: u.isBoss ? 60 : 10, radius: 0.5 * u.scale, speed: 0.6, up: 2.8, color: 0x9a50ff, size: 0.45, size1: 0.1, life: 1.3, drag: 0.6 });
       if (Math.random() < 0.3) ctx.audio.play('boneBreak');
+    } else if (u.data.cyber) {
+      // 賽博亡靈倒下：資料化為青紫色光點，回到伺服器
+      ctx.particles.emit({ x: u.pos.x, y: 1 + (u.fly || 0), z: u.pos.z, count: 22, radius: 0.5, speed: 1, up: 3, color: 0x38d8ff, size: 0.3, life: 1, colorJitter: 0.2 });
+      ctx.particles.emit({ x: u.pos.x, y: 0.6, z: u.pos.z, count: 10, speed: 5, up: 3, color: 0xffb040, size: 0.18, life: 0.5, gravity: 8 });
     } else {
       ctx.particles.emit({ x: u.pos.x, y: 1, z: u.pos.z, count: 18, speed: 1, up: 2, color: 0xa050ff, size: 0.4, life: 1 });
       ctx.bones.burst(u.pos.x, u.y + 0.4, u.pos.z, 4, u.scale, 0.8);
@@ -143,6 +170,24 @@ export class Battle {
     this.ctx.summon.onDeath(u);
     this.ctx.hud.refreshArmy();
   }
+  /** 撒拉弗（友軍）：在它附近倒下的敵人，會被複製成短暫的友方資料分身 */
+  _dataNecromancy(u) {
+    const ctx = this.ctx;
+    if (u.isBoss || u.structure || u.mirror || u.phantom) return;
+    const m = ctx.data.monsters.monsters[u.type];
+    if (!m || !m.summon || !m.model) return;
+    const sr = ctx.summons.find((s) => s.alive && !s.dying && s.type === 'seraph' && (s.pos.x - u.pos.x) ** 2 + (s.pos.z - u.pos.z) ** 2 < 81);
+    if (!sr) return;
+    if (ctx.summons.filter((s) => s.clone && s.alive).length >= 4) return;
+    const c = ctx.summon.summon(u.type, u.pos.x, u.pos.z, { force: true, free: true, silent: true });
+    if (!c) return;
+    c.clone = true;
+    c.expireT = 10;
+    c.renderFaction = 'holoFriend';
+    c.maxHp = c.hp = Math.max(40, Math.round(u.maxHp * 0.5));
+    c.atk = Math.max(8, Math.round(sr.atk * 0.35));
+    ctx.particles.emit({ x: sr.pos.x, y: 2.5, z: sr.pos.z, count: 1, speed: 0, up: 0, dir: [(u.pos.x - sr.pos.x) * 2, 0, (u.pos.z - sr.pos.z) * 2], color: 0xc8a0ff, size: 0.5, life: 0.5, drag: 0 });
+  }
   onStructureDestroyed(u) {
     const ctx = this.ctx;
     u.alive = false;
@@ -151,7 +196,7 @@ export class Battle {
       ctx.spawn.onPortalDestroyed(u);
       this.scene.remove(u.group);
       const ud = u.group.userData;
-      const col = ud.cauldron ? 0x7dff3a : ud.crystal || ud.soul ? 0xc060ff : ud.chaos ? 0x30ffc8 : ud.ancient ? 0xffd870 : 0xff4020;
+      const col = ud.cyber ? 0x40e8ff : ud.cauldron ? 0x7dff3a : ud.crystal || ud.soul ? 0xc060ff : ud.chaos ? 0x30ffc8 : ud.ancient ? 0xffd870 : 0xff4020;
       ctx.particles.emit({ x: u.pos.x, y: 2, z: u.pos.z, count: 80, speed: 9, up: 3, color: col, size: 0.6, life: 0.8 });
       if (ud.crystal) {
         for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; ctx.skills.spike(u.pos.x + Math.cos(a) * 2.2, u.pos.z + Math.sin(a) * 2.2, { scale: 0.6 + Math.random() * 0.4, dur: 1.2 }); }
@@ -165,7 +210,7 @@ export class Battle {
       ctx.progression.addExp(60);
       ctx.player.energy = Math.min(100, ctx.player.energy + 15);
     } else if (u.type === 'altar') {
-      ctx.hud.banner('祭壇遭到破壞！重新守護', 'boss');
+      ctx.hud.banner(`${u.data.name}遭到破壞！重新守護`, 'boss');
       ctx.audio.play('roar', { big: true });
       u.alive = true; u.hp = u.maxHp; u.dying = false;
       ctx.spawn.ev.remain = Math.min(ctx.spawn.event.duration, ctx.spawn.ev.remain + 15);
@@ -173,10 +218,10 @@ export class Battle {
     const i = ctx.structures.indexOf(u);
     if (i >= 0 && !u.alive) ctx.structures.splice(i, 1);
   }
-  activateAltar(x, z, hp) {
+  activateAltar(x, z, hp, name = '亡靈祭壇') {
     if (this.nightmare) hp = Math.round(hp * this.nightmare.atk); // 永夜模式：祭壇耐久跟著敵人攻擊倍率提高
     const u = new Unit();
-    u.init('altar', { name: '亡靈祭壇', model: null, radius: 3, scale: 1, hp, atk: 0, speed: 0 }, 'friendly', { x, z });
+    u.init('altar', { name, model: null, radius: 3, scale: 1, hp, atk: 0, speed: 0 }, 'friendly', { x, z });
     u.structure = true;
     u.state = 'idle';
     u.stateT = 1;
@@ -189,7 +234,7 @@ export class Battle {
   }
   altarSurvived() {
     const ctx = this.ctx;
-    ctx.hud.banner('祭壇守護成功', 'good');
+    ctx.hud.banner(`${this.altar ? this.altar.data.name : '祭壇'}守護成功`, 'good');
     ctx.progression.addExp(150);
     ctx.loot.crystalsGained += 40; ctx.progression.profile.boneCrystals += 40;
     ctx.hud.notify('骨晶 +40', 'loot');
@@ -240,7 +285,7 @@ export class Battle {
   onBossKilled(u) {
     this.bossDefeated = true;
     // 伏筆：前五章的 Boss 倒下時，一縷紫黑色的混沌之絲從體內抽離、飄向天空
-    if (!u.data.soulless) {
+    if (!u.data.soulless && !u.data.cyber) {
       const x = u.pos.x, z = u.pos.z, ctx = this.ctx;
       for (let i = 0; i < 26; i++) ctx.skills.after(0.6 + i * 0.09, () => {
         const w = Math.sin(i * 0.7) * 0.6;
@@ -310,7 +355,11 @@ export class Battle {
       prof.nightmareBest = prof.nightmareBest || {};
       prof.nightmareBest[this.chapter.id] = Math.max(prof.nightmareBest[this.chapter.id] || 0, nm.tier);
     }
+    ctx.loot.collectAllChips();
     const gemFirst = !nm && first && this.chapter.id === this.game.data.gems.unlockChapter;
+    // 第八章：取得地堡的亡靈伺服器
+    const serverFirst = !nm && !!this.chapter.grantsServer && !ctx.progression.hasServer();
+    if (serverFirst) ctx.progression.grantServer();
     prof.castleStage = Math.max(prof.castleStage, this.chapter.index);
     prof.boneCrystals += reward.boneCrystals;
     if (ctx.combat.maxCombo > prof.stats.maxCombo) prof.stats.maxCombo = ctx.combat.maxCombo;
@@ -319,7 +368,7 @@ export class Battle {
     ctx.audio.play('victory');
     ctx.hud.banner(`${this.chapter.name} 解放`, 'victory');
     this.game.autosave();
-    const result = { time, kos: ctx.combat.kos, maxCombo: ctx.combat.maxCombo, captures: this.stageCaptures, crystals: ctx.loot.crystalsGained + reward.boneCrystals, exp: reward.exp, first: first && !nm, level: prof.level, nightmare: nm, gems: this.gemsGained.slice(), nightmareUp, rune: runeGained, gemFirst, finale: !nm && first && !!this.chapter.final, endingSlides: !nm && first ? this.chapter.endingSlides || null : null, endingNote: this.chapter.endingNote || '' };
+    const result = { time, kos: ctx.combat.kos, maxCombo: ctx.combat.maxCombo, captures: this.stageCaptures, crystals: ctx.loot.crystalsGained + reward.boneCrystals, exp: reward.exp, first: first && !nm, level: prof.level, nightmare: nm, gems: this.gemsGained.slice(), nightmareUp, rune: runeGained, gemFirst, serverFirst, chips: ctx.loot.chipsGained || 0, finale: !nm && first && !!this.chapter.final, endingSlides: !nm && first ? this.chapter.endingSlides || null : null, endingNote: this.chapter.endingNote || '' };
     setTimeout(() => { if (this.game.mode === this) { this.game.hud.clearSay(); this.game.hud.showResults(this, result); } }, 2600); // 已離開此關卡時不再彈出
   }
 
@@ -387,6 +436,12 @@ export class Battle {
     for (let i = 0; i < ctx.summons.length; i++) {
       const s = ctx.summons[i];
       if (!s.active) continue;
+      // 撒拉弗的資料分身：時間到就消散
+      if (s.expireT !== undefined && (s.expireT -= dt) <= 0 && s.alive) {
+        ctx.particles.emit({ x: s.pos.x, y: 1 + (s.fly || 0), z: s.pos.z, count: 18, radius: 0.5 * s.scale, speed: 1, up: 2.5, color: 0xb070ff, size: 0.3, life: 0.8 });
+        s.alive = false; s.active = false;
+        continue;
+      }
       s.time = ctx.time;
       s.update(dt, ctx, (f + s.aiTick) % 3 === 0);
     }
@@ -406,6 +461,8 @@ export class Battle {
     ctx.items.update(dt);
     ctx.capture.update(dt);
     ctx.spawn.update(dt);
+    if (ctx.alert && !this.ended) ctx.alert.update(dt);
+    if (ctx.defense && !this.ended) ctx.defense.update(dt);
     ctx.particles.update(dt);
     ctx.bones.update(dt);
     ctx.slashes.update(dt);
@@ -427,6 +484,8 @@ export class Battle {
   get enemyCount() { let n = 0; for (const e of this.ctx.enemies) if (!e.dying) n++; return n; }
 
   dispose() {
+    if (this.ctx.alert) { this.ctx.alert.dispose(); this.ctx.alert = null; }
+    this.ctx.defense = null;
     const ctx = this.ctx;
     const pl = this.game.progression.listeners;
     const i = pl.indexOf(this._levelListener);

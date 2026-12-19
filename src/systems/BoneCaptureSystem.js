@@ -86,7 +86,9 @@ export class BoneCaptureSystem {
     }
     // 8. 有空餘召喚位置時立即召喚
     const chk = prog.canSummonType(type);
-    if (chk.ok) {
+    if (ctx.legion === 'cyber') {
+      if (res.first) ctx.hud.toast(`${m.name} 已加入圖鑑（本關出戰的是賽博軍團）`, 'info');
+    } else if (chk.ok) {
       const added = ctx.summon.autoAddToArmy(type);
       const s = ctx.summon.summon(type, pile.x, pile.z, { free: true, silent: !added });
       if (!s && res.first) ctx.hud.toast(`召喚位置已滿：可按 Tab 調整軍團配置`, 'info');

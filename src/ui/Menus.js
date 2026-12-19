@@ -224,6 +224,8 @@ export class Menus {
         ${r.rune ? `<div class="res-gems res-rune" style="--rc:${r.rune.color}">獲得流派符文：<b>◈ ${r.rune.name}</b><small>（${g.data.gems.types[Object.keys(g.data.gems.types).find((k) => g.data.gems.types[k].school === r.rune.school)].schoolName}・${r.rune.desc}）</small></div>` : ''}
         ${r.nightmareUp ? `<div class="res-note">已開放「${g.data.gems.nightmare.tiers[r.nightmareUp - 1].name}」！</div>` : ''}
         ${r.gemFirst ? '<div class="res-note gemnote">✦ 寶石系統已開放：返回亡靈城堡領取「永夜之石」，深淵傳送門也開放了永夜模式。</div>' : ''}
+        ${r.chips ? `<div class="res-gems" style="color:#38d8ff">取得晶片 ×${r.chips}<small>（待匯入 ${g.progression.pendingChips()} 片${g.progression.hasServer() ? '：回城交給工程師' : ''}）</small></div>` : ''}
+        ${r.serverFirst ? '<div class="res-note gemnote" style="--gc:#38d8ff">✦ 取得「亡靈伺服器」：亡靈城堡東南方出現了伺服器與地堡工程師。把晶片交給他，就能生成賽博亡靈。</div>' : ''}
         ${r.first ? '<div class="res-note">亡靈城堡開始恢復……新的區域已在城堡中甦醒。</div>' : ''}
         ${r.endingSlides ? `<div class="res-note gemnote">✦ ${r.endingNote}</div><button class="btn primary finale-btn" data-a="endingSlides">觀看結局</button>` : ''}
         ${r.finale ? '<div class="res-note gemnote">✦ 詛咒從未發生。千年的亡靈大戰，在這一夜畫下句點——</div><button class="btn primary finale-btn" data-a="finale">觀看終章</button>' : ''}
@@ -339,7 +341,7 @@ export class Menus {
           <div class="th-h">紀錄</div>
           <div class="th-stats"><span>總擊殺 <b>${p.stats.kills}</b></span><span>總收伏 <b>${p.stats.captures}</b></span><span>最大連擊 <b>${p.stats.maxCombo}</b></span><span>遊玩時間 <b>${Math.floor(p.stats.playTime / 60)} 分</b></span></div>
           <div class="th-h">女主角檔案 <button class="btn small th-replay" data-a="prologue">重看序章</button></div>
-          <div class="th-story">${g.data.story.heroine.sections.filter((x) => !x.after || p.stages[x.after]?.cleared).map((x) => `<div class="ts-h">${x.h}</div><p>${x.p}</p>`).join('')}</div>
+          <div class="th-story">${g.data.story.heroine.sections.filter((x) => (!x.after || p.stages[x.after]?.cleared) && (!x.secret || (p.secrets && p.secrets[x.secret]))).map((x) => `<div class="ts-h">${x.h}</div><p>${x.p}</p>`).join('')}</div>
           ${(() => {
             const frs = g.data.story.warFragments || [];
             const got = p.warChronicle || [];
@@ -584,6 +586,7 @@ export class Menus {
         <div class="stage ${unlocked(c) ? '' : 'locked'}">
           <div class="st-sub">${c.subtitle}</div><div class="st-name">${c.name}</div>
           <div class="st-desc">${c.desc}</div><div class="st-boss">Boss：${c.bossName}</div>
+          ${g.progression.hasServer() ? `<div class="st-legion ${g.progression.activeLegion(c) === 'cyber' ? 'cy' : ''}">出戰：${g.progression.activeLegion(c) === 'cyber' ? '⌬ 賽博軍團' : '☠ 白骨軍團'}${p.legion === 'cyber' && g.progression.activeLegion(c) !== 'cyber' ? '<small>（賽博需第二部全破）</small>' : ''}</div>` : ''}
           ${p.stages[c.id]?.cleared ? `<div class="st-clear">✔ 已解放　最佳 ${Math.floor(p.stages[c.id].bestTime / 60)}:${String(Math.floor(p.stages[c.id].bestTime % 60)).padStart(2, '0')}</div>` : ''}
           ${unlocked(c) ? `<button class="btn primary" data-go="${c.id}">進入戰場</button>` : c.implemented ? `<div class="st-lock">解放「${chs[c.index - 2].name}」後開啟</div>` : '<div class="st-lock">尚未實作（已建立資料結構與擴充介面）</div>'}
           ${nmMax && p.stages[c.id]?.cleared ? `<div class="st-nm">
@@ -591,7 +594,8 @@ export class Menus {
             <select data-nmsel="${c.id}">${nt.slice(0, nmMax).map((t) => `<option value="${t.tier}" ${t.tier === nmMax ? 'selected' : ''}>${t.name}：敵人生命 ×${t.hp}・攻擊 ×${t.atk}・詞綴 ${t.affixes}</option>`).join('')}</select>
             <button class="btn nm" data-nmgo="${c.id}">永夜挑戰</button></div>` : ''}
         </div>`).join('')}</div>
-        <div class="ss-army">出戰軍團：${p.army.length ? p.army.map((t) => g.data.monsters.monsters[t].name).join('、') : '（空）— 可在召喚祭壇或 Tab 配置'}</div>`;
+        ${this._legionBar()}`;
+      this._bindLegion(b, () => this.portal());
       b.querySelectorAll('[data-go]').forEach((x) => x.onclick = () => { this.closePanel(true); g.startStage(x.dataset.go); });
       b.querySelectorAll('[data-nmgo]').forEach((x) => x.onclick = () => {
         const id = x.dataset.nmgo;
@@ -606,6 +610,98 @@ export class Menus {
         b.appendChild(info);
       }
     }, { wide: true });
+  }
+  // ================================================================ 第二部：雙軍團
+  /** 出戰軍團切換列（白骨／賽博互斥） */
+  _legionBar() {
+    const g = this.game;
+    const prog = g.progression;
+    const p = prog.profile;
+    const names = (list) => list.length ? list.map((t) => g.data.monsters.monsters[t].name).join('、') : '（空）';
+    if (!prog.hasServer()) return `<div class="ss-army">出戰軍團：${p.army.length ? names(p.army) : '（空）— 可在召喚祭壇或 Tab 配置'}</div>`;
+    const cy = p.legion === 'cyber';
+    return `<div class="legion-bar">
+      <div class="lg-h">出戰軍團（擇一）</div>
+      <button class="lg ${cy ? 'off' : 'on'}" data-legion="bone"><b>☠ 白骨軍團</b><small>${cy ? '禁止出戰' : names(p.army)}</small></button>
+      <button class="lg cyber ${cy ? 'on' : 'off'}" data-legion="cyber"><b>⌬ 賽博軍團</b><small>${!cy ? '未出戰' : names(p.cyberArmy)}</small></button>
+      <div class="lg-note">賽博軍團可在第二部的關卡出戰${prog.part2Cleared() ? '，也能帶回第一部的地圖' : '（第二部全破後，也能帶回第一部的地圖）'}；第九章起只能由賽博軍團出戰。不適用的關卡會自動改由白骨軍團出戰。</div>
+    </div>`;
+  }
+  _bindLegion(b, rerender) {
+    const g = this.game;
+    b.querySelectorAll('[data-legion]').forEach((x) => x.onclick = () => {
+      const v = x.dataset.legion;
+      const p = g.progression.profile;
+      if (v === 'cyber' && !p.cyberArmy.length) { this.flash('尚未編組賽博亡靈：先到亡靈伺服器編組', true); return; }
+      p.legion = v;
+      g.autosave(); g.audio.play('ui');
+      rerender();
+    });
+  }
+  /** 亡靈伺服器（第八章通關後）：工程師匯入晶片、伺服器升級、賽博亡靈編組 */
+  server(said = null) {
+    const g = this.game;
+    const prog = g.progression;
+    const p = prog.profile;
+    const data = g.data.monsters;
+    const cyberTypes = Object.keys(data.monsters).filter((t) => data.monsters[t].cyber && !data.monsters[t].uncapturable);
+    const pending = prog.pendingChips();
+    const lines = pending ? [`帶了 ${pending} 片晶片回來？交給我吧，反組譯只要幾秒鐘。`, '晶片裡的殘響越多，生成的亡靈就越穩定……雖然我到現在還是不太懂「穩定的亡靈」是什麼意思。']
+      : p.cyberArmy.length ? ['伺服器運作正常。妳的……呃，賽博亡靈們，狀態都很好。', '它們偶爾會在半夜自己開機，然後站在伺服器前面發呆。是正常的嗎？']
+        : ['靈魂石的晶片可以從機械的殘骸上撿到。越多，生成的亡靈就越強。', '我以前在超級智能的外包廠寫韌體。沒想到有一天會幫死靈法師寫……這個。'];
+    const say = said || lines[Math.floor(Math.random() * lines.length)];
+    this.openPanel('亡靈伺服器', (b) => {
+      const slots = prog.serverSlots();
+      const cost = prog.serverUpgradeCost();
+      const row = (t) => {
+        const m = data.monsters[t], own = prog.owned(t), st = own ? prog.summonStats(t) : null, need = prog.monsterExpToNext(t);
+        const chk = prog.canAddToCyberArmy(t);
+        const inN = p.cyberArmy.filter((x) => x === t).length;
+        return `<tr class="${own ? '' : 'dim'}"><td><span class="gem" style="background:${own ? '#38d8ff' : '#222'}"></span>${own ? m.name : (p.seen[t] ? m.name : '？？？')}${inN ? ` <small class="cy-in">×${inN}</small>` : ''}</td>
+          <td>${m.role}</td><td>${own ? `Lv.${own.level}` : '—'}</td><td>${st ? st.atk : '—'}</td><td>${st ? st.hp : '—'}</td>
+          <td>${own ? own.bones : 0}${p.chips[t] ? `<small class="cy-pend">＋${p.chips[t]}</small>` : ''}</td><td>${own ? (need ? `${own.exp}/${need}` : 'MAX') : '—'}</td>
+          <td>${own ? `<button class="btn small ${chk.ok ? 'primary' : ''}" data-cadd="${t}" ${chk.ok ? '' : `disabled title="${chk.reason}"`}>編入</button>` : '<small class="why">尚未生成</small>'}</td></tr>`;
+      };
+      b.innerHTML = `<div class="server-panel army-editor">
+        <div class="sv-eng"><div class="sv-av">⌬</div><div><div class="sv-name">工程師・諾亞</div><div class="sv-say">「${say}」</div></div></div>
+        <div class="ae-head">
+          <div class="ae-stat cy"><div>伺服器等級</div><b>Lv.${p.serverLevel}</b></div>
+          <div class="ae-stat cy"><div>賽博編組</div><b>${prog.cyberLoad()} / ${slots}</b></div>
+          <div class="ae-stat cy"><div>運算加成</div><b>+${Math.round(prog.serverBonus() * 100)}%</b></div>
+          <div class="ae-stat"><div>骨晶</div><b>${p.boneCrystals}</b></div>
+          <div class="ae-stat cy"><div>待匯入晶片</div><b>${pending}</b></div>
+        </div>
+        <div class="sv-acts">
+          <button class="btn primary" data-a="import" ${pending ? '' : 'disabled'}>⇪ 交給諾亞匯入晶片${pending ? `（${pending}）` : ''}</button>
+          ${cost !== null ? `<button class="btn" data-a="upgrade" ${p.boneCrystals >= cost ? '' : 'disabled'}>升級伺服器 → Lv.${p.serverLevel + 1}（編組 ${prog.serverSlots(p.serverLevel + 1)}・骨晶 ${cost}）</button>` : '<span class="sv-max">伺服器已是最高等級</span>'}
+        </div>
+        <div class="ae-h">賽博編組</div>
+        <div class="ae-slots">${p.cyberArmy.map((t, i) => `<div class="slot cyber ${prog.slotCost(t) > 1 ? 'wide' : ''}"><div class="sn">${data.monsters[t].name}</div><div class="ss">Lv.${prog.owned(t).level}</div><div class="sb"><button class="btn small" data-cdel="${i}">移除</button></div></div>`).join('')}
+          ${Array.from({ length: Math.max(0, slots - prog.cyberLoad()) }).map(() => '<div class="slot empty">空位</div>').join('')}</div>
+        <div class="ae-h">賽博亡靈</div>
+        <table class="ae-table"><thead><tr><th>名稱</th><th>定位</th><th>等級</th><th>攻擊</th><th>生命</th><th>晶片</th><th>升級</th><th></th></tr></thead><tbody>${cyberTypes.map(row).join('')}</tbody></table>
+        ${this._legionBar()}
+        <div class="lg-note">賽博亡靈的等級隨匯入的晶片數量提升；升級伺服器可增加編組數量並提高屬性。賽博亡靈只能召喚出戰前編組的隊伍，戰場上撿到的晶片要回城才能匯入。</div>
+      </div>`;
+      const re = (msg) => { g.autosave(); this.server(msg); };
+      b.querySelector('[data-a="import"]').onclick = () => {
+        const res = prog.importChips();
+        g.audio.play('captured', { rarity: 'rare' });
+        const news = res.filter((x) => x.first).map((x) => data.monsters[x.type].name);
+        const ups = res.filter((x) => !x.first && x.level > x.before).map((x) => `${data.monsters[x.type].name} Lv.${x.level}`);
+        // 首次生成的種類自動編入
+        for (const x of res) if (x.first && prog.canAddToCyberArmy(x.type).ok) p.cyberArmy.push(x.type);
+        if (news.length) this.flash(`生成新的賽博亡靈：${news.join('、')}`);
+        else if (ups.length) this.flash(`等級提升：${ups.join('、')}`);
+        if (g.mode && g.mode.refreshServer) g.mode.refreshServer();
+        re(news.length ? `……成功了。${news.join('、')}的殘響重新組成了形體。它們在等妳的命令。` : ups.length ? '晶片匯入完成，殘響變得更清晰了。' : '匯入完成。');
+      };
+      const up = b.querySelector('[data-a="upgrade"]');
+      if (up) up.onclick = () => { const r = prog.upgradeServer(); if (r.ok) { g.audio.play('levelUp'); re(`伺服器升級到 Lv.${r.level}。散熱風扇的聲音……好像變成了某種低語。`); } else this.flash(r.reason, true); };
+      b.querySelectorAll('[data-cadd]').forEach((x) => x.onclick = () => { const t = x.dataset.cadd; if (prog.canAddToCyberArmy(t).ok) { p.cyberArmy.push(t); g.audio.play('ui'); re(say); } });
+      b.querySelectorAll('[data-cdel]').forEach((x) => x.onclick = () => { p.cyberArmy.splice(+x.dataset.cdel, 1); if (!p.cyberArmy.length && p.legion === 'cyber') p.legion = 'bone'; g.audio.play('ui'); re(say); });
+      this._bindLegion(b, () => re(say));
+    }, { id: 'server', wide: true });
   }
   training() {
     this.openPanel('軍團訓練場', (b) => {

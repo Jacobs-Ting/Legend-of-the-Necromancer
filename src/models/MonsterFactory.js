@@ -1244,7 +1244,621 @@ function chaosLord() {
   return r.finalize();
 }
 
-const builders = { skeleton, hound, ghoul, lich, guardian, minotaur, angel, dragon, plagueDoctor, plagueWitch, gargoyle, archangel, lavaFiend, crystalSpider, bloodArbalest, imperialGuard, eternalEmperor, faceless, gazer, cultist, abyssTentacle, chaosLord, pastSelena: () => pastSelenaRig() };
+
+// ================================================================ 第二部：賽博亡靈時代
+// 機械獵犬：四足底盤＋碳纖維脊椎，頭部是一道紅色感測器（骨架與動畫沿用地獄骸犬）
+function cyberHound() {
+  const r = new RigDef('cyberHound');
+  r.joint('root', null, [0, 0, 0])
+    .joint('body', 'root', [0, 0.66, 0])
+    .joint('neck', 'body', [0, 0.08, 0.42])
+    .joint('head', 'neck', [0, 0.14, 0.18])
+    .joint('jaw', 'head', [0, -0.06, 0.02])
+    .joint('legFL', 'body', [0.15, -0.04, 0.34]).joint('lowFL', 'legFL', [0, -0.32, 0])
+    .joint('legFR', 'body', [-0.15, -0.04, 0.34]).joint('lowFR', 'legFR', [0, -0.32, 0])
+    .joint('legBL', 'body', [0.14, -0.02, -0.36]).joint('lowBL', 'legBL', [0, -0.32, 0])
+    .joint('legBR', 'body', [-0.14, -0.02, -0.36]).joint('lowBR', 'legBR', [0, -0.32, 0])
+    .joint('tail1', 'body', [0, 0.04, -0.5]).joint('tail2', 'tail1', [0, 0, -0.22]);
+  r.add('body', 'cyberDark', merge([T(G.box(0.16, 0.14, 0.98), [0, 0, 0]), T(G.box(0.26, 0.2, 0.32), [0, -0.04, 0.24])]));
+  r.add('body', 'cyberShell', merge([T(G.box(0.32, 0.1, 0.46), [0, 0.11, 0.14], [0.06, 0, 0]), T(G.box(0.28, 0.09, 0.3), [0, 0.09, -0.3], [-0.08, 0, 0]), T(G.box(0.05, 0.16, 0.36), [0.16, 0, 0.18]), T(G.box(0.05, 0.16, 0.36), [-0.16, 0, 0.18])]));
+  r.add('body', 'neon', merge([T(G.box(0.012, 0.02, 0.4), [0.186, 0.02, 0.18]), T(G.box(0.012, 0.02, 0.4), [-0.186, 0.02, 0.18])]), true);
+  r.add('body', 'soulStone', T(G.oct(0.07), [0, -0.12, 0.4], [0, 0, 0], [1, 1.4, 1]), true);
+  r.add('neck', 'cyberMetal', T(G.cyl(0.05, 0.06, 0.26, 6), [0, 0.06, 0.08], [0.9, 0, 0]));
+  r.add('head', 'cyberShell', merge([T(G.box(0.17, 0.11, 0.26), [0, 0.01, 0.1]), T(G.box(0.12, 0.07, 0.14), [0, -0.01, 0.28])]));
+  r.add('head', 'neon', T(G.box(0.18, 0.026, 0.05), [0, 0.04, 0.2]), true);
+  r.add('head', 'cyberMetal', merge([T(G.cone(0.02, 0.14, 4), [0.06, 0.1, -0.02], [-0.6, 0, 0.3]), T(G.cone(0.02, 0.14, 4), [-0.06, 0.1, -0.02], [-0.6, 0, -0.3])]));
+  r.add('jaw', 'cyberDark', merge([T(G.box(0.1, 0.035, 0.24), [0, -0.03, 0.15]), T(G.cone(0.012, 0.05, 4), [0.035, 0.0, 0.25]), T(G.cone(0.012, 0.05, 4), [-0.035, 0.0, 0.25])]));
+  for (const leg of ['FL', 'FR', 'BL', 'BR']) {
+    r.add('leg' + leg, 'cyberShell', T(G.box(0.08, 0.28, 0.12), [0, -0.14, 0]));
+    r.add('low' + leg, 'cyberMetal', T(G.cyl(0.022, 0.026, 0.3, 6), [0, -0.15, 0]));
+    r.add('low' + leg, 'cyberDark', T(G.box(0.08, 0.04, 0.13), [0, -0.31, 0.04]));
+  }
+  r.add('tail1', 'cyberMetal', T(G.cyl(0.015, 0.02, 0.22, 5), [0, 0, -0.1], [PI / 2, 0, 0]));
+  r.add('tail2', 'neon', T(G.sphere(0.03, 6, 4), [0, 0, -0.06]), true);
+  r.animator = hound().animator;
+  r.height = 1.0; r.quad = true;
+  return r.finalize();
+}
+
+// 合成士兵：白色陶瓷裝甲的戰術人形，沒有五官的黑色面板上有一道紅色掃描線
+function synthSoldier() {
+  const r = new RigDef('synthSoldier');
+  const L = humanoidJoints(r, { hip: 1.0, shoulder: 0.25, thigh: 0.46, shin: 0.46 });
+  r.add('hips', 'cyberDark', merge([T(G.box(0.34, 0.18, 0.22), [0, 0, 0]), T(G.box(0.38, 0.05, 0.24), [0, 0.08, 0])]));
+  r.add('spine', 'cyberDark', T(G.cyl(0.13, 0.15, 0.3, 8), [0, 0.12, 0]));
+  r.add('chest', 'cyberShell', merge([T(G.box(0.44, 0.36, 0.26), [0, 0.12, 0]), T(G.box(0.5, 0.1, 0.28), [0, 0.3, 0]), T(G.box(0.18, 0.12, 0.3), [0.26, 0.3, 0]), T(G.box(0.18, 0.12, 0.3), [-0.26, 0.3, 0])]));
+  r.add('chest', 'cyberDark', T(G.box(0.3, 0.3, 0.12), [0, 0.12, -0.16]));
+  r.add('chest', 'neon', merge([T(G.box(0.2, 0.014, 0.01), [0, 0.04, 0.132]), T(G.box(0.014, 0.12, 0.01), [0.16, 0.14, 0.132]), T(G.box(0.014, 0.12, 0.01), [-0.16, 0.14, 0.132])]), true);
+  r.add('chest', 'soulStone', T(G.oct(0.05), [0, 0.18, 0.135], [0, 0, 0], [1, 1.3, 0.5]), true);
+  r.add('head', 'cyberShell', T(G.sphere(0.15, 12, 9), [0, 0.08, -0.01], [0, 0, 0], [0.95, 1.15, 1.05]));
+  r.add('head', 'visor', T(G.sphere(0.13, 12, 8, -0.9, 1.8, 0.5, 1.4), [0, 0.07, 0.03], [0, 0, 0], [1, 1, 1.05]));
+  r.add('head', 'neon', T(G.box(0.17, 0.014, 0.02), [0, 0.09, 0.15]), true);
+  for (const sd of ['L', 'R']) {
+    r.add('arm' + sd, 'cyberShell', T(G.cyl(0.06, 0.07, L.up, 7), [0, -L.up / 2, 0]));
+    r.add('fore' + sd, 'cyberDark', T(G.cyl(0.05, 0.06, L.fl, 7), [0, -L.fl / 2, 0]));
+    r.add('fore' + sd, 'cyberDark', T(G.box(0.08, 0.1, 0.06), [0, -L.fl - 0.05, 0]));
+    r.add('thigh' + sd, 'cyberShell', T(G.box(0.14, L.th, 0.16), [0, -L.th / 2, 0]));
+    r.add('shin' + sd, 'cyberDark', merge([T(G.box(0.11, L.sn, 0.13), [0, -L.sn / 2, 0]), T(G.box(0.13, 0.07, 0.24), [0, -L.sn - 0.01, 0.05])]));
+    r.add('shin' + sd, 'cyberShell', T(G.box(0.12, 0.14, 0.04), [0, -0.06, 0.08]));
+  }
+  // 脈衝步槍
+  r.add('foreR', 'cyberDark', merge([T(G.box(0.07, 0.11, 0.72), [0, -L.fl - 0.06, 0.2]), T(G.box(0.05, 0.14, 0.06), [0, -L.fl - 0.14, 0.05])]));
+  r.add('foreR', 'cyberMetal', T(G.cyl(0.018, 0.018, 0.26, 6), [0, -L.fl - 0.04, 0.68], [PI / 2, 0, 0]));
+  r.add('foreR', 'neon', T(G.box(0.074, 0.014, 0.4), [0, -L.fl - 0.0, 0.22]), true);
+  r.animator = (p, d, s) => humanoidAnim(p, d, s, { twoHanded: true, stride: 1.05 });
+  r.height = 1.9; r.castPoint = [0, 1.4, 0.8];
+  return r.finalize();
+}
+
+// 收割無人機：四旋翼＋機腹砲塔，下方懸著一顆小小的靈魂石
+function reaperDrone() {
+  const r = new RigDef('reaperDrone');
+  r.joint('root', null, [0, 0, 0]).joint('body', 'root', [0, 1.1, 0]);
+  r.add('body', 'cyberDark', T(G.sphere(0.3, 14, 10), [0, 0, 0], [0, 0, 0], [1.2, 0.55, 1.35]));
+  r.add('body', 'cyberShell', merge([T(G.sphere(0.28, 14, 8, 0, PI * 2, 0, PI * 0.5), [0, 0.04, -0.02], [0, 0, 0], [1.15, 0.6, 1.3]), T(G.box(0.2, 0.06, 0.3), [0, 0.15, -0.05])]));
+  r.add('body', 'neon', T(G.torus(0.14, 0.022, 4, 16), [0, 0, 0.36], [0, 0, 0], [1, 0.45, 1]), true);
+  const arms = [], rotors = [];
+  for (let i = 0; i < 4; i++) {
+    const a = PI / 4 + (i / 4) * PI * 2;
+    const x = Math.sin(a) * 0.6, z = Math.cos(a) * 0.6;
+    arms.push(segBetween([Math.sin(a) * 0.2, 0.02, Math.cos(a) * 0.2], [x, 0.08, z], 0.03, 0.025, 5));
+    r.add('body', 'cyberDark', T(G.cyl(0.13, 0.13, 0.06, 14, true), [x, 0.1, z]));
+    r.add('body', 'neon', T(G.torus(0.13, 0.008, 3, 16), [x, 0.07, z], [PI / 2, 0, 0]), true);
+    const n = 'rotor' + i;
+    r.joint(n, 'body', [x, 0.12, z]);
+    r.add(n, 'cyberMetal', merge([T(G.box(0.22, 0.01, 0.03), [0, 0, 0]), T(G.box(0.03, 0.01, 0.22), [0, 0, 0])]), true);
+    rotors.push(n);
+  }
+  r.add('body', 'cyberMetal', merge(arms));
+  // 機腹砲塔
+  r.joint('turret', 'body', [0, -0.16, 0.12]);
+  r.add('turret', 'cyberDark', merge([T(G.sphere(0.08, 8, 6), [0, 0, 0]), T(G.cyl(0.015, 0.015, 0.2, 5), [0.03, -0.02, 0.1], [PI / 2, 0, 0]), T(G.cyl(0.015, 0.015, 0.2, 5), [-0.03, -0.02, 0.1], [PI / 2, 0, 0])]));
+  r.add('body', 'cyberMetal', T(G.cyl(0.008, 0.008, 0.16, 4), [0, -0.22, -0.06]));
+  r.add('body', 'soulStone', T(G.oct(0.07), [0, -0.33, -0.06], [0, 0, 0], [1, 1.5, 1]), true);
+  r.animator = (p, d, s) => {
+    const J = d.index, t = s.time;
+    p.o(J.body, 0, Math.sin(t * 2.3 + s.seed) * 0.07, 0);
+    p.r(J.body, 0.08 + Math.sin(t * 1.7 + s.seed) * 0.04, 0, Math.sin(t * 1.3 + s.seed) * 0.05);
+    rotors.forEach((n, i) => p.r(J[n], 0, t * 38 * (i % 2 ? 1 : -1), 0));
+    switch (s.anim) {
+      case 'walk': p.r(J.body, 0.18); break;
+      case 'attack': case 'skill': case 'cast': {
+        const k = Math.sin(clamp01(s.at) * PI);
+        p.r(J.body, 0.25 * k); p.r(J.turret, -0.4 * k);
+        break;
+      }
+      case 'hit': { const k = 1 - clamp01(s.t / 0.25); p.r(J.body, -0.4 * k, 0, 0.3 * k); break; }
+      case 'death': { const k = ease(s.t / 0.6); p.o(J.body, 0, -1.05 * k, 0); p.r(J.body, 0.6 * k, 4 * k, 0.9 * k); break; }
+      case 'spawn': { const k = ease(s.t / 0.9); p.o(J.body, 0, -(1 - k) * 2.5, 0); break; }
+    }
+  };
+  r.height = 1.5; r.castPoint = [0, 0.95, 0.35];
+  return r.finalize();
+}
+
+// 重裝執行者：三公尺高的雙足鎮暴機甲，駕駛艙的窗口一片漆黑
+function enforcer() {
+  const r = new RigDef('enforcer');
+  const L = humanoidJoints(r, { hip: 1.5, shoulder: 0.66, upper: 0.55, fore: 0.55, thigh: 0.72, shin: 0.74, hipW: 0.27, chestY: 0.42, headY: 0.82, armY: 0.5 });
+  r.add('hips', 'cyberDark', merge([T(G.box(0.72, 0.36, 0.52), [0, 0, 0]), T(G.cyl(0.14, 0.14, 0.8, 8), [0, -0.06, 0], [0, 0, PI / 2])]));
+  r.add('spine', 'cyberMetal', T(G.cyl(0.26, 0.3, 0.44, 10), [0, 0.2, 0]));
+  r.add('chest', 'cyberShell', merge([T(G.box(1.1, 0.82, 0.84), [0, 0.3, 0]), T(G.box(0.86, 0.3, 0.7), [0, -0.12, 0.02]), T(G.box(0.48, 0.32, 0.64), [0.66, 0.66, 0], [0, 0, -0.2]), T(G.box(0.48, 0.32, 0.64), [-0.66, 0.66, 0], [0, 0, 0.2])]));
+  r.add('chest', 'cyberDark', merge([T(G.box(0.7, 0.5, 0.3), [0, 0.3, -0.52]), T(G.cyl(0.08, 0.08, 0.5, 6), [0.22, 0.55, -0.62]), T(G.cyl(0.08, 0.08, 0.5, 6), [-0.22, 0.55, -0.62])]));
+  r.add('chest', 'visor', T(G.box(0.62, 0.26, 0.05), [0, 0.46, 0.43]));
+  r.add('chest', 'neon', merge([T(G.box(0.64, 0.02, 0.02), [0, 0.31, 0.43]), T(G.box(0.03, 0.2, 0.02), [0.5, 0.1, 0.43]), T(G.box(0.03, 0.2, 0.02), [-0.5, 0.1, 0.43]), T(G.box(0.03, 0.03, 0.66), [0.9, 0.82, 0], [0, 0, -0.2]), T(G.box(0.03, 0.03, 0.66), [-0.9, 0.82, 0], [0, 0, 0.2])]), true);
+  r.add('chest', 'soulStone', T(G.oct(0.13), [0, -0.02, 0.44], [0, 0, 0], [1, 1.4, 0.5]), true);
+  r.add('head', 'cyberDark', T(G.box(0.36, 0.22, 0.34), [0, 0.08, 0.08]));
+  r.add('head', 'neon', T(G.box(0.3, 0.04, 0.02), [0, 0.1, 0.26]), true);
+  for (const sd of ['L', 'R']) {
+    r.add('arm' + sd, 'cyberMetal', merge([T(G.sphere(0.2, 10, 8), [0, 0, 0]), T(G.cyl(0.13, 0.15, L.up, 8), [0, -L.up / 2, 0])]));
+    r.add('fore' + sd, 'cyberShell', T(G.box(0.34, L.fl, 0.36), [0, -L.fl / 2, 0]));
+    r.add('fore' + sd, 'cyberDark', merge([T(G.box(0.38, 0.32, 0.38), [0, -L.fl - 0.16, 0]), T(G.box(0.4, 0.06, 0.4), [0, -L.fl + 0.02, 0])]));
+    r.add('thigh' + sd, 'cyberShell', T(G.box(0.34, L.th, 0.38), [0, -L.th / 2, 0]));
+    r.add('thigh' + sd, 'cyberMetal', T(G.sphere(0.16, 8, 6), [0, -L.th, 0]));
+    r.add('shin' + sd, 'cyberDark', merge([T(G.box(0.26, L.sn, 0.3), [0, -L.sn / 2, 0]), T(G.box(0.42, 0.13, 0.62), [0, -L.sn - 0.04, 0.1])]));
+    r.add('shin' + sd, 'cyberShell', T(G.box(0.3, 0.3, 0.08), [0, -0.14, 0.17]));
+  }
+  r.animator = (p, d, s) => {
+    humanoidAnim(p, d, s, { stride: 0.8 });
+    const J = d.index;
+    if (s.anim === 'walk') p.o(J.hips, 0, -Math.abs(Math.sin(s.phase)) * 0.06, 0);
+  };
+  r.height = 3.4; r.castPoint = [0, 2.6, 0.5];
+  return r.finalize();
+}
+
+// 第十一章 Boss：攻城巨神・歌利亞（以重裝執行者為底，加上雙聯砲與反應爐）
+function goliath() {
+  const r = new RigDef('goliath');
+  const L = humanoidJoints(r, { hip: 1.5, shoulder: 0.66, upper: 0.55, fore: 0.55, thigh: 0.72, shin: 0.74, hipW: 0.27, chestY: 0.42, headY: 0.82, armY: 0.5 });
+  r.add('hips', 'cyberDark', merge([T(G.box(0.72, 0.36, 0.52), [0, 0, 0]), T(G.cyl(0.14, 0.14, 0.8, 8), [0, -0.06, 0], [0, 0, PI / 2])]));
+  r.add('spine', 'cyberMetal', T(G.cyl(0.26, 0.3, 0.44, 10), [0, 0.2, 0]));
+  r.add('chest', 'cyberShell', merge([T(G.box(1.1, 0.82, 0.84), [0, 0.3, 0]), T(G.box(0.86, 0.3, 0.7), [0, -0.12, 0.02]), T(G.box(0.48, 0.32, 0.64), [0.66, 0.66, 0], [0, 0, -0.2]), T(G.box(0.48, 0.32, 0.64), [-0.66, 0.66, 0], [0, 0, 0.2])]));
+  r.add('chest', 'cyberDark', merge([T(G.box(0.7, 0.5, 0.3), [0, 0.3, -0.52]), T(G.cyl(0.08, 0.08, 0.5, 6), [0.22, 0.55, -0.62]), T(G.cyl(0.08, 0.08, 0.5, 6), [-0.22, 0.55, -0.62])]));
+  r.add('chest', 'visor', T(G.box(0.62, 0.26, 0.05), [0, 0.46, 0.43]));
+  r.add('chest', 'neon', merge([T(G.box(0.64, 0.02, 0.02), [0, 0.31, 0.43]), T(G.box(0.03, 0.2, 0.02), [0.5, 0.1, 0.43]), T(G.box(0.03, 0.2, 0.02), [-0.5, 0.1, 0.43]), T(G.box(0.03, 0.03, 0.66), [0.9, 0.82, 0], [0, 0, -0.2]), T(G.box(0.03, 0.03, 0.66), [-0.9, 0.82, 0], [0, 0, 0.2])]), true);
+  r.add('chest', 'soulStone', T(G.oct(0.13), [0, -0.02, 0.44], [0, 0, 0], [1, 1.4, 0.5]), true);
+  r.add('head', 'cyberDark', T(G.box(0.36, 0.22, 0.34), [0, 0.08, 0.08]));
+  r.add('head', 'neon', T(G.box(0.3, 0.04, 0.02), [0, 0.1, 0.26]), true);
+  for (const sd of ['L', 'R']) {
+    r.add('arm' + sd, 'cyberMetal', merge([T(G.sphere(0.2, 10, 8), [0, 0, 0]), T(G.cyl(0.13, 0.15, L.up, 8), [0, -L.up / 2, 0])]));
+    r.add('fore' + sd, 'cyberShell', T(G.box(0.34, L.fl, 0.36), [0, -L.fl / 2, 0]));
+    r.add('fore' + sd, 'cyberDark', merge([T(G.box(0.38, 0.32, 0.38), [0, -L.fl - 0.16, 0]), T(G.box(0.4, 0.06, 0.4), [0, -L.fl + 0.02, 0])]));
+    r.add('thigh' + sd, 'cyberShell', T(G.box(0.34, L.th, 0.38), [0, -L.th / 2, 0]));
+    r.add('thigh' + sd, 'cyberMetal', T(G.sphere(0.16, 8, 6), [0, -L.th, 0]));
+    r.add('shin' + sd, 'cyberDark', merge([T(G.box(0.26, L.sn, 0.3), [0, -L.sn / 2, 0]), T(G.box(0.42, 0.13, 0.62), [0, -L.sn - 0.04, 0.1])]));
+    r.add('shin' + sd, 'cyberShell', T(G.box(0.3, 0.3, 0.08), [0, -0.14, 0.17]));
+  }
+  // 攻城巨神：肩上的雙聯砲、背後的靈魂石反應爐、天線
+  r.joint('cannonL', 'chest', [0.7, 0.98, -0.05]).joint('cannonR', 'chest', [-0.7, 0.98, -0.05]);
+  for (const sd of ['L', 'R']) {
+    r.add('cannon' + sd, 'cyberDark', merge([T(G.box(0.42, 0.36, 0.7), [0, 0.1, 0]), T(G.cyl(0.08, 0.08, 0.9, 8), [0.1, 0.12, 0.7], [PI / 2, 0, 0]), T(G.cyl(0.08, 0.08, 0.9, 8), [-0.1, 0.12, 0.7], [PI / 2, 0, 0])]));
+    r.add('cannon' + sd, 'neon', merge([T(G.cyl(0.06, 0.06, 0.02, 8), [0.1, 0.12, 1.16], [PI / 2, 0, 0]), T(G.cyl(0.06, 0.06, 0.02, 8), [-0.1, 0.12, 1.16], [PI / 2, 0, 0])]), true);
+  }
+  r.add('chest', 'cyberMetal', merge([T(G.cyl(0.32, 0.36, 0.7, 12), [0, 0.42, -0.72], [PI / 2, 0, 0]), T(G.cyl(0.03, 0.03, 1.2, 4), [0.35, 1.2, -0.5])]));
+  r.add('chest', 'soulStone', T(G.ico(0.26, 1), [0, 0.42, -1.1]), true);
+  r.animator = (p, d, s) => {
+    humanoidAnim(p, d, s, { stride: 0.8 });
+    if (s.anim === 'cast') { const k = Math.sin(clamp01(s.at) * PI); p.r(d.index.cannonL, -0.5 * k); p.r(d.index.cannonR, -0.5 * k); }
+    const J = d.index;
+    if (s.anim === 'walk') p.o(J.hips, 0, -Math.abs(Math.sin(s.phase)) * 0.06, 0);
+  };
+  r.height = 3.8; r.castPoint = [0, 3.0, 0.9];
+  return r.finalize();
+}
+
+// 收割巨像：六足步行的移動信標，胸口是一顆關著整座城市靈魂的巨大靈魂石
+function harvester() {
+  const r = new RigDef('harvester');
+  r.joint('root', null, [0, 0, 0]).joint('body', 'root', [0, 4.2, 0]).joint('head', 'body', [0, 0.7, 1.9]).joint('pod', 'body', [0, 1.25, -1.0]).joint('core', 'body', [0, -0.2, 1.75]);
+  r.add('body', 'cyberDark', merge([T(G.sphere(1.8, 18, 12), [0, 0, 0], [0, 0, 0], [1.2, 0.55, 1.35]), T(G.box(1.6, 0.5, 2.4), [0, -0.75, 0])]));
+  r.add('body', 'cyberShell', merge([
+    T(G.sphere(1.75, 18, 10, 0, PI * 2, 0, PI * 0.42), [0, 0.15, -0.1], [0, 0, 0], [1.2, 0.6, 1.3]),
+    T(G.box(0.9, 0.3, 2.6), [1.3, 0.25, 0], [0, 0, -0.35]), T(G.box(0.9, 0.3, 2.6), [-1.3, 0.25, 0], [0, 0, 0.35]),
+    T(G.box(1.4, 0.4, 0.7), [0, 0.35, 1.55], [0.3, 0, 0]),
+  ]));
+  r.add('body', 'neon', merge([T(G.box(0.04, 0.04, 2.4), [1.62, 0.05, 0], [0, 0, -0.35]), T(G.box(0.04, 0.04, 2.4), [-1.62, 0.05, 0], [0, 0, 0.35]), T(G.box(2.2, 0.04, 0.04), [0, -0.5, 1.98])]), true);
+  r.add('body', 'cyberMetal', merge([0, 1, 2, 3, 4].map((i) => T(G.cyl(0.08, 0.08, 1.4, 6), [-0.8 + i * 0.4, -1.05, -0.4], [PI / 2, 0, 0]))));
+  // 靈魂石核心＋金屬籠
+  r.add('core', 'soulStone', T(G.ico(0.72, 1), [0, 0, 0]), true);
+  r.add('core', 'cyberMetal', merge([T(G.torus(0.86, 0.07, 6, 24), [0, 0, 0]), T(G.torus(0.86, 0.06, 6, 24), [0, 0, 0], [PI / 2, 0, 0]), T(G.torus(0.86, 0.05, 6, 24), [0, 0, 0], [0, PI / 2, 0])]));
+  // 感測頭
+  r.add('head', 'cyberShell', merge([T(G.box(1.1, 0.46, 0.8), [0, 0, 0.2]), T(G.box(0.7, 0.3, 0.5), [0, 0.3, 0])]));
+  r.add('head', 'visor', T(G.box(0.96, 0.2, 0.06), [0, 0.02, 0.62]));
+  r.add('head', 'neon', merge([T(G.box(0.86, 0.05, 0.02), [0, 0.03, 0.66]), T(G.sphere(0.06, 6, 4), [0.3, 0.03, 0.66]), T(G.sphere(0.06, 6, 4), [-0.3, 0.03, 0.66])]), true);
+  // 背部飛彈莢艙
+  for (const sx of [-1, 1]) {
+    r.add('pod', 'cyberDark', T(G.box(0.7, 0.6, 1.2), [sx * 0.75, 0, 0]));
+    r.add('pod', 'neon', merge([0, 1, 2].flatMap((i) => [0, 1].map((j) => T(G.cyl(0.08, 0.08, 0.04, 8), [sx * 0.75 - 0.2 + i * 0.2, -0.12 + j * 0.24, 0.62], [PI / 2, 0, 0])))), true);
+  }
+  // 六條機腳
+  const legs = [];
+  for (let i = 0; i < 6; i++) {
+    const side = i < 3 ? 1 : -1;
+    const k = i % 3;
+    const a = side * (PI / 2 + (k - 1) * 0.75); // 前、中、後
+    const sx = Math.sin(a), sz = Math.cos(a);
+    const h = 'hip' + i, kn = 'knee' + i;
+    r.joint(h, 'body', [sx * 1.7, -0.3, sz * 1.5]);
+    r.joint(kn, h, [sx * 1.6, 1.2, sz * 1.6]);
+    r.add(h, 'cyberMetal', T(G.sphere(0.36, 10, 8), [0, 0, 0]));
+    r.add(h, 'cyberShell', segBetween([0, 0, 0], [sx * 1.6, 1.2, sz * 1.6], 0.3, 0.22, 8));
+    r.add(kn, 'cyberMetal', merge([T(G.sphere(0.3, 10, 8), [0, 0, 0]), T(G.cone(0.1, 0.6, 5), [sx * 0.1, 0.4, sz * 0.1])]));
+    r.add(kn, 'cyberDark', segBetween([0, 0, 0], [sx * 0.8, -5.1, sz * 0.8], 0.22, 0.08, 8));
+    r.add(kn, 'neon', T(G.sphere(0.09, 6, 4), [sx * 0.8, -5.0, sz * 0.8]), true);
+    legs.push({ h, kn, g: (i + k) % 2, sx, sz });
+  }
+  r.animator = (p, d, s) => {
+    const J = d.index, t = s.time;
+    p.o(J.body, 0, Math.sin(t * 1.1 + s.seed) * 0.08, 0);
+    p.r(J.core, t * 0.6, t * 0.9, 0);
+    p.s(J.core, 1 + Math.sin(t * 3) * 0.04);
+    p.r(J.head, Math.sin(t * 0.7) * 0.05, Math.sin(t * 0.5) * 0.18, 0);
+    switch (s.anim) {
+      case 'walk': {
+        const ph = s.phase * 0.9;
+        for (const L of legs) {
+          const w = Math.sin(ph + L.g * PI), lift = Math.max(0, Math.cos(ph + L.g * PI));
+          p.o(J[L.h], 0, lift * 0.5, -w * 0.7);
+        }
+        p.o(J.body, 0, -Math.abs(Math.sin(ph)) * 0.12, 0);
+        p.r(J.body, 0, 0, Math.sin(ph) * 0.03);
+        break;
+      }
+      case 'attack': case 'skill': {
+        const a = s.at;
+        const k = a < 0.5 ? ease(a / 0.5) : 1 - ease((a - 0.5) / 0.5);
+        p.o(J.body, 0, -0.6 * k, 0.4 * k); p.r(J.body, 0.12 * k); p.r(J.head, 0.3 * k);
+        // 前腳抬起再踏下
+        for (const L of legs) if (L.sz > 0.3) p.o(J[L.h], 0, (a < 0.45 ? ease(a / 0.45) : 1 - ease((a - 0.45) / 0.15)) * 1.2, 0);
+        break;
+      }
+      case 'cast': {
+        const k = Math.sin(clamp01(s.at) * PI);
+        p.o(J.body, 0, 0.5 * k, 0); p.r(J.body, -0.15 * k); p.s(J.core, 1 + 0.35 * k); p.r(J.pod, -0.3 * k);
+        break;
+      }
+      case 'hit': { const k = 1 - clamp01(s.t / 0.3); p.r(J.body, -0.06 * k); break; }
+      case 'death': {
+        const k = ease(s.t / 2.2);
+        p.o(J.body, 0, -3.1 * k, 0); p.r(J.body, 0.15 * k, 0, 0.12 * k); p.s(J.core, 1 - 0.5 * k);
+        for (const L of legs) p.o(J[L.h], L.sx * 0.6 * k, 0.4 * k, L.sz * 0.6 * k);
+        break;
+      }
+      case 'spawn': { const k = ease(s.t / 2); p.o(J.body, 0, -(1 - k) * 3.5, 0); break; }
+    }
+  };
+  r.height = 7; r.castPoint = [0, 4.0, 2.2];
+  return r.finalize();
+}
+
+// 地堡工程師（城堡 NPC）：護目鏡、連帽外套、手上的平板
+function engineer() {
+  const r = new RigDef('engineer');
+  const L = humanoidJoints(r, { hip: 0.95, shoulder: 0.21, upper: 0.3, fore: 0.28, thigh: 0.44, shin: 0.43, hipW: 0.1 });
+  r.add('hips', 'denim', T(G.box(0.3, 0.18, 0.2), [0, 0, 0]));
+  r.add('spine', 'hoodie', T(G.cyl(0.15, 0.16, 0.3, 9), [0, 0.12, 0]));
+  r.add('chest', 'hoodie', merge([T(G.sphere(0.21, 12, 9), [0, 0.1, 0], [0, 0, 0], [1.05, 1.0, 0.75]), T(G.sphere(0.2, 10, 8, 0, PI * 2, 0, PI * 0.55), [0, 0.36, -0.07], [-0.5, 0, 0], [1, 0.7, 0.9])]));
+  r.add('chest', 'cyberDark', merge([T(G.box(0.02, 0.18, 0.01), [0.04, 0.08, 0.16]), T(G.box(0.02, 0.18, 0.01), [-0.04, 0.08, 0.16])]));
+  r.add('head', 'skin', T(G.sphere(0.13, 12, 10), [0, 0.07, 0], [0, 0, 0], [0.92, 1.08, 1]));
+  r.add('head', 'leather', T(G.sphere(0.14, 12, 8, 0, PI * 2, 0, PI * 0.5), [0, 0.1, -0.015], [-0.15, 0, 0], [1, 0.9, 1.05]));
+  // 推到額頭上的護目鏡
+  r.add('head', 'cyberDark', T(G.torus(0.13, 0.015, 4, 16), [0, 0.15, 0], [PI / 2 - 0.25, 0, 0]));
+  r.add('head', 'neon', merge([T(G.cyl(0.04, 0.04, 0.03, 10), [0.05, 0.17, 0.11], [PI / 2 - 0.5, 0, 0]), T(G.cyl(0.04, 0.04, 0.03, 10), [-0.05, 0.17, 0.11], [PI / 2 - 0.5, 0, 0])]), true);
+  for (const sd of ['L', 'R']) {
+    r.add('arm' + sd, 'hoodie', T(G.cyl(0.06, 0.07, L.up, 7), [0, -L.up / 2, 0]));
+    r.add('fore' + sd, 'hoodie', T(G.cyl(0.05, 0.06, L.fl, 7), [0, -L.fl / 2, 0]));
+    r.add('fore' + sd, 'skin', T(G.box(0.06, 0.09, 0.04), [0, -L.fl - 0.04, 0]));
+    r.add('thigh' + sd, 'denim', T(G.cyl(0.07, 0.08, L.th, 7), [0, -L.th / 2, 0]));
+    r.add('shin' + sd, 'denim', T(G.cyl(0.055, 0.065, L.sn, 7), [0, -L.sn / 2, 0]));
+    r.add('shin' + sd, 'leather', T(G.box(0.1, 0.07, 0.2), [0, -L.sn - 0.02, 0.04]));
+  }
+  // 平板
+  r.add('foreL', 'cyberDark', T(G.box(0.24, 0.015, 0.17), [-0.02, -L.fl - 0.06, 0.08]));
+  r.add('foreL', 'neon', T(G.box(0.21, 0.005, 0.14), [-0.02, -L.fl - 0.05, 0.08]), true);
+  r.animator = (p, d, s) => {
+    humanoidAnim(p, d, s, {});
+    const J = d.index, t = s.time;
+    if (s.anim === 'idle' || s.anim === 'cast') {
+      p.r(J.armL, -0.7, 0, 0.15); p.r(J.foreL, -1.1); p.r(J.head, 0.35);
+      p.r(J.armR, -0.5, 0, -0.1); p.r(J.foreR, -1.0 + Math.sin(t * 9) * 0.08);
+    }
+  };
+  r.height = 1.75;
+  return r.finalize();
+}
+
+// ---------------------------------------------------------------- 第九章：方舟地堡
+// 靈石屍傀：靈魂被收走的人，脊椎接著纜線、胸口嵌著靈魂石，穿著倒下那天的衣服
+function soulHusk() {
+  const r = new RigDef('soulHusk');
+  const L = humanoidJoints(r, { hip: 0.95, shoulder: 0.22, upper: 0.32, fore: 0.32, thigh: 0.44, shin: 0.43, hipW: 0.1 });
+  r.add('hips', 'denim', T(G.box(0.3, 0.2, 0.2), [0, 0, 0]));
+  r.add('spine', 'hoodie', T(G.cyl(0.14, 0.15, 0.3, 8), [0, 0.12, 0]));
+  r.add('chest', 'hoodie', merge([T(G.sphere(0.2, 10, 8), [0, 0.1, 0], [0, 0, 0], [1.05, 1.05, 0.72]), T(G.box(0.12, 0.3, 0.02), [0.12, 0.0, 0.14], [0, 0, 0.3])]));
+  r.add('chest', 'flesh', T(G.box(0.16, 0.18, 0.03), [0, 0.12, 0.13]));
+  r.add('chest', 'soulStone', T(G.oct(0.06), [0, 0.13, 0.16], [0, 0, 0], [1, 1.4, 0.6]), true);
+  // 背後的纜線與脊椎植入物
+  r.add('chest', 'cyberDark', merge([T(G.box(0.08, 0.36, 0.06), [0, 0.08, -0.15]), ...[0, 1, 2].map((i) => segBetween([-0.04 + i * 0.04, 0.2, -0.17], [-0.15 + i * 0.15, -0.5, -0.4], 0.015, 0.01, 4))]));
+  r.add('chest', 'neon', merge([0, 1, 2].map((i) => T(G.box(0.05, 0.012, 0.01), [0, -0.04 + i * 0.1, -0.185]))), true);
+  r.add('head', 'flesh', T(G.sphere(0.13, 10, 8), [0, 0.07, 0], [0, 0, 0], [0.9, 1.08, 1]));
+  r.add('head', 'cyberDark', T(G.box(0.24, 0.05, 0.12), [0, 0.09, 0.07]));
+  r.add('head', 'neon', T(G.box(0.2, 0.02, 0.02), [0, 0.09, 0.13]), true);
+  r.add('head', 'leather', T(G.sphere(0.135, 10, 6, 0, PI * 2, 0, PI * 0.45), [0, 0.1, -0.02], [-0.2, 0, 0]));
+  for (const sd of ['L', 'R']) {
+    r.add('arm' + sd, 'hoodie', T(G.cyl(0.06, 0.065, L.up, 6), [0, -L.up / 2, 0]));
+    r.add('fore' + sd, 'flesh', T(G.cyl(0.045, 0.05, L.fl, 6), [0, -L.fl / 2, 0]));
+    r.add('fore' + sd, 'flesh', merge([-0.03, 0, 0.03].map((x) => T(G.box(0.015, 0.08, 0.015), [x, -L.fl - 0.05, 0.02]))));
+    r.add('thigh' + sd, 'denim', T(G.cyl(0.07, 0.075, L.th, 6), [0, -L.th / 2, 0]));
+    r.add('shin' + sd, 'denim', T(G.cyl(0.055, 0.065, L.sn, 6), [0, -L.sn / 2, 0]));
+    r.add('shin' + sd, 'leather', T(G.box(0.1, 0.07, 0.2), [0, -L.sn - 0.02, 0.04]));
+  }
+  r.animator = (p, d, s) => {
+    humanoidAnim(p, d, s, { hunch: 0.35, claw: true, armSpread: 0.15, stride: 0.8, lurch: true, jitter: true });
+    const J = d.index;
+    p.r(J.head, 0, 0, 0.25 + Math.sin(s.time * 7 + s.seed) * 0.06);
+  };
+  r.height = 1.8;
+  return r.finalize();
+}
+
+// 相位刺客：纖細的暗殺人形，雙臂刃，沒有臉——只有一道紅線
+function phaseStalker() {
+  const r = new RigDef('phaseStalker');
+  const L = humanoidJoints(r, { hip: 1.05, shoulder: 0.22, upper: 0.34, fore: 0.34, thigh: 0.5, shin: 0.5, hipW: 0.09 });
+  r.add('hips', 'cyberDark', T(G.box(0.26, 0.16, 0.16), [0, 0, 0]));
+  r.add('spine', 'cyberDark', T(G.cyl(0.09, 0.11, 0.3, 8), [0, 0.12, 0]));
+  r.add('chest', 'cyberDark', T(G.sphere(0.2, 10, 8), [0, 0.12, 0], [0, 0, 0], [1.05, 1.1, 0.7]));
+  r.add('chest', 'cyberShell', merge([T(G.box(0.08, 0.3, 0.05), [0.1, 0.12, 0.12], [0, 0, 0.15]), T(G.box(0.08, 0.3, 0.05), [-0.1, 0.12, 0.12], [0, 0, -0.15])]));
+  r.add('chest', 'neon', T(G.box(0.012, 0.32, 0.012), [0, 0.12, 0.145]), true);
+  r.add('head', 'visor', T(G.sphere(0.12, 12, 9), [0, 0.07, 0], [0, 0, 0], [0.85, 1.25, 1.05]));
+  r.add('head', 'neon', T(G.box(0.012, 0.22, 0.012), [0, 0.07, 0.125]), true);
+  for (const sd of ['L', 'R']) {
+    r.add('arm' + sd, 'cyberDark', T(G.cyl(0.045, 0.05, L.up, 6), [0, -L.up / 2, 0]));
+    r.add('fore' + sd, 'cyberDark', T(G.cyl(0.04, 0.045, L.fl, 6), [0, -L.fl / 2, 0]));
+    // 臂刃
+    r.add('fore' + sd, 'cyberMetal', T(G.box(0.015, 0.7, 0.09), [0, -L.fl - 0.2, 0.08], [0.35, 0, 0]));
+    r.add('fore' + sd, 'neon', T(G.box(0.02, 0.66, 0.012), [0, -L.fl - 0.2, 0.13], [0.35, 0, 0]), true);
+    r.add('thigh' + sd, 'cyberDark', T(G.cyl(0.055, 0.06, L.th, 6), [0, -L.th / 2, 0]));
+    r.add('shin' + sd, 'cyberDark', merge([T(G.cyl(0.045, 0.05, L.sn, 6), [0, -L.sn / 2, 0]), T(G.cone(0.05, 0.22, 5), [0, -L.sn - 0.02, 0.06], [PI / 2, 0, 0])]));
+    r.add('shin' + sd, 'cyberShell', T(G.box(0.07, 0.16, 0.04), [0, -0.08, 0.06]));
+  }
+  r.animator = (p, d, s) => {
+    humanoidAnim(p, d, s, { hunch: 0.25, claw: true, armSpread: 0.25, stride: 1.2 });
+  };
+  r.height = 2.0;
+  return r.finalize();
+}
+
+// 自爆蛛雷：背著不穩定靈魂石核心的六足小機械
+function spiderMine() {
+  const r = new RigDef('spiderMine');
+  r.joint('root', null, [0, 0, 0]).joint('body', 'root', [0, 0.38, 0]);
+  r.add('body', 'cyberDark', merge([T(G.sphere(0.24, 12, 8), [0, 0, 0], [0, 0, 0], [1, 0.55, 1.2]), T(G.box(0.18, 0.08, 0.14), [0, -0.02, 0.27])]));
+  r.add('body', 'cyberShell', T(G.sphere(0.22, 12, 6, 0, PI * 2, 0, PI * 0.4), [0, 0.03, -0.02], [0, 0, 0], [1, 0.6, 1.15]));
+  r.add('body', 'neon', merge([T(G.torus(0.22, 0.012, 3, 18), [0, 0.02, 0], [PI / 2, 0, 0], [1, 1.2, 1]), T(G.box(0.12, 0.02, 0.02), [0, 0.0, 0.34])]), true);
+  r.add('body', 'soulStone', T(G.ico(0.09, 0), [0, 0.16, -0.04], [0, 0, 0], [1, 1.3, 1]), true);
+  const legs = [];
+  for (let i = 0; i < 6; i++) {
+    const side = i < 3 ? 1 : -1, k = i % 3;
+    const a = side * (PI / 2 + (k - 1) * 0.6);
+    const sx = Math.sin(a), sz = Math.cos(a);
+    const n = 'leg' + i;
+    r.joint(n, 'body', [sx * 0.2, 0, sz * 0.2]);
+    r.add(n, 'cyberMetal', merge([segBetween([0, 0, 0], [sx * 0.24, 0.12, sz * 0.24], 0.022, 0.018, 4), segBetween([sx * 0.24, 0.12, sz * 0.24], [sx * 0.4, -0.38, sz * 0.4], 0.018, 0.008, 4)]));
+    legs.push({ n, g: (i + k) % 2 });
+  }
+  r.animator = (p, d, s) => {
+    const J = d.index, t = s.time;
+    p.o(J.body, 0, Math.sin(t * 9 + s.seed) * 0.01, 0);
+    switch (s.anim) {
+      case 'walk': {
+        const ph = s.phase * 2.2;
+        for (const L of legs) p.r(J[L.n], Math.sin(ph + L.g * PI) * 0.4, Math.cos(ph + L.g * PI) * 0.25, 0);
+        p.o(J.body, 0, Math.abs(Math.sin(ph)) * 0.03, 0);
+        break;
+      }
+      case 'attack': case 'skill': {
+        const k = clamp01(s.at);
+        p.s(J.body, 1 + k * 0.45 + Math.sin(t * 50) * 0.05 * k);
+        p.o(J.body, 0, -0.1 * k, 0);
+        break;
+      }
+      case 'hit': { const k = 1 - clamp01(s.t / 0.2); p.r(J.body, -0.3 * k); break; }
+      case 'death': { const k = ease(s.t / 0.4); p.s(J.body, 1 - 0.6 * k); p.o(J.body, 0, -0.25 * k, 0); break; }
+      case 'spawn': { const k = ease(s.t / 0.7); p.o(J.root, 0, -(1 - k) * 0.8, 0); break; }
+    }
+  };
+  r.height = 0.7; r.quad = true;
+  return r.finalize();
+}
+
+// 掘城巨蟲：上百節裝甲環組成的機械巨蟲，前端是旋轉鑽頭
+function borer() {
+  const r = new RigDef('borer');
+  r.joint('root', null, [0, 0, 0]).joint('base', 'root', [0, 0, 0]);
+  // 破土的地面裂口
+  r.add('root', 'cyberDark', merge([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => { const a = (i / 10) * PI * 2; return T(G.dodeca(0.6 + (i % 3) * 0.15), [Math.cos(a) * 2.3, 0.15, Math.sin(a) * 2.3], [a, i, 0], [1.3, 0.45, 0.9]); })));
+  const chain = tentacleChain(r, 'seg', 'base', [0, 0, 0], [0, 1, 0], 7, 1.05, 1.35, 0.95, 'cyberDark');
+  chain.forEach((n, i) => {
+    const rr = 1.35 - (0.4 * i) / 7;
+    r.add(n, 'cyberShell', merge([T(G.torus(rr + 0.04, 0.13, 6, 18), [0, 0.5, 0], [PI / 2, 0, 0]), ...[0, 1, 2, 3].map((k) => T(G.box(0.5, 0.7, 0.18), [Math.cos(k * PI / 2 + i) * (rr + 0.05), 0.55, Math.sin(k * PI / 2 + i) * (rr + 0.05)], [0, -(k * PI / 2 + i), 0]))]));
+    r.add(n, 'neon', T(G.torus(rr + 0.06, 0.03, 3, 20), [0, 0.95, 0], [PI / 2, 0, 0]), true);
+  });
+  const tip = chain[chain.length - 1];
+  r.joint('head', tip, [0, 1.05, 0]);
+  r.add('head', 'cyberMetal', merge([T(G.cyl(1.05, 0.95, 0.6, 16), [0, 0.2, 0]), T(G.torus(1.0, 0.1, 6, 20), [0, 0.5, 0], [PI / 2, 0, 0])]));
+  // 三片大顎
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * PI * 2;
+    r.add('head', 'cyberShell', T(merge([T(G.box(0.3, 1.3, 0.16), [0, 0.6, 0]), T(G.cone(0.1, 0.5, 4), [0, 1.35, 0.05], [0.4, 0, 0])]), [Math.cos(a) * 0.95, 0.4, Math.sin(a) * 0.95], [0, -a + PI / 2, 0]));
+    r.add('head', 'neon', T(G.box(0.05, 1.1, 0.05), [Math.cos(a) * 1.05, 1.0, Math.sin(a) * 1.05]), true);
+  }
+  r.joint('drill', 'head', [0, 0.5, 0]);
+  r.add('drill', 'cyberMetal', T(G.cone(0.85, 2.4, 12), [0, 1.2, 0]));
+  r.add('drill', 'cyberDark', merge([0, 1, 2, 3, 4, 5].map((i) => T(G.box(0.12, 0.5, 0.05), [Math.cos(i * 1.05) * (0.7 - i * 0.1), 0.3 + i * 0.35, Math.sin(i * 1.05) * (0.7 - i * 0.1)], [0.3, -i * 1.05, 0.5]))));
+  r.add('drill', 'neon', T(G.sphere(0.12, 8, 6), [0, 2.35, 0]), true);
+  r.add('head', 'soulStone', T(G.ico(0.4, 1), [0, 0.45, 0]), true);
+  r.animator = (p, d, s) => {
+    const J = d.index, t = s.time;
+    writhe(p, J, chain, t, 0.05, 1.4, s.seed);
+    // 整條蟲身逐節前傾，讓鑽頭朝向前方（+z）
+    chain.forEach((n, i) => p.r(J[n], 0.05 + i * 0.022));
+    p.r(J.drill, 0, t * 14, 0);
+    switch (s.anim) {
+      case 'attack': case 'skill': {
+        const a = s.at;
+        const k = a < 0.45 ? -ease(a / 0.45) * 0.6 : a < 0.6 ? -0.6 + ease((a - 0.45) / 0.15) * 1.8 : 1.2 - ease((a - 0.6) / 0.4) * 1.2;
+        chain.forEach((n, i) => p.r(J[n], k * (0.05 + i * 0.03)));
+        p.r(J.drill, 0, t * 30, 0);
+        break;
+      }
+      case 'cast': {
+        const k = Math.sin(clamp01(s.at) * PI);
+        chain.forEach((n, i) => p.r(J[n], -0.08 * k));
+        p.s(J.head, 1 + 0.12 * k);
+        break;
+      }
+      case 'hit': { const k = 1 - clamp01(s.t / 0.25); p.r(J.seg_0, -0.06 * k); break; }
+      case 'death': { const k = ease(s.t / 2.2); chain.forEach((n, i) => p.r(J[n], 0.22 * k, 0, 0.05 * k)); p.o(J.base, 0, -1.5 * k, 0); break; }
+      case 'spawn': { const k = ease(s.t / 1.2); p.o(J.base, 0, -(1 - k) * 9, 0); break; }
+    }
+  };
+  r.height = 9; r.castPoint = [0, 7.5, 1.5];
+  return r.finalize();
+}
+
+// ---------------------------------------------------------------- 第十章：第一數據中心
+// 守護程序・撒拉弗：由資料流組成的全息天使——六翼、光環、沒有雙腿，只有一道向下消散的資料尾流
+function seraph() {
+  const r = new RigDef('seraph');
+  r.joint('root', null, [0, 0, 0]).joint('body', 'root', [0, 1.5, 0]).joint('chest', 'body', [0, 0.5, 0]).joint('head', 'chest', [0, 0.62, 0])
+    .joint('armL', 'chest', [0.36, 0.38, 0]).joint('foreL', 'armL', [0, -0.42, 0])
+    .joint('armR', 'chest', [-0.36, 0.38, 0]).joint('foreR', 'armR', [0, -0.42, 0]);
+  r.add('body', 'holoBody', merge([T(G.cone(0.36, 1.6, 10), [0, -0.75, 0], [PI, 0, 0]), T(G.sphere(0.32, 12, 9), [0, 0.12, 0], [0, 0, 0], [1, 0.8, 0.8])]));
+  r.add('body', 'neon', merge([0, 1, 2, 3].map((i) => T(G.torus(0.3 - i * 0.06, 0.012, 3, 18), [0, -0.3 - i * 0.35, 0], [PI / 2, 0, 0]))), true);
+  r.add('chest', 'holoBody', merge([T(G.sphere(0.34, 12, 10), [0, 0.18, 0], [0, 0, 0], [1.1, 1.05, 0.72]), T(G.box(0.86, 0.1, 0.24), [0, 0.42, 0])]));
+  r.add('chest', 'soulStone', T(G.ico(0.11, 1), [0, 0.2, 0.22]), true);
+  r.add('head', 'holoBody', T(G.sphere(0.17, 12, 10), [0, 0.06, 0], [0, 0, 0], [0.88, 1.1, 0.95]));
+  r.add('head', 'neon', merge([T(G.torus(0.3, 0.025, 4, 28), [0, 0.38, -0.05], [PI / 2 - 0.3, 0, 0]), T(G.box(0.18, 0.02, 0.02), [0, 0.08, 0.16])]), true);
+  for (const sd of ['L', 'R']) {
+    r.add('arm' + sd, 'holoBody', T(G.cyl(0.07, 0.06, 0.42, 7), [0, -0.21, 0]));
+    r.add('fore' + sd, 'holoBody', merge([T(G.cyl(0.06, 0.05, 0.4, 7), [0, -0.2, 0]), T(G.cone(0.05, 0.22, 5), [0, -0.5, 0], [PI, 0, 0])]));
+  }
+  // 六翼（三對），每片翼由數片資料面板組成
+  const wings = [];
+  for (let k = 0; k < 3; k++) for (const sx of [1, -1]) {
+    const n = `wing${sx > 0 ? 'L' : 'R'}${k}`;
+    const up = [0.55, 0.2, -0.2][k];
+    r.joint(n, 'chest', [sx * 0.12, 0.3 + up * 0.3, -0.22]);
+    const panels = [];
+    for (let i = 0; i < 5; i++) {
+      const L = 1.1 + i * 0.28 - k * 0.15;
+      panels.push(T(G.box(L, 0.16, 0.02), [sx * (L / 2 + 0.05), up + 0.1 - i * 0.2, -i * 0.04], [0, 0, sx * (up * 0.8 - i * 0.12)]));
+    }
+    r.add(n, 'holoWing', merge(panels), true);
+    r.add(n, 'neon', T(G.box(1.5 - k * 0.2, 0.02, 0.02), [sx * 0.75, up + 0.14, 0], [0, 0, sx * up * 0.8]), true);
+    wings.push({ n, sx, k });
+  }
+  r.animator = (p, d, s) => {
+    const J = d.index, t = s.time;
+    p.o(J.body, 0, Math.sin(t * 1.6 + s.seed) * 0.12, 0);
+    for (const w of wings) p.r(J[w.n], 0, w.sx * (0.15 + Math.sin(t * 1.8 + w.k * 0.6) * 0.18), w.sx * Math.sin(t * 1.8 + w.k * 0.6) * 0.12);
+    p.r(J.armL, 0.1, 0, -0.35); p.r(J.armR, 0.1, 0, 0.35);
+    p.r(J.foreL, -0.3); p.r(J.foreR, -0.3);
+    switch (s.anim) {
+      case 'walk': p.r(J.body, 0.15); break;
+      case 'attack': case 'skill': {
+        const a = clamp01(s.at), k = a < 0.5 ? ease(a / 0.5) : 1 - ease((a - 0.5) / 0.5);
+        p.r(J.armR, -2.2 * k, 0, 0.3); p.r(J.armL, -1.2 * k, 0, -0.3); p.r(J.body, 0.25 * k);
+        for (const w of wings) p.r(J[w.n], 0, w.sx * (0.6 * k), 0);
+        break;
+      }
+      case 'cast': {
+        const k = Math.sin(clamp01(s.at) * PI);
+        p.r(J.armL, -2.6 * k, 0, -0.6 * k); p.r(J.armR, -2.6 * k, 0, 0.6 * k); p.r(J.head, -0.3 * k);
+        p.o(J.body, 0, 0.3 * k, 0);
+        for (const w of wings) p.r(J[w.n], 0, -w.sx * 0.4 * k, 0);
+        break;
+      }
+      case 'hit': { const k = 1 - clamp01(s.t / 0.25); p.r(J.body, -0.25 * k); break; }
+      case 'death': { const k = ease(s.t / 2); p.s(J.body, 1 - 0.85 * k); p.o(J.body, 0, 1.5 * k, 0); break; }
+      case 'spawn': { const k = ease(s.t / 1.5); p.s(J.body, 0.1 + 0.9 * k); p.o(J.body, 0, (1 - k) * 4, 0); break; }
+    }
+  };
+  r.height = 3.4; r.castPoint = [0, 2.6, 0.4];
+  return r.finalize();
+}
+
+// ---------------------------------------------------------------- 第十二章：永生之塔
+// 理查・蘭德爾（死靈博士）：白色長袍、蒼白消瘦，右臂是嵌著靈魂石的機械義肢，背後是維生裝置
+function richard() {
+  const r = new RigDef('richard');
+  const L = humanoidJoints(r, { hip: 0.98, shoulder: 0.22, upper: 0.31, fore: 0.3, thigh: 0.46, shin: 0.45, hipW: 0.1 });
+  r.add('hips', 'cyberDark', T(G.box(0.3, 0.2, 0.2), [0, 0, 0]));
+  // 長袍下擺
+  r.add('hips', 'cyberShell', T(G.cyl(0.2, 0.36, 0.75, 10, true), [0, -0.38, 0]));
+  r.add('spine', 'cyberShell', T(G.cyl(0.15, 0.16, 0.3, 9), [0, 0.12, 0]));
+  r.add('chest', 'cyberShell', merge([T(G.sphere(0.2, 12, 9), [0, 0.1, 0], [0, 0, 0], [1.05, 1.05, 0.72]), T(G.box(0.06, 0.4, 0.02), [0.06, 0.06, 0.15], [0, 0, 0.15]), T(G.box(0.06, 0.4, 0.02), [-0.06, 0.06, 0.15], [0, 0, -0.15])]));
+  r.add('chest', 'cyberDark', T(G.box(0.12, 0.3, 0.02), [0, 0.06, 0.142]));
+  // 維生裝置與管線
+  r.add('chest', 'cyberMetal', merge([T(G.box(0.3, 0.36, 0.14), [0, 0.12, -0.2]), T(G.cyl(0.05, 0.05, 0.3, 8), [0.1, 0.4, -0.22])]));
+  r.add('chest', 'neon', merge([T(G.box(0.2, 0.02, 0.01), [0, 0.2, -0.275]), segBetween([0.12, 0.2, -0.22], [0.08, 0.32, 0.06], 0.012, 0.012, 4)]), true);
+  r.add('head', 'skin', T(G.sphere(0.12, 12, 10), [0, 0.07, 0], [0, 0, 0], [0.86, 1.12, 0.98]));
+  r.add('head', 'hair', T(G.sphere(0.125, 12, 8, 0, PI * 2, 0, PI * 0.42), [0, 0.11, -0.02], [-0.2, 0, 0]));
+  r.add('head', 'cyberDark', merge([T(G.torus(0.035, 0.006, 3, 10), [0.04, 0.08, 0.11]), T(G.torus(0.035, 0.006, 3, 10), [-0.04, 0.08, 0.11])]));
+  for (const sd of ['L', 'R']) {
+    r.add('thigh' + sd, 'cyberDark', T(G.cyl(0.065, 0.07, L.th, 7), [0, -L.th / 2, 0]));
+    r.add('shin' + sd, 'cyberDark', T(G.cyl(0.05, 0.06, L.sn, 7), [0, -L.sn / 2, 0]));
+    r.add('shin' + sd, 'leather', T(G.box(0.1, 0.07, 0.2), [0, -L.sn - 0.02, 0.04]));
+  }
+  r.add('armL', 'cyberShell', T(G.cyl(0.06, 0.07, L.up, 7), [0, -L.up / 2, 0]));
+  r.add('foreL', 'cyberShell', T(G.cyl(0.05, 0.065, L.fl, 7), [0, -L.fl / 2, 0]));
+  r.add('foreL', 'skin', T(G.box(0.06, 0.09, 0.04), [0, -L.fl - 0.04, 0]));
+  // 機械右臂
+  r.add('armR', 'cyberMetal', merge([T(G.sphere(0.09, 8, 6), [0, 0, 0]), T(G.cyl(0.06, 0.07, L.up, 8), [0, -L.up / 2, 0])]));
+  r.add('foreR', 'cyberDark', merge([T(G.cyl(0.065, 0.08, L.fl, 8), [0, -L.fl / 2, 0]), ...[0, 1, 2].map((i) => T(G.box(0.02, 0.12, 0.02), [-0.03 + i * 0.03, -L.fl - 0.08, 0.03], [0.3, 0, 0]))]));
+  r.add('foreR', 'soulStone', T(G.ico(0.06, 0), [0, -L.fl * 0.5, 0.07]), true);
+  r.add('foreR', 'neon', T(G.torus(0.075, 0.008, 3, 14), [0, -L.fl * 0.2, 0], [PI / 2, 0, 0]), true);
+  r.animator = (p, d, s) => {
+    humanoidAnim(p, d, s, { hunch: 0.12, stride: 0.85 });
+    const J = d.index;
+    if (s.anim === 'idle') { p.r(J.chest, Math.sin(s.time * 0.9) * 0.04 + 0.08); p.r(J.armL, -0.3, 0, 0.1); p.r(J.foreL, -0.9); }
+    if (s.anim === 'death') { const k = ease(s.t / 1.2); p.r(J.hips, -1.3 * k); p.o(J.hips, 0, -0.75 * k, 0); }
+  };
+  r.height = 1.85; r.castPoint = [0, 1.3, 0.5];
+  return r.finalize();
+}
+
+// 啟示錄・終焉形態：巨大的全息面具、旋轉的光環與四隻資料之手
+function apocalypse() {
+  const r = new RigDef('apocalypse');
+  r.joint('root', null, [0, 0, 0]).joint('body', 'root', [0, 3.2, 0]).joint('mask', 'body', [0, 1.4, 0.2]);
+  r.add('body', 'holoBody', merge([T(G.ico(1.25, 1), [0, 0, 0]), T(G.cone(0.9, 2.6, 8), [0, -1.8, 0], [PI, 0, 0])]));
+  r.add('body', 'soulStone', T(G.ico(0.55, 1), [0, 0.05, 0.6]), true);
+  r.add('mask', 'holoBody', T(G.sphere(1.0, 18, 12, -1.3, 2.6, 0.2, 2.4), [0, 0, 0.1], [0, 0, 0], [1, 1.25, 0.8]));
+  r.add('mask', 'neon', merge([T(G.box(1.2, 0.06, 0.04), [0, 0.15, 0.86]), T(G.box(0.04, 0.5, 0.04), [0, -0.35, 0.82])]), true);
+  r.joint('halo', 'body', [0, 2.6, -0.2]);
+  r.add('halo', 'neon', merge([T(G.torus(1.6, 0.04, 4, 48), [0, 0, 0], [PI / 2 - 0.25, 0, 0]), T(G.torus(2.1, 0.025, 4, 48), [0, 0.1, 0], [PI / 2 - 0.35, 0, 0])]), true);
+  r.add('halo', 'holoWing', merge([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) => { const a = (i / 12) * PI * 2; return T(G.box(0.08, 0.7, 0.02), [Math.cos(a) * 1.85, Math.sin(a) * 1.85 * 0.97, 0], [0, 0, a + PI / 2]); })), true);
+  const hands = [];
+  for (let i = 0; i < 4; i++) {
+    const n = 'hand' + i;
+    const a = (i / 4) * PI * 2 + PI / 4;
+    r.joint(n, 'body', [Math.cos(a) * 3.0, 0.4 - (i % 2) * 0.8, Math.sin(a) * 1.6]);
+    r.add(n, 'holoBody', merge([T(G.box(0.55, 0.18, 0.7), [0, 0, 0]), ...[0, 1, 2, 3].map((k) => T(G.box(0.1, 0.1, 0.55), [-0.2 + k * 0.13, 0, 0.55], [0.3, 0, 0]))]));
+    r.add(n, 'neon', T(G.torus(0.32, 0.02, 3, 16), [0, 0, 0], [PI / 2, 0, 0]), true);
+    hands.push({ n, a });
+  }
+  r.animator = (p, d, s) => {
+    const J = d.index, t = s.time;
+    p.o(J.body, 0, Math.sin(t * 1.2) * 0.2, 0);
+    p.r(J.halo, 0, 0, t * 0.4);
+    p.r(J.mask, Math.sin(t * 0.7) * 0.06, Math.sin(t * 0.5) * 0.1, 0);
+    hands.forEach((h, i) => p.o(J[h.n], Math.sin(t * 1.1 + i) * 0.3, Math.cos(t * 1.3 + i) * 0.35, Math.sin(t * 0.9 + i * 2) * 0.3));
+    switch (s.anim) {
+      case 'attack': case 'skill': {
+        const k = Math.sin(clamp01(s.at) * PI);
+        hands.forEach((h, i) => p.o(J[h.n], 0, -2.2 * k, 1.2 * k));
+        p.r(J.mask, 0.25 * k);
+        break;
+      }
+      case 'cast': {
+        const k = Math.sin(clamp01(s.at) * PI);
+        hands.forEach((h, i) => p.o(J[h.n], Math.cos(h.a) * 1.2 * k, 1.4 * k, 0));
+        p.s(J.body, 1 + 0.12 * k);
+        break;
+      }
+      case 'hit': { const k = 1 - clamp01(s.t / 0.25); p.r(J.mask, -0.2 * k); break; }
+      case 'death': { const k = ease(s.t / 3); p.s(J.body, 1 - 0.9 * k); p.o(J.body, 0, 3 * k, 0); break; }
+      case 'spawn': { const k = ease(s.t / 2); p.s(J.body, 0.1 + 0.9 * k); break; }
+    }
+  };
+  r.height = 6; r.castPoint = [0, 4.6, 1.2];
+  return r.finalize();
+}
+
+const builders = { skeleton, hound, ghoul, lich, guardian, minotaur, angel, dragon, plagueDoctor, plagueWitch, gargoyle, archangel, lavaFiend, crystalSpider, bloodArbalest, imperialGuard, eternalEmperor, faceless, gazer, cultist, abyssTentacle, chaosLord, pastSelena: () => pastSelenaRig(), cyberHound, synthSoldier, reaperDrone, enforcer, harvester, engineer, soulHusk, phaseStalker, spiderMine, borer, seraph, goliath, richard, apocalypse };
 const cache = {};
 
 export const MonsterFactory = {

@@ -46,8 +46,9 @@ export class CollisionSystem {
     this.bounds = { minX: -60, maxX: 60, minZ: -70, maxZ: 70 };
     this.staticGrid = new Map();
     this.cell = 8;
+    this.gates = []; // 可開關的阻擋（第十章：防火牆門）{x,z,hw,hd,on}
   }
-  clear() { this.circles.length = 0; this.boxes.length = 0; this.staticGrid.clear(); }
+  clear() { this.circles.length = 0; this.boxes.length = 0; this.staticGrid.clear(); this.gates = []; }
   addCircle(x, z, r) { this._index({ type: 0, x, z, r }); }
   addBox(x, z, hw, hd) { this._index({ type: 1, x, z, hw, hd }); }
   _index(c) {
@@ -68,9 +69,16 @@ export class CollisionSystem {
     if (pos.x > b.maxX - radius) pos.x = b.maxX - radius;
     if (pos.z < b.minZ + radius) pos.z = b.minZ + radius;
     if (pos.z > b.maxZ - radius) pos.z = b.maxZ - radius;
-    const list = this.staticGrid.get(Math.floor(pos.x / this.cell) * 10007 + Math.floor(pos.z / this.cell));
-    if (!list) return false;
     let hit = false;
+    for (let i = 0; i < this.gates.length; i++) {
+      const c = this.gates[i];
+      if (!c.on) continue;
+      const dx = pos.x - c.x, dz = pos.z - c.z;
+      const ox = c.hw + radius - Math.abs(dx), oz = c.hd + radius - Math.abs(dz);
+      if (ox > 0 && oz > 0) { if (ox < oz) pos.x += Math.sign(dx || 1) * ox; else pos.z += Math.sign(dz || 1) * oz; hit = true; }
+    }
+    const list = this.staticGrid.get(Math.floor(pos.x / this.cell) * 10007 + Math.floor(pos.z / this.cell));
+    if (!list) return hit;
     for (let i = 0; i < list.length; i++) {
       const c = list[i];
       if (c.type === 0) {

@@ -76,6 +76,16 @@ export function envMaterials() {
     soulGlow: new THREE.MeshStandardMaterial({ color: 0x1a0830, emissive: 0xb060ff, emissiveIntensity: 1.6, transparent: true, opacity: 0.85 }),
     voidRock: new THREE.MeshStandardMaterial({ map: st2, color: 0x3a3448, roughness: 0.9 }),
     cobble: new THREE.MeshStandardMaterial({ map: st, color: 0x6a6470, roughness: 0.95 }),
+    // 第二部：賽博亡靈時代
+    concrete: new THREE.MeshStandardMaterial({ map: st2, color: 0x6a6c72, roughness: 0.95 }),
+    asphalt: new THREE.MeshStandardMaterial({ color: 0x1e2024, roughness: 0.92 }),
+    steel: new THREE.MeshStandardMaterial({ color: 0x3a3e46, roughness: 0.4, metalness: 0.8 }),
+    darkGlass: new THREE.MeshStandardMaterial({ color: 0x0c1218, roughness: 0.15, metalness: 0.6 }),
+    soulStone: new THREE.MeshStandardMaterial({ color: 0x043040, emissive: 0x40e8ff, emissiveIntensity: 2.0, roughness: 0.15 }),
+    neonRed: new THREE.MeshStandardMaterial({ color: 0x300008, emissive: 0xff2a48, emissiveIntensity: 2.2 }),
+    neonCyan: new THREE.MeshStandardMaterial({ color: 0x042030, emissive: 0x38d8ff, emissiveIntensity: 2.0 }),
+    neonPink: new THREE.MeshStandardMaterial({ color: 0x300020, emissive: 0xff40c0, emissiveIntensity: 1.8 }),
+    neonViolet: new THREE.MeshStandardMaterial({ color: 0x200830, emissive: 0xb060ff, emissiveIntensity: 2.2 }),
   };
   return M;
 }
@@ -742,6 +752,102 @@ export const GothicBuildingFactory = {
     light.position.set(0, 2.6, 0);
     g.add(light);
     g.userData.core = ring; g.userData.coreY = 2.6; g.userData.chaos = true; g.userData.spinRing = ring;
+    return g;
+  },
+  // ------------------------------------------------- 第二部：賽博亡靈時代
+  /** 靈魂石信標：黑色方尖柱頂端懸著一顆青色的靈魂石，持續吸取周圍的靈魂 */
+  soulPylon() {
+    const m = envMaterials();
+    const g = new THREE.Group();
+    g.add(mesh(merge([T(G.cyl(1.9, 2.2, 0.4, 8), [0, 0.2, 0]), T(G.cyl(1.4, 1.6, 0.3, 8), [0, 0.55, 0])]), m.steel));
+    const fins = [];
+    for (let i = 0; i < 4; i++) { const a = (i / 4) * PI * 2 + PI / 4; fins.push(T(G.box(0.35, 5.6, 0.9), [Math.cos(a) * 0.75, 3.3, Math.sin(a) * 0.75], [0, -a, 0.06 * (i % 2 ? 1 : -1)])); }
+    g.add(mesh(merge([T(G.box(0.7, 6.4, 0.7), [0, 3.4, 0]), ...fins]), m.darkGlass));
+    g.add(mesh(merge([0, 1, 2, 3].map((i) => { const a = (i / 4) * PI * 2 + PI / 4; return T(G.box(0.05, 5.0, 0.05), [Math.cos(a) * 0.96, 3.3, Math.sin(a) * 0.96]); })), m.neonCyan, false));
+    // 散落的電纜
+    g.add(mesh(merge([0, 1, 2, 3, 4].map((i) => { const a = i * 1.3; return T(G.torus(1.2 + i * 0.3, 0.06, 4, 10, PI * 0.6), [Math.cos(a) * 1.8, 0.05, Math.sin(a) * 1.8], [PI / 2, 0, a]); })), m.iron));
+    const core = new THREE.Group();
+    core.add(mesh(T(G.ico(0.7, 1), [0, 0, 0], [0, 0, 0], [1, 1.5, 1]), m.soulStone, false));
+    core.add(mesh(T(G.torus(1.0, 0.04, 4, 28), [0, 0, 0], [PI / 2, 0, 0]), m.neonCyan, false));
+    core.add(mesh(T(G.torus(1.25, 0.03, 4, 28), [0, 0, 0], [PI / 2 + 0.5, 0, 0]), m.neonCyan, false));
+    core.position.y = 7.8;
+    g.add(core);
+    const light = new THREE.PointLight(0x40e8ff, 10, 16, 1.6);
+    light.position.set(0, 7.5, 0);
+    g.add(light);
+    g.userData.core = core; g.userData.coreY = 7.8; g.userData.cyber = true;
+    return g;
+  },
+  /** 防火牆節點：封鎖時出現的紅色防護柱（擊破兩座即可解除封鎖） */
+  firewallNode() {
+    const m = envMaterials();
+    const g = new THREE.Group();
+    g.add(mesh(merge([T(G.cyl(1.0, 1.2, 0.4, 8), [0, 0.2, 0]), T(G.box(0.7, 3.2, 0.7), [0, 1.9, 0]), T(G.cyl(0.6, 0.6, 0.2, 8), [0, 3.6, 0])]), m.steel));
+    g.add(mesh(merge([0, 1, 2, 3].map((i) => T(G.box(0.04, 2.8, 0.04), [Math.cos(i * PI / 2 + PI / 4) * 0.38, 1.9, Math.sin(i * PI / 2 + PI / 4) * 0.38]))), m.neonRed, false));
+    const shield = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 3.6, 6, 1, true), new THREE.MeshBasicMaterial({ color: 0xff3a5a, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, wireframe: true }));
+    shield.position.y = 1.9;
+    g.add(shield);
+    const light = new THREE.PointLight(0xff3a5a, 6, 9, 1.6);
+    light.position.set(0, 3, 0);
+    g.add(light);
+    g.userData.shield = shield;
+    return g;
+  },
+  /** 靈魂石中繼器：啟示錄裝在地堡裡、用來破壞訊號屏蔽的裝置 */
+  soulRelay() {
+    const m = envMaterials();
+    const g = new THREE.Group();
+    g.add(mesh(merge([T(G.box(2.6, 0.3, 2.0), [0, 0.15, 0]), T(G.box(2.0, 1.6, 1.4), [0, 1.1, 0]), T(G.box(1.6, 0.2, 1.1), [0, 1.98, 0])]), m.steel));
+    g.add(mesh(merge([T(G.box(1.7, 0.08, 0.02), [0, 0.7, 0.71]), T(G.box(1.7, 0.08, 0.02), [0, 1.1, 0.71]), T(G.box(1.7, 0.08, 0.02), [0, 1.5, 0.71])]), m.neonRed, false));
+    // 天線陣列
+    g.add(mesh(merge([-0.6, -0.2, 0.2, 0.6].map((x, i) => T(G.cyl(0.04, 0.05, 1.6 + i % 2 * 0.6, 5), [x, 2.9 + (i % 2) * 0.3, -0.3]))), m.iron));
+    g.add(mesh(merge([0, 1, 2].map((i) => T(G.torus(0.7 + i * 0.2, 0.03, 4, 20, Math.PI), [0, 3.2 + i * 0.35, -0.3], [0, 0, 0]))), m.neonCyan, false));
+    const core = new THREE.Group();
+    core.add(mesh(T(G.ico(0.42, 1), [0, 0, 0], [0, 0, 0], [1, 1.4, 1]), m.soulStone, false));
+    core.position.y = 2.7;
+    g.add(core);
+    const light = new THREE.PointLight(0x40e8ff, 8, 12, 1.6);
+    light.position.set(0, 2.8, 0.6);
+    g.add(light);
+    g.userData.core = core; g.userData.coreY = 2.7; g.userData.cyber = true;
+    return g;
+  },
+  /** 亡靈伺服器：地堡借來的伺服器機櫃，中央的全息投影是一顆紫色的骷髏 */
+  undeadServer() {
+    const m = envMaterials();
+    const g = new THREE.Group();
+    g.add(mesh(T(G.box(7.4, 0.2, 3.4), [0, 0.1, 0]), m.steel));
+    const racks = [], leds = [], ledsV = [];
+    for (const x of [-2.7, -1.6, 1.6, 2.7]) {
+      racks.push(T(G.box(1.0, 2.6, 1.2), [x, 1.5, -0.4]));
+      for (let k = 0; k < 9; k++) {
+        const y = 0.5 + k * 0.24;
+        racks.push(T(G.box(0.9, 0.02, 0.02), [x, y, 0.21]));
+        (k % 3 === 1 ? ledsV : leds).push(T(G.box(0.05, 0.04, 0.02), [x - 0.32 + (k % 4) * 0.09, y + 0.08, 0.215]));
+      }
+    }
+    g.add(mesh(merge(racks), m.steel));
+    g.add(mesh(merge(leds), m.neonCyan, false));
+    g.add(mesh(merge(ledsV), m.neonViolet, false));
+    // 中央投影台
+    g.add(mesh(merge([T(G.cyl(0.8, 0.95, 0.5, 12), [0, 0.45, 0.1]), T(G.cyl(0.5, 0.5, 0.06, 16), [0, 0.73, 0.1])]), m.darkGlass));
+    g.add(mesh(T(G.torus(0.55, 0.03, 4, 24), [0, 0.76, 0.1], [PI / 2, 0, 0]), m.neonViolet, false));
+    const holo = new THREE.Group();
+    const hm = new THREE.MeshBasicMaterial({ color: 0xb060ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false });
+    holo.add(new THREE.Mesh(merge([T(G.sphere(0.38, 12, 10), [0, 0.1, 0], [0, 0, 0], [1, 1.05, 1.05]), T(G.box(0.36, 0.2, 0.3), [0, -0.22, 0.06])]), hm));
+    const hm2 = new THREE.MeshBasicMaterial({ color: 0x38d8ff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
+    holo.add(new THREE.Mesh(merge([T(G.sphere(0.08, 8, 6), [0.13, 0.12, 0.33]), T(G.sphere(0.08, 8, 6), [-0.13, 0.12, 0.33])]), hm2));
+    holo.position.set(0, 1.9, 0.1);
+    g.add(holo);
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.55, 1.1, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0x8a50ff, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+    beam.position.set(0, 1.3, 0.1);
+    g.add(beam);
+    // 地上的電纜
+    g.add(mesh(merge([0, 1, 2].map((i) => T(G.torus(1.1 + i * 0.4, 0.05, 4, 12, PI * 0.8), [0, 0.06, 1.2], [PI / 2, 0, i * 0.4]))), m.iron));
+    const light = new THREE.PointLight(0x8a60ff, 14, 12, 1.6);
+    light.position.set(0, 2.2, 1);
+    g.add(light);
+    g.userData.holo = holo; g.userData.light = light;
     return g;
   },
   // ------------------------------------------------- 魔物傳送門

@@ -524,6 +524,94 @@ export class SkillSystem {
         });
         return true;
       }
+      case 'missileVolley': {
+        // 收割無人機：標記目標周圍數點，一輪微型飛彈從空中落下
+        if (d > 13) return false;
+        const pts = [];
+        for (let i = 0; i < 4; i++) { const a = Math.random() * Math.PI * 2, rr = i === 0 ? 0 : 1.5 + Math.random() * 2; pts.push([tg.pos.x + Math.cos(a) * rr, tg.pos.z + Math.sin(a) * rr]); }
+        const mc = enemy ? 0xff3a5a : 0x38d8ff;
+        for (const [x, z] of pts) ctx.magic.telegraph({ x, z, radius: 1.6, duration: 1.0, color: mc });
+        this._begin(u, 1.1, 'cast', (t, f) => {
+          pts.forEach(([x, z], i) => {
+            const at = 0.75 + i * 0.08;
+            if (t > at - 0.3 && !f.has('m' + i)) { f.add('m' + i); ctx.particles.emit({ x, y: 7, z, count: 6, speed: 0.5, up: -14, color: 0xffb060, size: 0.35, life: 0.35, drag: 0 }); }
+            if (t > at && !f.has(i)) {
+              f.add(i);
+              this._hitArea(u, x, z, 1.6, s.mult, tf, { knock: 3, stagger: true });
+              ctx.particles.emit({ x, y: 0.4, z, count: 18, radius: 0.6, speed: 5, up: 3, color: 0xff8030, size: 0.45, life: 0.45, colorJitter: 0.2 });
+              ctx.slashes.spawn({ x, y: 0.2, z, radius: 0.5, ring: true, grow: 1.2, color: mc, duration: 0.3 });
+            }
+          });
+          if (t > 0.8 && !f.has('snd')) { f.add('snd'); ctx.audio.play('explode'); }
+        });
+        return true;
+      }
+      case 'empPulse': {
+        // 重裝執行者：向外擴散的電磁脈衝
+        if (d > 6) return false;
+        const cx = u.pos.x, cz = u.pos.z, r = 6;
+        const ec = enemy ? 0xff3a5a : 0x38d8ff;
+        if (enemy) ctx.magic.telegraph({ x: cx, z: cz, radius: r, duration: 1.0, color: ec });
+        this._begin(u, 1.3, 'cast', (t, f) => {
+          if (t < 0.9 && Math.random() < 0.5) ctx.particles.emit({ x: cx, y: 1.6, z: cz, count: 2, radius: 1.2, inward: 3, up: 0.3, color: ec, size: 0.3, life: 0.4, drag: 0 });
+          if (t > 0.95 && !f.has(0)) {
+            f.add(0);
+            this._hitArea(u, cx, cz, r, s.mult, tf, { knock: 8, stagger: true, shake: 0.3 });
+            ctx.slashes.spawn({ x: cx, y: 0.5, z: cz, radius: 1, ring: true, grow: r, color: ec, duration: 0.45 });
+            ctx.slashes.spawn({ x: cx, y: 1.5, z: cz, radius: 1, ring: true, grow: r * 0.8, color: 0xffffff, duration: 0.3 });
+            ctx.audio.play('wave');
+          }
+        });
+        return true;
+      }
+      case 'phaseStrike': {
+        // 相位刺客：化為殘影瞬移到目標身後斬擊
+        if (d < 2.5 || d > 12) return false;
+        const pc = enemy ? 0xff3a5a : 0x38d8ff;
+        if (enemy) ctx.magic.telegraph({ x: tg.pos.x, z: tg.pos.z, radius: 2.4, duration: 0.6, color: pc });
+        this._begin(u, 0.95, 'attack', (t, f) => {
+          if (t > 0.3 && !f.has('tp')) {
+            f.add('tp');
+            ctx.particles.emit({ x: u.pos.x, y: 1.1, z: u.pos.z, count: 20, radius: 0.5, speed: 1, up: 1, color: pc, size: 0.4, life: 0.4 });
+            const a = Math.atan2(tg.pos.x - u.pos.x, tg.pos.z - u.pos.z);
+            u.pos.x = tg.pos.x + Math.sin(a) * 1.4; u.pos.z = tg.pos.z + Math.cos(a) * 1.4;
+            ctx.collision.resolve(u.pos, u.radius);
+            u.yaw = a + Math.PI;
+            ctx.particles.emit({ x: u.pos.x, y: 1.1, z: u.pos.z, count: 20, radius: 0.5, speed: 2, up: 1, color: pc, size: 0.4, life: 0.4 });
+          }
+          if (t > 0.55 && !f.has(0)) {
+            f.add(0);
+            this._hitArea(u, u.pos.x + Math.sin(u.yaw) * 0.8, u.pos.z + Math.cos(u.yaw) * 0.8, 2.2, s.mult, tf, { knock: 4, stagger: true });
+            ctx.slashes.spawn({ x: u.pos.x, y: 1.1, z: u.pos.z, yaw: u.yaw, radius: 2.2, arc: 160, color: pc, duration: 0.22 });
+            ctx.slashes.spawn({ x: u.pos.x, y: 1.3, z: u.pos.z, yaw: u.yaw, radius: 2.0, arc: 140, color: 0xffffff, duration: 0.18, flip: true });
+            ctx.audio.play('heavySwing');
+          }
+        });
+        return true;
+      }
+      case 'selfDestruct': {
+        // 自爆蛛雷：核心過載後爆炸（自身毀滅）
+        if (d > 2.6) return false;
+        const r = 3.4;
+        const ec = enemy ? 0xff6a20 : 0x38d8ff;
+        if (enemy) ctx.magic.telegraph({ x: u.pos.x, z: u.pos.z, radius: r, duration: 0.75, color: 0xff3a5a });
+        u.superArmor = true;
+        this._begin(u, 0.85, 'skill', (t, f) => {
+          u.flash = Math.sin(t * 40) > 0 ? 0.6 : 0;
+          if (t > 0.75 && !f.has(0)) {
+            f.add(0);
+            const cx = u.pos.x, cz = u.pos.z;
+            this._hitArea(u, cx, cz, r, s.mult, tf, { knock: 7, lift: 3, stagger: true, shake: 0.25 });
+            ctx.particles.emit({ x: cx, y: 0.6, z: cz, count: 40, radius: 0.6, speed: 7, up: 4, color: ec, size: 0.5, life: 0.5, colorJitter: 0.2 });
+            ctx.particles.emit({ x: cx, y: 0.6, z: cz, count: 14, radius: 0.8, speed: 2, up: 2, color: 0x2a2c34, size: 1.0, size1: 2, life: 0.9 });
+            ctx.slashes.spawn({ x: cx, y: 0.3, z: cz, radius: 0.6, ring: true, grow: r, color: ec, duration: 0.35 });
+            ctx.audio.play('explode');
+            u.superArmor = false;
+            ctx.combat.damage(u, u.hp + 99999, { source: u, noNumber: true });
+          }
+        });
+        return true;
+      }
       case 'shieldCharge': {
         if (d < 3 || d > 10) return false;
         const sx = u.pos.x, sz = u.pos.z;

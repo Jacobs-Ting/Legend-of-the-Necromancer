@@ -6,6 +6,11 @@ import { buildAbyss } from './Abyss.js';
 import { buildImperialCity } from './ImperialCity.js';
 import { buildEndLands } from './EndLands.js';
 import { buildUndeadBattlefield } from './UndeadBattlefield.js';
+import { buildRuinedCity } from './RuinedCity.js';
+import { buildBunker } from './Bunker.js';
+import { buildDataCenter } from './DataCenter.js';
+import { buildArkSurface } from './ArkSurface.js';
+import { buildEternityTower } from './EternityTower.js';
 
 const builders = {
   graveyard: buildGraveyard,
@@ -15,6 +20,11 @@ const builders = {
   imperialCity: buildImperialCity,
   endLands: buildEndLands,
   undeadBattlefield: buildUndeadBattlefield,
+  ruinedCity: buildRuinedCity,
+  bunker: buildBunker,
+  dataCenter: buildDataCenter,
+  arkSurface: buildArkSurface,
+  eternityTower: buildEternityTower,
 };
 
 export const WorldManager = {

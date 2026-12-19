@@ -85,7 +85,9 @@ export class Bestiary {
     if (!this.viewer) this.viewer = new MonsterViewer();
     if (opts.focusType) this.selected = opts.focusType;
     const all = Object.keys(data.monsters).filter((t) => !data.monsters[t].hidden);
-    const types = all.filter((t) => !data.monsters[t].soulless && !data.monsters[t].uncapturable);
+    const types = all.filter((t) => !data.monsters[t].soulless && !data.monsters[t].uncapturable && !data.monsters[t].cyber);
+    // 第二部：賽博亡靈（伺服器生成，遭遇後顯示）
+    const cyber = all.filter((t) => data.monsters[t].cyber && !data.monsters[t].uncapturable && (prog.owned(t) || prog.profile.seen[t]));
     // 混沌生物與千年前的兩大死靈法師：無法收伏，遭遇後才會出現在圖鑑末尾
     const chaos = all.filter((t) => (data.monsters[t].soulless || data.monsters[t].uncapturable) && prog.profile.seen[t]);
     container.innerHTML = `
@@ -99,7 +101,7 @@ export class Bestiary {
               <span class="gem" style="background:${own ? r.color : '#222'}"></span>
               <span class="mn">${own ? m.name : '？？？'}</span>
               <span class="ml">${own ? `Lv.${own.level}` : (prog.profile.seen[t] ? '已遭遇' : '未知')}</span></div>`;
-          }).join('')}${chaos.length ? `<div class="mon-sep">無法收伏的存在</div>${chaos.map((t) => `<div class="mon-item chaos ${t === this.selected ? 'sel' : ''}" data-t="${t}"><span class="gem" style="background:${data.rarities[data.monsters[t].rarity].color}"></span><span class="mn">${data.monsters[t].name}</span><span class="ml">已遭遇</span></div>`).join('')}` : ''}</div>
+          }).join('')}${cyber.length ? `<div class="mon-sep cy">賽博亡靈（亡靈伺服器）</div>${cyber.map((t) => { const own = prog.owned(t); return `<div class="mon-item ${own ? 'own' : 'unknown'} ${t === this.selected ? 'sel' : ''}" data-t="${t}"><span class="gem" style="background:${own ? '#38d8ff' : '#222'}"></span><span class="mn">${data.monsters[t].name}</span><span class="ml">${own ? `Lv.${own.level}` : '已遭遇'}</span></div>`; }).join('')}` : ''}${chaos.length ? `<div class="mon-sep">無法收伏的存在</div>${chaos.map((t) => `<div class="mon-item chaos ${t === this.selected ? 'sel' : ''}" data-t="${t}"><span class="gem" style="background:${data.rarities[data.monsters[t].rarity].color}"></span><span class="mn">${data.monsters[t].name}</span><span class="ml">已遭遇</span></div>`).join('')}` : ''}</div>
         </div>
         <div class="page right"><div class="viewer-wrap"></div><div class="mon-detail"></div></div>
       </div>`;
@@ -120,12 +122,24 @@ export class Bestiary {
     const m = data.monsters[t];
     const own = prog.owned(t);
     const r = data.rarities[m.rarity];
+    if (m.cyber && !m.uncapturable) {
+      const st = own ? prog.summonStats(t) : null;
+      this.viewer.show(t, m, true, false);
+      const need = own ? prog.monsterExpToNext(t) : null;
+      box.innerHTML = `<div class="md-name" style="color:${r.color}">${m.name}${own ? ` <small>Lv.${own.level}</small>` : ''}</div><div class="md-r" style="color:${r.color}">【賽博亡靈】 ${m.role}</div>
+        ${st ? `<div class="md-stats"><span>生命 <b>${st.hp}</b></span><span>攻擊 <b>${st.atk}</b></span><span>速度 <b>${m.speed}</b></span><span>召喚魔力 <b>${m.summon.mpCost}</b></span></div>
+        <div class="md-prog">已匯入晶片 <b>${own.bones}</b>　升級進度 ${need ? `<b>${own.exp}/${need}</b>` : '<b>MAX</b>'}<div class="bar exp small"><i style="width:${need ? (own.exp / need) * 100 : 100}%"></i></div></div>` : ''}
+        <ul class="md-skills">${m.skills.map((s) => `<li><b>${s.name}</b><br><small>${s.desc}</small></li>`).join('')}</ul>
+        <p class="lore">${m.lore}</p>
+        <div class="md-hint">${own ? '賽博亡靈由城堡的亡靈伺服器編組，只能召喚出戰前編組的隊伍。' : `擊毀牠會掉落晶片${prog.profile.chips[t] ? `（已撿到 ${prog.profile.chips[t]} 片，待匯入）` : ''}。把晶片交給地堡工程師匯入伺服器，就能生成可召喚的賽博亡靈。`}</div>`;
+      return;
+    }
     if (m.soulless || m.uncapturable) {
       this.viewer.show(t, m, true, false);
-      box.innerHTML = `<div class="md-name" style="color:${r.color}">${m.name}</div><div class="md-r">${m.soulless ? '混沌生物' : '千年前・亡靈大戰'}・${m.role}</div>
+      box.innerHTML = `<div class="md-name" style="color:${r.color}">${m.name}</div><div class="md-r">${m.soulless ? '混沌生物' : m.cyber ? '靈魂石網路' : '千年前・亡靈大戰'}・${m.role}</div>
         <p class="lore">${m.lore}</p>
         <ul class="md-skills">${m.skills.map((s) => `<li><b>${s.name}</b>：${s.desc}</li>`).join('')}</ul>
-        <div class="md-hint">${m.soulless ? '混沌生物是混沌領主血肉的碎片，從來沒有靈魂——死靈法師無法收伏或召喚牠們。' : '這是千年前的歷史本身。擊敗他們是為了改寫那一夜，而不是收伏——他們必須活下去。'}</div>`;
+        <div class="md-hint">${m.soulless ? '混沌生物是混沌領主血肉的碎片，從來沒有靈魂——死靈法師無法收伏或召喚牠們。' : m.cyber ? '收割節點不會留下可用的晶片——它的晶片，早已和三百萬個靈魂一起燒毀了。' : '這是千年前的歷史本身。擊敗他們是為了改寫那一夜，而不是收伏——他們必須活下去。'}</div>`;
       return;
     }
     const st = own ? prog.summonStats(t) : null;

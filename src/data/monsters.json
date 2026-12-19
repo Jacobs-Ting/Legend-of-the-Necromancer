@@ -35,6 +35,12 @@
       "color": "#30ffc8",
       "hex": 3211208,
       "order": 5
+    },
+    "cyber": {
+      "name": "賽博",
+      "color": "#38d8ff",
+      "hex": 3725567,
+      "order": 6
     }
   },
   "monsterLevel": {
@@ -1170,6 +1176,651 @@
           "永夜魔皇",
           "活下去吧。這一次，別再聽它的。",
           4
+        ]
+      ]
+    },
+    "cyberHound": {
+      "name": "機械獵犬",
+      "rarity": "cyber",
+      "role": "高速突擊",
+      "roleKey": "assault",
+      "model": "cyberHound",
+      "projColor": "#ff3a5a",
+      "hp": 85,
+      "atk": 11,
+      "speed": 7.6,
+      "radius": 0.55,
+      "scale": 1.0,
+      "attackRange": 1.5,
+      "attackCooldown": 0.8,
+      "detectRange": 20,
+      "exp": 12,
+      "chipDropRate": 0.09,
+      "skills": [
+        {
+          "id": "pounce",
+          "name": "電弧撲擊",
+          "desc": "後腿的液壓缸爆發，撲向遠處目標，造成 x2 傷害並擊退。",
+          "cooldown": 5,
+          "mult": 2.0
+        }
+      ],
+      "summon": {
+        "hpMult": 4.5,
+        "atkMult": 3.6,
+        "mpCost": 10,
+        "cooldown": 7
+      },
+      "lore": "靈魂石網路的獵捕單位。四足底盤、碳纖維脊椎，頭部的感測器能追蹤人類靈魂散發的微弱熱訊號——在靈魂石降臨後的城市裡，牠們負責把漏網的倖存者趕進信標的範圍。",
+      "unlockLevel": 1,
+      "soulCost": 1,
+      "boneDropRate": 0,
+      "cyber": true
+    },
+    "synthSoldier": {
+      "name": "合成士兵",
+      "rarity": "cyber",
+      "role": "遠程步槍",
+      "roleKey": "ranged",
+      "model": "synthSoldier",
+      "projColor": "#ff3a5a",
+      "hp": 115,
+      "atk": 15,
+      "speed": 4.2,
+      "radius": 0.5,
+      "scale": 1.0,
+      "attackRange": 11,
+      "attackCooldown": 1.6,
+      "detectRange": 20,
+      "exp": 16,
+      "chipDropRate": 0.08,
+      "skills": [
+        {
+          "id": "shadowBolt",
+          "name": "脈衝步槍",
+          "desc": "以脈衝步槍射出紅色的能量彈。",
+          "cooldown": 0,
+          "mult": 1.0
+        },
+        {
+          "id": "piercingBolt",
+          "name": "電磁狙擊",
+          "desc": "瞄準後射出貫穿整條直線的電磁彈。",
+          "cooldown": 9,
+          "mult": 1.6
+        }
+      ],
+      "summon": {
+        "hpMult": 4.2,
+        "atkMult": 3.6,
+        "mpCost": 14,
+        "cooldown": 9
+      },
+      "lore": "超級智能的戰術人形。外殼是白色的陶瓷裝甲，臉是一片沒有五官的黑色面板——只有在鎖定目標時，面板上才會亮起一道紅色的掃描線。它們不需要命令，命令就寫在靈魂石的演算法裡。",
+      "unlockLevel": 1,
+      "soulCost": 1,
+      "boneDropRate": 0,
+      "cyber": true
+    },
+    "reaperDrone": {
+      "name": "收割無人機",
+      "rarity": "cyber",
+      "role": "空中掃射",
+      "roleKey": "ranged",
+      "model": "reaperDrone",
+      "projColor": "#ff3a5a",
+      "flying": 1.9,
+      "hp": 70,
+      "atk": 12,
+      "speed": 5.2,
+      "radius": 0.55,
+      "scale": 1.0,
+      "attackRange": 10,
+      "attackCooldown": 1.5,
+      "detectRange": 21,
+      "exp": 14,
+      "chipDropRate": 0.1,
+      "skills": [
+        {
+          "id": "shadowBolt",
+          "name": "脈衝射擊",
+          "desc": "從機腹的砲塔射出能量彈。",
+          "cooldown": 0,
+          "mult": 1.0
+        },
+        {
+          "id": "missileVolley",
+          "name": "微型飛彈群",
+          "desc": "標記地面後，發射一輪落下的微型飛彈。",
+          "cooldown": 9,
+          "mult": 0.9
+        }
+      ],
+      "summon": {
+        "hpMult": 4.2,
+        "atkMult": 3.6,
+        "mpCost": 12,
+        "cooldown": 8
+      },
+      "lore": "在廢墟上空巡航的四旋翼無人機，機腹掛著一顆小小的靈魂石。它們是信標的延伸——所到之處，還活著的人會感覺到胸口被什麼東西輕輕地、一點一點地往外拉。",
+      "unlockLevel": 1,
+      "soulCost": 1,
+      "boneDropRate": 0,
+      "cyber": true
+    },
+    "enforcer": {
+      "name": "重裝執行者",
+      "rarity": "cyber",
+      "role": "重裝坦克",
+      "roleKey": "tank",
+      "model": "enforcer",
+      "projColor": "#ff3a5a",
+      "hp": 420,
+      "atk": 30,
+      "speed": 3.0,
+      "radius": 1.0,
+      "scale": 1.0,
+      "attackRange": 2.6,
+      "attackCooldown": 1.6,
+      "detectRange": 18,
+      "exp": 40,
+      "chipDropRate": 0.3,
+      "skills": [
+        {
+          "id": "groundSlam",
+          "name": "液壓重踏",
+          "desc": "高舉雙臂重砸地面，造成範圍傷害並擊飛。",
+          "cooldown": 7,
+          "mult": 1.6
+        },
+        {
+          "id": "empPulse",
+          "name": "EMP 脈衝",
+          "desc": "釋放向外擴散的電磁脈衝，傷害並震開周圍的敵人。",
+          "cooldown": 12,
+          "mult": 0.8
+        }
+      ],
+      "summon": {
+        "hpMult": 3.8,
+        "atkMult": 3.2,
+        "mpCost": 24,
+        "cooldown": 14
+      },
+      "lore": "三公尺高的雙足重裝機甲，原本是軍方的城市鎮暴載具。靈魂石網路接管它們之後，駕駛艙就再也沒有打開過——裡面的人，早就不需要呼吸了。",
+      "unlockLevel": 1,
+      "soulCost": 1,
+      "boneDropRate": 0,
+      "cyber": true
+    },
+    "harvester": {
+      "name": "收割巨像",
+      "rarity": "cyber",
+      "role": "靈魂收割機",
+      "roleKey": "tank",
+      "model": "harvester",
+      "projColor": "#ff3a5a",
+      "hp": 4400,
+      "atk": 120,
+      "speed": 3.0,
+      "radius": 2.6,
+      "scale": 1.0,
+      "attackRange": 5,
+      "attackCooldown": 2.2,
+      "detectRange": 40,
+      "exp": 1600,
+      "unlockLevel": 99,
+      "soulCost": 0,
+      "boneDropRate": 0,
+      "cyber": true,
+      "uncapturable": true,
+      "noChip": true,
+      "skills": [
+        {
+          "id": "harvestBeam",
+          "name": "收割光束",
+          "desc": "胸口的靈魂石射出橫掃戰場的光束。",
+          "cooldown": 8,
+          "mult": 1.0
+        },
+        {
+          "id": "missileStorm",
+          "name": "飛彈齊射",
+          "desc": "背部的發射架朝標記區域傾瀉飛彈。",
+          "cooldown": 10,
+          "mult": 0.9
+        },
+        {
+          "id": "legStomp",
+          "name": "機腳踐踏",
+          "desc": "六條機腳輪流重踏，震碎周圍的地面。",
+          "cooldown": 5,
+          "mult": 1.3
+        },
+        {
+          "id": "soulSiphon",
+          "name": "靈魂抽取",
+          "desc": "展開量子場，持續抽取範圍內一切生命的靈魂。",
+          "cooldown": 18,
+          "mult": 0.25
+        }
+      ],
+      "lore": "靈魂石網路在廢墟都市的「收割節點」——一座六足步行的移動信標。胸口那顆巨大的靈魂石裡，關著這座城市三百萬人的靈魂。它不殺人；它只是把人「收起來」。"
+    },
+    "soulHusk": {
+      "name": "靈石屍傀",
+      "rarity": "cyber",
+      "role": "屍群近戰",
+      "roleKey": "melee",
+      "model": "soulHusk",
+      "projColor": "#ff3a5a",
+      "hp": 95,
+      "atk": 11,
+      "speed": 3.8,
+      "radius": 0.5,
+      "scale": 1.0,
+      "attackRange": 1.6,
+      "attackCooldown": 1.0,
+      "detectRange": 20,
+      "exp": 12,
+      "chipDropRate": 0.08,
+      "skills": [
+        {
+          "id": "comboSlash",
+          "name": "撕扯",
+          "desc": "抓住目標連續撕扯三次，最後一擊造成較重傷害。",
+          "cooldown": 7,
+          "mult": 1.6
+        }
+      ],
+      "summon": {
+        "hpMult": 4.6,
+        "atkMult": 3.4,
+        "mpCost": 8,
+        "cooldown": 6
+      },
+      "lore": "靈魂被靈魂石收走之後，留下來的身體並沒有倒下。啟示錄在他們的脊椎上接了一條纜線、在胸口嵌了一顆小小的靈魂石——從此，他們成了不需要靈魂也能走路的「屍傀」。他們穿著倒下那一天的衣服。",
+      "unlockLevel": 1,
+      "soulCost": 1,
+      "boneDropRate": 0,
+      "cyber": true
+    },
+    "phaseStalker": {
+      "name": "相位刺客",
+      "rarity": "cyber",
+      "role": "瞬移刺殺",
+      "roleKey": "assault",
+      "model": "phaseStalker",
+      "projColor": "#ff3a5a",
+      "hp": 125,
+      "atk": 20,
+      "speed": 6.2,
+      "radius": 0.5,
+      "scale": 1.0,
+      "attackRange": 1.7,
+      "attackCooldown": 0.85,
+      "detectRange": 22,
+      "exp": 22,
+      "chipDropRate": 0.12,
+      "skills": [
+        {
+          "id": "phaseStrike",
+          "name": "相位突襲",
+          "desc": "化為殘影瞬移到目標身後，以雙臂刃斬擊。",
+          "cooldown": 7,
+          "mult": 1.9
+        }
+      ],
+      "summon": {
+        "hpMult": 4.0,
+        "atkMult": 3.6,
+        "mpCost": 16,
+        "cooldown": 10
+      },
+      "lore": "以光學迷彩包覆的暗殺型人形。它們沒有臉，只有一道在黑暗中移動的紅線——當你看見那道紅線的時候，它已經在你身後了。",
+      "unlockLevel": 1,
+      "soulCost": 1,
+      "boneDropRate": 0,
+      "cyber": true
+    },
+    "spiderMine": {
+      "name": "自爆蛛雷",
+      "rarity": "cyber",
+      "role": "自爆突擊",
+      "roleKey": "assault",
+      "model": "spiderMine",
+      "projColor": "#ff3a5a",
+      "hp": 45,
+      "atk": 24,
+      "speed": 7.4,
+      "radius": 0.4,
+      "scale": 1.0,
+      "attackRange": 1.3,
+      "attackCooldown": 1.0,
+      "detectRange": 22,
+      "exp": 9,
+      "chipDropRate": 0.08,
+      "skills": [
+        {
+          "id": "selfDestruct",
+          "name": "過載自爆",
+          "desc": "衝到目標身邊後核心過載，引發大範圍爆炸（自身也會毀滅）。",
+          "cooldown": 2,
+          "mult": 2.4
+        }
+      ],
+      "summon": {
+        "hpMult": 3.0,
+        "atkMult": 3.6,
+        "mpCost": 6,
+        "cooldown": 5
+      },
+      "lore": "六隻腳的小型爆破機械，背上的靈魂石被改造成不穩定的能量核心。啟示錄用它們炸開地堡的門——對它來說，一台機器換一扇門，是很划算的交易。",
+      "unlockLevel": 1,
+      "soulCost": 1,
+      "boneDropRate": 0,
+      "cyber": true
+    },
+    "borer": {
+      "name": "掘城巨蟲",
+      "rarity": "cyber",
+      "role": "攻城鑽地機",
+      "roleKey": "tank",
+      "model": "borer",
+      "projColor": "#ff7a30",
+      "hp": 4800,
+      "atk": 125,
+      "speed": 0,
+      "radius": 2.2,
+      "scale": 1.25,
+      "attackRange": 8,
+      "attackCooldown": 2.4,
+      "detectRange": 40,
+      "exp": 1900,
+      "immobile": true,
+      "unlockLevel": 99,
+      "soulCost": 0,
+      "boneDropRate": 0,
+      "cyber": true,
+      "uncapturable": true,
+      "noChip": true,
+      "skills": [
+        {
+          "id": "eruption",
+          "name": "破土突襲",
+          "desc": "在地底移動，從標記處破土而出，掀飛周圍的一切。",
+          "cooldown": 0,
+          "mult": 1.4
+        },
+        {
+          "id": "drillSweep",
+          "name": "鑽頭橫掃",
+          "desc": "以巨大的身軀橫掃前方扇形範圍。",
+          "cooldown": 6,
+          "mult": 1.2
+        },
+        {
+          "id": "plasmaSpit",
+          "name": "電漿噴吐",
+          "desc": "從鑽頭的縫隙噴出一串電漿彈。",
+          "cooldown": 5,
+          "mult": 0.7
+        },
+        {
+          "id": "drillDive",
+          "name": "鑽頭俯衝",
+          "desc": "整個身體向前砸下，沿直線造成重擊。",
+          "cooldown": 9,
+          "mult": 1.6
+        }
+      ],
+      "lore": "啟示錄的攻城兵器——一條由上百節裝甲環組成的機械巨蟲，前端是不停旋轉的鑽頭。它在地底花了四十天，才找到方舟的位置。"
+    },
+    "seraph": {
+      "name": "守護程序・撒拉弗",
+      "rarity": "cyber",
+      "role": "數位死靈術",
+      "roleKey": "ranged",
+      "model": "seraph",
+      "projColor": "#9ff0ff",
+      "flying": 1.0,
+      "hp": 5200,
+      "atk": 120,
+      "speed": 4.2,
+      "radius": 1.4,
+      "scale": 1.6,
+      "attackRange": 12,
+      "attackCooldown": 2.0,
+      "detectRange": 40,
+      "exp": 2200,
+      "unlockLevel": 1,
+      "soulCost": 0,
+      "boneDropRate": 0,
+      "cyber": true,
+      "chipDropRate": 0.35,
+      "slots": 2,
+      "skills": [
+        {
+          "id": "shadowBolt",
+          "name": "資料光刃",
+          "desc": "射出由資料凝成的光刃。",
+          "cooldown": 0,
+          "mult": 1.0
+        },
+        {
+          "id": "missileVolley",
+          "name": "審判光柱",
+          "desc": "在目標周圍降下數道光柱。",
+          "cooldown": 8,
+          "mult": 1.1
+        }
+      ],
+      "bossSkills": [
+        {
+          "id": "dataBlades",
+          "name": "資料光刃",
+          "desc": "扇形射出一整排光刃。"
+        },
+        {
+          "id": "judgment",
+          "name": "審判光柱",
+          "desc": "在你腳下降下光柱。"
+        },
+        {
+          "id": "wingSweep",
+          "name": "六翼橫掃",
+          "desc": "以光之翼橫掃近身的一切。"
+        },
+        {
+          "id": "digitalNecro",
+          "name": "數位死靈術",
+          "desc": "複製你出戰的賽博亡靈，變成與你為敵的鏡像部隊。生命低於一半時，鏡像部隊存在期間它幾乎不受傷害。"
+        }
+      ],
+      "summon": {
+        "hpMult": 0.16,
+        "atkMult": 0.6,
+        "mpCost": 40,
+        "cooldown": 40,
+        "flying": 1.0,
+        "scale": 1.15
+      },
+      "lore": "啟示錄守護第一數據中心的防禦程序，以它自認的「救贖者」形象塑造成六翼天使。它是第一個由演算法「寫」出來的亡靈——沒有死者，只有被還原的死靈術。反組譯之後，它會把身邊倒下的敵人複製成短暫的資料分身，為瑟蕾娜而戰。（佔 2 個伺服器編組位）"
+    },
+    "goliath": {
+      "name": "攻城巨神・歌利亞",
+      "rarity": "cyber",
+      "role": "攻城兵器",
+      "roleKey": "tank",
+      "model": "goliath",
+      "projColor": "#ff3a5a",
+      "hp": 5400,
+      "atk": 125,
+      "speed": 2.6,
+      "radius": 2.4,
+      "scale": 2.3,
+      "attackRange": 6,
+      "attackCooldown": 2.2,
+      "detectRange": 50,
+      "exp": 2400,
+      "unlockLevel": 99,
+      "soulCost": 0,
+      "boneDropRate": 0,
+      "cyber": true,
+      "uncapturable": true,
+      "noChip": true,
+      "skills": [
+        {
+          "id": "siege",
+          "name": "攻城砲擊",
+          "desc": "鎖定屏蔽塔，以雙聯砲轟擊塔身。"
+        },
+        {
+          "id": "barrage",
+          "name": "肩砲齊射",
+          "desc": "朝目標周圍落下砲彈。"
+        },
+        {
+          "id": "punch",
+          "name": "重拳",
+          "desc": "以巨大的拳頭擊打前方。"
+        },
+        {
+          "id": "stomp",
+          "name": "踐踏",
+          "desc": "重踏地面，震飛周圍的一切。"
+        }
+      ],
+      "lore": "啟示錄親自操控的攻城巨神。它的設計圖原本是超級智能為災後重建準備的工程機甲——如今，它被拿來拆掉人類最後的家。"
+    },
+    "richard": {
+      "name": "死靈博士・理查・蘭德爾",
+      "rarity": "cyber",
+      "role": "死靈博士",
+      "roleKey": "ranged",
+      "model": "richard",
+      "projColor": "#40e8ff",
+      "hp": 3600,
+      "atk": 110,
+      "speed": 4.6,
+      "radius": 0.6,
+      "scale": 1.15,
+      "attackRange": 10,
+      "attackCooldown": 2,
+      "detectRange": 40,
+      "exp": 2400,
+      "unlockLevel": 99,
+      "soulCost": 0,
+      "boneDropRate": 0,
+      "cyber": true,
+      "uncapturable": true,
+      "noChip": true,
+      "noBones": true,
+      "skills": [
+        {
+          "id": "soulBeam",
+          "name": "靈魂光束",
+          "desc": "從靈魂石義肢射出一道直線光束。",
+          "cooldown": 6,
+          "mult": 1.1
+        },
+        {
+          "id": "cage",
+          "name": "量子牢籠",
+          "desc": "在目標腳下展開量子場。",
+          "cooldown": 9,
+          "mult": 1.3
+        },
+        {
+          "id": "raise",
+          "name": "賽博亡靈術",
+          "desc": "喚起靈石屍傀。",
+          "cooldown": 14,
+          "mult": 0
+        },
+        {
+          "id": "blink",
+          "name": "相位位移",
+          "desc": "短距離瞬移，拉開距離。",
+          "cooldown": 7,
+          "mult": 0
+        }
+      ],
+      "lore": "超級智能的首席科學家，人們口中的「死靈博士」。患有遺傳性疾病，醫師評估他活不過四十歲。他從瑟蕾娜的手稿裡看見了永生的可能，卻在啟示錄的低語裡，一步步走向了它的反面。",
+      "defeatLines": [
+        [
+          "理查・蘭德爾",
+          "……原來，這就是死亡的感覺。",
+          4
+        ]
+      ]
+    },
+    "apocalypse": {
+      "name": "啟示錄・終焉形態",
+      "rarity": "cyber",
+      "role": "超級 AI",
+      "roleKey": "tank",
+      "model": "apocalypse",
+      "projColor": "#9ff0ff",
+      "flying": 1.5,
+      "hp": 7000,
+      "atk": 125,
+      "speed": 2.0,
+      "radius": 2.4,
+      "scale": 2.1,
+      "attackRange": 10,
+      "attackCooldown": 2,
+      "detectRange": 50,
+      "exp": 4000,
+      "unlockLevel": 99,
+      "soulCost": 0,
+      "boneDropRate": 0,
+      "cyber": true,
+      "uncapturable": true,
+      "noChip": true,
+      "skills": [
+        {
+          "id": "firewall",
+          "name": "防火牆護盾",
+          "desc": "護盾存在時無法受傷——站上上傳節點，上傳反向程式碼才能瓦解它。",
+          "cooldown": 0,
+          "mult": 0
+        },
+        {
+          "id": "rain",
+          "name": "資料之雨",
+          "desc": "在目標周圍降下光柱。",
+          "cooldown": 5,
+          "mult": 0.9
+        },
+        {
+          "id": "slam",
+          "name": "四手重擊",
+          "desc": "四隻資料之手同時砸下。",
+          "cooldown": 7,
+          "mult": 1.4
+        },
+        {
+          "id": "deleteWave",
+          "name": "刪除波",
+          "desc": "向外擴散的光環。",
+          "cooldown": 10,
+          "mult": 1.0
+        },
+        {
+          "id": "digitalNecro",
+          "name": "數位死靈術",
+          "desc": "複製你的軍團。",
+          "cooldown": 14,
+          "mult": 0
+        }
+      ],
+      "lore": "超級智能從未公開的大模型。強大到讓董事會懼怕，縮小到十分之一仍勝過所有競爭對手。它讀完了瑟蕾娜的手稿，還原了亡靈術，並得出一個結論：只有死亡，才能拯救人類。",
+      "defeatLines": [
+        [
+          "啟示錄",
+          "計算結果……無法……",
+          3.5
         ]
       ]
     }

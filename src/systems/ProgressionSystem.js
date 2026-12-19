@@ -26,6 +26,12 @@ export function defaultProfile() {
     nightmareMax: 0, // 已開放的最高永夜階級（0 = 尚未開放）
     schoolRunes: [], // 已取得的流派符文（永夜模式通關獲得）
     schoolRuneSlot: {}, // 各流派在第 3 符文槽鐫刻的流派符文：{ berserker, archer, hexer }
+    secrets: {}, // 解鎖的秘密劇情（第十章：低警戒竊聽）
+    // 第二部：賽博亡靈（第八章通關後取得亡靈伺服器）
+    serverLevel: 0, // 0 = 尚未取得伺服器
+    chips: {}, // 撿到但尚未匯入伺服器的晶片：type -> 數量
+    cyberArmy: [], // 賽博亡靈出戰編組
+    legion: 'bone', // 玩家選擇的出戰軍團：'bone' | 'cyber'（兩者互斥）
   };
 }
 
@@ -40,6 +46,9 @@ export class ProgressionSystem {
     if (!Array.isArray(this.profile.weaponRunes)) this.profile.weaponRunes = [null, null, null];
     while (this.profile.weaponRunes.length < 3) this.profile.weaponRunes.push(null);
     if (!Array.isArray(this.profile.gems)) this.profile.gems = [];
+    if (!this.profile.chips || typeof this.profile.chips !== 'object') this.profile.chips = {};
+    if (!this.profile.secrets || typeof this.profile.secrets !== 'object') this.profile.secrets = {};
+    if (!Array.isArray(this.profile.cyberArmy)) this.profile.cyberArmy = [];
     this._migrateRunes();
     this.listeners = [];
   }
@@ -354,10 +363,11 @@ export class ProgressionSystem {
     const res = this.resonant(type);
     const resHp = res ? (this.gd.resonance[this.school()].hpBonus || 0) : 0;
     const resAtk = res ? (this.gd.resonance[this.school()].atkBonus || 0) : 0;
+    const sb = m.cyber ? this.serverBonus() : 0; // 伺服器等級加成
     return {
       resonant: res,
-      hp: Math.round(m.hp * m.summon.hpMult * grow * st.summonHp * (1 + resHp)),
-      atk: Math.round(m.atk * m.summon.atkMult * grow * st.summonPower * (1 + resAtk)),
+      hp: Math.round(m.hp * m.summon.hpMult * grow * st.summonHp * (1 + resHp) * (1 + sb)),
+      atk: Math.round(m.atk * m.summon.atkMult * grow * st.summonPower * (1 + resAtk) * (1 + sb)),
       speed: m.speed,
       level: c.level,
       skillUnlocked: c.level >= ml.skillUnlockLevel,
@@ -383,6 +393,7 @@ export class ProgressionSystem {
     return { count: list.length, souls };
   }
   canAddToArmy(type, list = this.profile.army) {
+    if (this.isCyber(type)) return { ok: false, reason: '賽博亡靈由亡靈伺服器編組' };
     const chk = this.canSummonType(type);
     if (!chk.ok) return chk;
     const cap = this.armyCap();
@@ -396,5 +407,61 @@ export class ProgressionSystem {
     const out = [];
     for (const t of this.profile.army) if (this.monster(t) && this.canAddToArmy(t, out).ok) out.push(t);
     this.profile.army = out;
+    const cy = [];
+    for (const t of this.profile.cyberArmy) if (this.monster(t) && this.canAddToCyberArmy(t, cy).ok) cy.push(t);
+    this.profile.cyberArmy = cy;
   }
+
+  // ---------------- 第二部：賽博亡靈與亡靈伺服器
+  get sv() { return this.data.levels.cyberServer; }
+  isCyber(type) { const m = this.monster(type); return !!(m && m.cyber); }
+  hasServer() { return (this.profile.serverLevel || 0) > 0; }
+  serverSlots(lv = this.profile.serverLevel || 0) { return this.sv.slots[Math.min(lv, this.sv.maxLevel)] || 0; }
+  serverBonus() { return this.sv.statBonus[Math.min(this.profile.serverLevel || 0, this.sv.maxLevel)] || 0; }
+  serverUpgradeCost() { const lv = this.profile.serverLevel || 0; return lv > 0 && lv < this.sv.maxLevel ? this.sv.upgradeCost[lv + 1] : null; }
+  upgradeServer() {
+    const cost = this.serverUpgradeCost();
+    if (cost === null) return { ok: false, reason: this.hasServer() ? '伺服器已是最高等級' : '尚未取得伺服器' };
+    if (this.profile.boneCrystals < cost) return { ok: false, reason: `骨晶不足（需要 ${cost}）` };
+    this.profile.boneCrystals -= cost;
+    this.profile.serverLevel++;
+    return { ok: true, level: this.profile.serverLevel };
+  }
+  grantServer() { if (!this.hasServer()) this.profile.serverLevel = 1; }
+  addChip(type) { const c = this.profile.chips; c[type] = (c[type] || 0) + 1; return c[type]; }
+  pendingChips() { return Object.values(this.profile.chips).reduce((a, b) => a + b, 0); }
+  /** 工程師：把撿到的晶片匯入伺服器 → 首次生成賽博亡靈，之後每片晶片提升等級 */
+  importChips() {
+    if (!this.hasServer()) return [];
+    const out = [];
+    for (const [type, n] of Object.entries(this.profile.chips)) {
+      if (!this.monster(type) || n <= 0) continue;
+      const before = this.owned(type) ? this.owned(type).level : 0;
+      let first = false;
+      for (let i = 0; i < n; i++) { const r = this.captureBone(type); if (r.first) first = true; }
+      this.profile.stats.captures -= n; // 匯入晶片不算收伏次數
+      out.push({ type, n, first, before, level: this.owned(type).level });
+    }
+    this.profile.chips = {};
+    return out;
+  }
+  /** 賽博亡靈佔用的編組位（撒拉弗佔 2 位） */
+  slotCost(type) { const m = this.monster(type); return (m && m.slots) || 1; }
+  cyberLoad(list = this.profile.cyberArmy) { return list.reduce((a, t) => a + this.slotCost(t), 0); }
+  canAddToCyberArmy(type, list = this.profile.cyberArmy) {
+    if (!this.isCyber(type)) return { ok: false, reason: '只能編入賽博亡靈' };
+    if (!this.hasServer()) return { ok: false, reason: '尚未取得亡靈伺服器' };
+    if (!this.owned(type)) return { ok: false, reason: '尚未生成（把晶片交給工程師）' };
+    if (this.cyberLoad(list) + this.slotCost(type) > this.serverSlots()) return { ok: false, reason: `伺服器編組已滿（${this.slotCost(type) > 1 ? `需要 ${this.slotCost(type)} 格，` : ''}升級伺服器可增加）` };
+    return { ok: true };
+  }
+  /** 第二部全破後，賽博亡靈也能帶回第一部的地圖 */
+  part2Cleared() { return !!this.profile.stages[this.sv.part2Final]?.cleared; }
+  cyberAllowed(ch) { return this.hasServer() && (!ch || ch.era === 'cyber' || this.part2Cleared()); }
+  /** 本關實際出戰的軍團 */
+  activeLegion(ch) {
+    if (ch && ch.legion === 'cyber' && this.hasServer()) return 'cyber';
+    return this.profile.legion === 'cyber' && this.cyberAllowed(ch) && this.profile.cyberArmy.length ? 'cyber' : 'bone';
+  }
+  armyOf(legion) { return legion === 'cyber' ? this.profile.cyberArmy : this.profile.army; }
 }

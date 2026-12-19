@@ -12,7 +12,10 @@ export class ArmyEditor {
     const army = prog.profile.army;
     const cap = prog.armyCap();
     const use = prog.armyUsage();
-    const owned = Object.keys(data.monsters).filter((t) => prog.owned(t));
+    const owned = Object.keys(data.monsters).filter((t) => prog.owned(t) && !data.monsters[t].cyber);
+    // 第二部：出戰軍團為賽博時，白骨軍團顯示「禁止」
+    const bLeg = opts.battle ? opts.battle.ctx.legion : (prog.hasServer() && prog.profile.legion === 'cyber' ? 'cyber' : 'bone');
+    const banned = bLeg === 'cyber';
     const inBattle = opts.mode === 'battle';
     // 寶石流派共鳴
     const si = prog.schoolInfo();
@@ -36,7 +39,8 @@ export class ArmyEditor {
         ${chk.ok ? '' : `<div class="why">${chk.reason}</div>`}</td></tr>`;
     };
     container.innerHTML = `
-      <div class="army-editor">
+      <div class="army-editor ${banned ? 'banned' : ''}">
+        ${banned ? `<div class="ae-ban">⌬ ${opts.battle ? '本關' : '目前'}出戰的是賽博軍團（${prog.profile.cyberArmy.map((t) => data.monsters[t].name).join('、')}）——白骨軍團禁止出戰。${opts.battle ? '' : '<button class="btn small" data-a="toBone">改由白骨軍團出戰</button>'}</div>` : ''}
         <div class="ae-head">
           <div class="ae-stat"><div>召喚數量</div><b>${use.count} / ${cap.summonCap}</b></div>
           <div class="ae-stat"><div>已消耗靈魂</div><b>${use.souls}</b></div>
@@ -60,7 +64,7 @@ export class ArmyEditor {
         <tbody>${owned.map(row).join('')}</tbody></table>` : '<div class="army-empty">尚未收伏任何魔物。前往戰場擊殺魔物並收伏其骸骨。</div>'}
         <div class="ae-foot">
           <button class="btn" data-a="clear">清空配置</button>
-          ${inBattle ? '<button class="btn primary" data-a="apply">套用並召喚（U）</button>' : ''}
+          ${inBattle && !banned ? '<button class="btn primary" data-a="apply">套用並召喚（U）</button>' : ''}
         </div>
       </div>`;
     const rerender = () => { g.autosave(); this.render(container, opts); };
@@ -73,6 +77,8 @@ export class ArmyEditor {
     });
     container.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => { army.splice(+b.dataset.del, 1); this.replaceIdx = -1; g.audio.play('ui'); rerender(); });
     container.querySelectorAll('[data-rep]').forEach((b) => b.onclick = () => { const i = +b.dataset.rep; this.replaceIdx = this.replaceIdx === i ? -1 : i; this.render(container, opts); });
+    const tb = container.querySelector('[data-a="toBone"]');
+    if (tb) tb.onclick = () => { prog.profile.legion = 'bone'; g.audio.play('ui'); rerender(); };
     const clr = container.querySelector('[data-a="clear"]');
     if (clr) clr.onclick = () => { army.length = 0; this.replaceIdx = -1; rerender(); };
     const ap = container.querySelector('[data-a="apply"]');

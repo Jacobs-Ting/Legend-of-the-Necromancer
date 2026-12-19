@@ -186,6 +186,13 @@ export class Game {
   startStage(id, opts = {}) {
     const ch = this.data.stages.chapters.find((c) => c.id === id);
     if (!ch || !ch.implemented || !WorldManager.has(ch.world)) { this.hud.toast('此關卡尚未實作', 'warn'); return; }
+    // 第九章以後：只能由賽博軍團出戰
+    const pr = this.progression;
+    if (ch.legion === 'cyber' && !pr.profile.cyberArmy.length) {
+      const pend = pr.pendingChips();
+      this.hud.toast(pend ? `這一關只能由賽博軍團出戰：先把 ${pend} 片晶片交給亡靈伺服器旁的工程師，再編組賽博亡靈` : '這一關只能由賽博軍團出戰：先到亡靈伺服器編組賽博亡靈', 'warn');
+      return;
+    }
     // 第七章：第一次進入時先播放開場過場（亡靈戰場）
     const seen = this.progression.profile.endingsSeen || {};
     if (ch.introSlides && !opts.nightmare && !opts._introDone && !seen[ch.introSlides]) {

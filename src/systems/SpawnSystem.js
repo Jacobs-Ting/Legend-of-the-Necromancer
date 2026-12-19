@@ -8,9 +8,16 @@ import { EmperorBoss } from '../entities/EmperorBoss.js';
 import { ChaosLordBoss } from '../entities/ChaosLordBoss.js';
 import { PastSerenaBoss } from '../entities/PastSerenaBoss.js';
 import { PastEmperorBoss } from '../entities/PastEmperorBoss.js';
+import { HarvesterBoss } from '../entities/HarvesterBoss.js';
+import { BorerBoss } from '../entities/BorerBoss.js';
+import { SeraphBoss } from '../entities/SeraphBoss.js';
+import { GoliathBoss } from '../entities/GoliathBoss.js';
+import { RichardBoss } from '../entities/RichardBoss.js';
+import { ApocalypseBoss } from '../entities/ApocalypseBoss.js';
+import { CaptureZone } from './AlertSystem.js';
 
 // Boss 種類對應的 AI 類別（新 Boss 在此註冊）
-const BOSS_CLASSES = { guardian: Boss, plagueWitch: WitchBoss, fallenArchangel: ArchangelBoss, dragon: DragonBoss, eternalEmperor: EmperorBoss, chaosLord: ChaosLordBoss, pastSelena: PastSerenaBoss, pastEmperor: PastEmperorBoss };
+const BOSS_CLASSES = { guardian: Boss, plagueWitch: WitchBoss, fallenArchangel: ArchangelBoss, dragon: DragonBoss, eternalEmperor: EmperorBoss, chaosLord: ChaosLordBoss, pastSelena: PastSerenaBoss, pastEmperor: PastEmperorBoss, harvester: HarvesterBoss, borer: BorerBoss, seraph: SeraphBoss, goliath: GoliathBoss, richard: RichardBoss, apocalypse: ApocalypseBoss };
 // 可破壞結構外觀（傳送門類事件）
 const PORTAL_STYLES = {
   cauldron: { name: '瘟疫煉鍋', build: () => GothicBuildingFactory.plagueCauldron() },
@@ -23,6 +30,8 @@ const PORTAL_STYLES = {
   cocoon: { name: '靈魂繭', build: () => GothicBuildingFactory.soulCocoon() },
   boneTotem: { name: '白骨圖騰', build: () => GothicBuildingFactory.boneTotem() },
   timeRift: { name: '時間裂隙', build: () => GothicBuildingFactory.timeRift() },
+  soulPylon: { name: '靈魂石信標', build: () => GothicBuildingFactory.soulPylon() },
+  soulRelay: { name: '靈魂石中繼器', build: () => GothicBuildingFactory.soulRelay() },
 };
 import { Unit } from '../entities/Unit.js';
 import { GothicBuildingFactory } from '../models/GothicBuildingFactory.js';
@@ -58,7 +67,7 @@ export class SpawnSystem {
     // 永夜模式倍率
     const nm = ctx.nightmare;
     const nmHp = nm ? nm.hp : 1, nmAtk = nm ? nm.atk : 1;
-    e.init(type, data, { x, z, aggro: opts.aggro ?? true, elite: opts.elite, targetAltar: opts.targetAltar, hp: Math.round(data.hp * hpMult * nmHp), atk: Math.round(data.atk * atkMult * nmAtk), boss: opts.boss });
+    e.init(type, data, { x, z, aggro: opts.aggro ?? true, elite: opts.elite, targetAltar: opts.targetAltar, targetDefense: opts.targetDefense, hp: Math.round(data.hp * hpMult * nmHp), atk: Math.round(data.atk * atkMult * nmAtk), boss: opts.boss });
     if (nm && (opts.elite || opts.boss)) this._affix(e, nm.affixes);
     if (tint) { e.renderFaction = tint; e.tint = tint; }
     if (opts.boss && e.setVariant) e.setVariant(opts.variant || null, opts);
@@ -113,8 +122,14 @@ export class SpawnSystem {
     this.eventIdx++;
     if (this.eventIdx >= this.events.length) { this.done = true; this.event = null; ctx.battle.victory(); return; }
     const ev = this.events[this.eventIdx];
+    // 條件事件（第十章：全程未觸發封鎖才會出現的竊聽劇情）
+    if (ev.requires === 'lowAlert' && (!ctx.alert || ctx.alert.peak >= 2 || ctx.nightmare)) { this.next(); return; }
     this.event = ev;
+    if (this.zone) { this.zone.dispose(); this.zone = null; }
     this.ev = { t: 0, kills0: ctx.combat.kos, portalsLeft: 0, elitesLeft: 0, captures0: ctx.battle.stageCaptures };
+    if (ctx.world && ctx.world.onEvent) ctx.world.onEvent(ev.id, ev);
+    if (ev.alert && ctx.alert) ctx.alert.add(ev.alert);
+    if (ev.capture) this.zone = new CaptureZone(ctx, this.scene, ev.capture.at[0], ev.capture.at[1], ev.capture.r || 5, ev.capture.time || 20, ev.capture.name);
     if (ev.banner) ctx.hud.banner(ev.banner, ev.boss ? 'boss' : 'event');
     // 劇情旁白（第七章：魔皇回憶亡靈大戰）
     if (ev.narration && !ctx.nightmare) for (const n of ev.narration) ctx.hud.say(n[0], n[1], n[2] || 5);
@@ -142,7 +157,7 @@ export class SpawnSystem {
       this.ev.portalsTotal = ev.portals.length;
     }
     if (ev.altar) {
-      ctx.battle.activateAltar(ev.altar[0], ev.altar[1], ev.altarHp);
+      ctx.battle.activateAltar(ev.altar[0], ev.altar[1], ev.altarHp, ev.altarName);
       this.ev.remain = ev.duration;
     }
     if (ev.elites) {
@@ -154,7 +169,7 @@ export class SpawnSystem {
           ex = Math.max(bb.minX + 4, Math.min(bb.maxX - 4, pp.x + el.at[0]));
           ez = Math.max(bb.minZ + 4, Math.min(bb.maxZ - 4, pp.z + el.at[1]));
         }
-        const e = this.spawnEnemy(el.type, ex, ez, { elite: true, hpMult: el.hpMult ?? 2.6, atkMult: el.atkMult ?? 1.1, aggro: true });
+        const e = this.spawnEnemy(el.type, ex, ez, { elite: true, hpMult: el.hpMult ?? 2.6, atkMult: el.atkMult ?? 1.1, aggro: true, targetDefense: !!ctx.defense });
         // 前代 Boss 的混沌幻影：半透明紫黑外觀、不掉落骸骨
         if (el.phantom) { e.phantom = true; e.renderFaction = 'phantom'; ctx.magic.circle({ x: e.pos.x, z: e.pos.z, radius: 3, duration: 1.6, color: 'purple', spin: -2 }); }
       }
@@ -180,7 +195,9 @@ export class SpawnSystem {
       .replace('{k}', String(ev.complete.timedKills ? ctx.combat.kos - e.kills0 : Math.min(ev.complete.kills || 0, ctx.combat.kos - e.kills0)))
       .replace('{p}', String((e.portalsTotal || 0) - e.portalsLeft))
       .replace('{e}', String((e.elitesTotal || 0) - e.elitesLeft))
-      .replace('{t}', String(Math.max(0, Math.ceil(e.remain || 0))));
+      .replace('{t}', String(Math.max(0, Math.ceil(e.remain || 0))))
+      .replace('{pc}', ctx.defense ? String(Math.floor(ctx.defense.compile)) : '')
+      .replace('{c}', this.zone ? `${Math.floor(this.zone.progress * 100)}%${this.zone.contested ? '・敵人干擾中' : !this.zone.occupied ? '・進入範圍' : ''}` : '');
   }
   makePortal(x, z, hp, style) {
     const ctx = this.ctx;
@@ -229,18 +246,21 @@ export class SpawnSystem {
     // 背景持續生成，維持戰場密度
     if (ev.ambient && !ctx.battle.noAmbient) {
       this.ambientT -= dt;
-      const target = Math.floor(this.maxEnemies * ev.ambient.density);
+      const target = Math.floor(this.maxEnemies * ev.ambient.density * (ctx.alert ? ctx.alert.densityMult() : 1));
       if (this.ambientT <= 0 && this.aliveCount() + this.queue.length < target) {
         this.ambientT = pace.ambientInterval * (0.8 + Math.random() * 0.4);
         const bias = ev.portals ? null : (ev.boss ? { x: ev.boss.at[0], z: ev.boss.at[1] } : null);
-        const pt = this.ringPoint(20, 30, bias);
+        let pt = this.ringPoint(20, 30, bias);
+        // 第十一章：從地圖邊緣湧入
+        if (ev.ambient.edge && ctx.world && ctx.world.edgePoint) pt = ctx.world.edgePoint();
         const grp = pace.ambientGroupMin + Math.floor(Math.random() * (pace.ambientGroupMax - pace.ambientGroupMin + 1));
         const type = ev.ambient.types[Math.floor(Math.random() * ev.ambient.types.length)];
         for (let i = 0; i < grp; i++) {
           const altar = ev.ambient.targetAltar && Math.random() < ev.ambient.targetAltar;
           let x = pt.x + (Math.random() - 0.5) * 3, z = pt.z + (Math.random() - 0.5) * 3;
           if (altar && ctx.battle.altar) { const a = Math.random() * Math.PI * 2; x = ctx.battle.altar.pos.x + Math.cos(a) * 24; z = ctx.battle.altar.pos.z + Math.sin(a) * 24; }
-          this.enqueue(type, x, z, { aggro: true, targetAltar: altar });
+          const tdef = !!ctx.defense && Math.random() < (ev.ambient.targetDefense || 0);
+          this.enqueue(type, x, z, { aggro: true, targetAltar: altar, targetDefense: tdef });
         }
       }
     }
@@ -250,7 +270,7 @@ export class SpawnSystem {
       if (p.group.userData.swirl) p.group.userData.swirl.rotation.z += dt * 3;
       const ud = p.group.userData;
       if (ud.core) { ud.core.rotation.y += dt * 1.5; ud.core.position.y = ud.coreY + Math.sin(ctx.time * 2.5) * 0.25; }
-      const pc = ud.cauldron ? 0x7dff3a : ud.crystal || ud.soul ? 0xc060ff : ud.chaos ? 0x30ffc8 : ud.ancient ? 0xffd870 : 0xff3020;
+      const pc = ud.cyber ? 0x40e8ff : ud.cauldron ? 0x7dff3a : ud.crystal || ud.soul ? 0xc060ff : ud.chaos ? 0x30ffc8 : ud.ancient ? 0xffd870 : 0xff3020;
       if (ud.pulse) { const k = 1 + Math.sin(ctx.time * 4 + p.pos.x) * 0.06; ud.pulse.scale.set(k, 1 / k, k); }
       if (ud.lookAt) ud.lookAt.lookAt(ctx.player.pos.x, ud.coreY, ctx.player.pos.z);
       if (Math.random() < dt * 10) ctx.particles.emit({ x: p.pos.x, y: p.group.userData.cauldron ? 1.6 : 2.4, z: p.pos.z, count: 1, radius: 1.5, up: p.group.userData.cauldron ? 2 : 0.5, speed: 1, color: pc, size: 0.5, life: 0.8 });
@@ -268,7 +288,7 @@ export class SpawnSystem {
     let done = false;
     if (c.captures && ctx.battle.stageCaptures - e.captures0 >= c.captures) done = true;
     // 保險機制：沒有背景生成的事件，若敵人全滅、場上無骸骨且無進行中的儀式超過 4 秒，直接推進
-    if (!ev.ambient && !ev.boss && !this.queue.length && this.aliveCount() === 0 && !ctx.loot.piles.length && !ctx.capture.rituals.length) {
+    if (!ev.ambient && !ev.boss && !c.talk && !c.capture && !this.queue.length && this.aliveCount() === 0 && !ctx.loot.piles.length && !ctx.capture.rituals.length) {
       e.idleT = (e.idleT || 0) + dt;
       if (e.idleT > 4) done = true;
     } else e.idleT = 0;
@@ -284,11 +304,32 @@ export class SpawnSystem {
       else if (e.remain <= 0) { done = true; ctx.hud.toast('限時殲滅未達成，繼續前進', 'warn'); }
     }
     if (c.boss && ctx.battle.bossDefeated) done = true;
+    if (c.compile !== undefined) {
+      // 編譯進度門檻：與其他條件同時成立才算完成（例如 Boss 必須擊敗且編譯完成）
+      const ok = ctx.defense && ctx.defense.compile >= c.compile;
+      done = c.boss ? done && ok : ok;
+    }
+    if (c.capture && this.zone && this.zone.update(dt)) {
+      done = true;
+      ctx.hud.toast(`${this.zone.name || '下載'}完成`, 'good');
+      ctx.particles.emit({ x: this.zone.x, y: 1, z: this.zone.z, count: 60, radius: this.zone.r * 0.6, speed: 3, up: 5, color: 0x9ff0ff, size: 0.35, life: 1 });
+      ctx.audio.play('levelUp');
+    }
+    if (c.talk) {
+      // 對白事件：依台詞總長度計時（以遊戲時間計，不受畫面字幕計時影響）
+      if (e.talkT === undefined) e.talkT = (ev.narration || []).reduce((a, n) => a + (n[2] || 5) + 0.45, 0) + 0.5;
+      if (e.t >= e.talkT) done = true;
+    }
+    if (done && ev.unlockSecret) {
+      const sec = ctx.progression.profile.secrets;
+      if (!sec[ev.unlockSecret]) { sec[ev.unlockSecret] = true; ctx.hud.banner('解鎖秘密檔案', 'good'); ctx.hud.toast('秘密檔案已收錄於王座的「瑟蕾娜」頁面', 'good'); }
+    }
     if (c.bossCaptured && ctx.battle.bossCaptured) done = true;
     if (this._objT === undefined || (this._objT -= dt) <= 0) { this._objT = 0.25; ctx.hud.setObjective(this.objectiveText()); }
     if (done) this.next();
   }
   clear() {
+    if (this.zone) { this.zone.dispose(); this.zone = null; }
     this.queue.length = 0;
     for (const p of this.portals) this.scene.remove(p.group);
     this.portals.length = 0;

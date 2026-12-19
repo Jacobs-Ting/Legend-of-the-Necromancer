@@ -69,10 +69,12 @@ export class HUD {
       </div>
     </div>
     <div class="boss-bar" style="display:none"><div class="boss-name" data-k="bossname"></div><div class="bar boss"><i data-k="bossf"></i></div></div>
-    <div class="altar-bar" style="display:none"><div class="boss-name">亡靈祭壇</div><div class="bar altar"><i data-k="altarf"></i></div></div>
+    ${battle.chapter.defense ? '<div class="def-panel"><div class="dp-h">反向程式碼編譯 <b data-k="defPc">0%</b></div><div class="dp-bar"><i data-k="defF"></i></div><div class="dp-towers" data-k="defT"></div></div>' : ''}
+    ${battle.chapter.alert ? '<div class="alert-meter"><div class="am-h">警戒等級 <b data-k="alertLv">低</b></div><div class="am-bar"><i data-k="alertF"></i><span style="left:34%"></span><span style="left:67%"></span></div></div>' : ''}
+    <div class="altar-bar" style="display:none"><div class="boss-name" data-k="altarName">亡靈祭壇</div><div class="bar altar"><i data-k="altarf"></i></div></div>
     <div class="hud-bl gothic-frame">
-      <div class="army-h"><span>亡靈軍團</span><span class="mode" data-k="mode">自由戰鬥</span></div>
-      <div class="army-cap"><span>召喚 <b data-k="cnt">0/3</b></span><span>靈魂 <b data-k="soul">0/3</b></span></div>
+      <div class="army-h"><span>${battle.ctx.legion === 'cyber' ? '<span class="cy">⌬ 賽博軍團</span>' : '亡靈軍團'}</span><span class="mode" data-k="mode">自由戰鬥</span></div>
+      <div class="army-cap">${battle.ctx.legion === 'cyber' ? '<span class="cy">賽博編組 <b data-k="cnt">0/4</b></span><span>白骨 <b data-k="soul">禁止</b></span>' : '<span>召喚 <b data-k="cnt">0/3</b></span><span>靈魂 <b data-k="soul">0/3</b></span>'}</div>
       <div class="army-list" data-k="armylist"></div>
       <div class="army-keys">Q 集中・E 返回・R 切換模式・U 召喚</div>
     </div>
@@ -150,6 +152,7 @@ export class HUD {
   setAltar(u) {
     this.altarUnit = u;
     if (this.altarBar) this.altarBar.style.display = u ? 'block' : 'none';
+    if (u && this.k && this.k.altarName) this.k.altarName.textContent = u.data.name;
   }
   refreshArmy() { this._armyDirty = true; }
 
@@ -183,7 +186,7 @@ export class HUD {
     const cds = {
       combo: [0, 1], charge: [p.mp < sk.charge.mpCost ? 1 : 0, 1, p.mp < sk.charge.mpCost],
       grip: [Math.max(0, p.gripCd), sk.grip.cooldown, p.mp < sk.grip.mpCost],
-      dodge: [Math.max(0, p.dodgeCd), sk.dodge.cooldown], summon: [0, 1, !prof.army.length], ult: [100 - p.energy, 100],
+      dodge: [Math.max(0, p.dodgeCd), sk.dodge.cooldown], summon: [0, 1, !battle.ctx.summon.army().length], ult: [100 - p.energy, 100],
     };
     for (const [id, [v, max, dim]] of Object.entries(cds)) {
       const s = this.skillEls[id];
@@ -207,8 +210,13 @@ export class HUD {
     // 左下：軍團
     const u = ctx.summon.usage();
     const st = p.stats;
-    this._set('cnt', `${u.count}/${st.summonCap}`);
-    this._set('soul', `${u.souls}/${st.soulCap}`);
+    if (ctx.legion === 'cyber') {
+      // 賽博軍團：顯示伺服器編組數量（白骨亡靈禁止）
+      this._set('cnt', `${u.cyber}/${ctx.progression.serverSlots()}`);
+    } else {
+      this._set('cnt', `${u.count}/${st.summonCap}`);
+      this._set('soul', `${u.souls}/${st.soulCap}`);
+    }
     this._set('mode', ctx.army.modeInfo.name);
     if (this._armyDirty || Math.floor(this._t * 4) !== this._armyTick) {
       this._armyTick = Math.floor(this._t * 4);
@@ -242,12 +250,12 @@ export class HUD {
   _renderArmyList(ctx) {
     const list = this.k.armylist;
     if (!list) return;
-    const rows = ctx.summons.filter((s) => s.alive && !s.dying).map((s) => {
+    const rows = ctx.summons.filter((s) => s.alive && !s.dying && !s.clone).map((s) => {
       const r = ctx.data.monsters.rarities[s.data.rarity];
       return `<div class="army-row"><span class="dot" style="background:${r.color}"></span><span class="an">${s.data.name}</span><span class="al">Lv.${s.level}</span><div class="bar mini"><i style="width:${Math.round((s.hp / s.maxHp) * 100)}%"></i></div></div>`;
     });
     const cds = Object.entries(ctx.summon.cooldowns).filter(([, v]) => v > 0).map(([t, v]) => `<div class="army-row cd"><span class="an">${ctx.data.monsters.monsters[t].name}</span><span class="al">冷卻 ${Math.ceil(v)}s</span></div>`);
-    const html = rows.join('') + cds.join('') || '<div class="army-empty">尚無亡靈。擊殺魔物並收伏骸骨（F）</div>';
+    const html = rows.join('') + cds.join('') || (ctx.legion === 'cyber' ? '<div class="army-empty">按 U 召喚出戰前編組的賽博亡靈</div>' : '<div class="army-empty">尚無亡靈。擊殺魔物並收伏骸骨（F）</div>');
     if (this._cache.army !== html) { this._cache.army = html; list.innerHTML = html; }
   }
   _drawMap(g, battle, W, H, zoomR, local) {
@@ -350,6 +358,25 @@ export class HUD {
   hurtFlash() { this._hurt = 0.6; }
   // ================================================================ 訊息
   /** 劇情字幕：角色台詞或記憶碎片（同時只顯示一條，新的會排隊） */
+  /** 第十一章：編譯進度與屏蔽塔 */
+  setDefense(pc, towers) {
+    const k = this.k;
+    if (!k || !k.defF) return;
+    k.defF.style.width = `${pc}%`;
+    k.defPc.textContent = `${Math.floor(pc)}%`;
+    const html = towers.map((t) => `<div class="dt ${t.off ? 'off' : t.k < 0.35 ? 'low' : ''}"><span>${t.name}</span><div class="dt-bar"><i style="width:${t.k * 100}%"></i></div>${t.off ? `<small>重啟 ${Math.ceil(t.offT)}s</small>` : ''}</div>`).join('');
+    if (html !== this._defHtml) { this._defHtml = html; k.defT.innerHTML = html; }
+  }
+  /** 第十章：警戒等級表 */
+  setAlert(v, lv, lock, seen) {
+    const k = this.k;
+    if (!k || !k.alertF) return;
+    k.alertF.style.width = `${v}%`;
+    const txt = lock ? '高・封鎖中' : ['低', '中', '高'][lv];
+    if (k.alertLv.textContent !== txt) k.alertLv.textContent = txt;
+    const m = k.alertF.parentNode.parentNode;
+    m.className = `alert-meter lv${lv}${lock ? ' lock' : ''}${seen ? ' seen' : ''}`;
+  }
   say(name, text, dur = 5.5, kind = 'line') {
     this._sayQ = this._sayQ || [];
     this._sayQ.push({ name, text, dur, kind });

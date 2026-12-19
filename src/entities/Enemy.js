@@ -10,12 +10,13 @@ export class Enemy extends Unit {
     this.home = { x: this.pos.x, z: this.pos.z };
     this.aggro = opts.aggro ?? true;
     this.targetAltar = !!opts.targetAltar;
+    this.targetDefense = !!opts.targetDefense; // 第十一章：以屏蔽塔為目標
     this.sepX = 0; this.sepZ = 0;
     this.wanderT = 0;
     this.wx = this.pos.x; this.wz = this.pos.z;
     this.atkDur = data.roleKey === 'ranged' ? 1.0 : 0.85;
     this.ranged = data.roleKey === 'ranged';
-    this.phantom = false; this.renderFaction = null; this.whispered = false; this.invuln = false; // 物件池重用時重置
+    this.phantom = false; this.renderFaction = null; this.whispered = false; this.invuln = false; this.mirror = false; this.expireT = undefined; this.armor = undefined; // 物件池重用時重置
     if (data.immobile) this.superArmor = true; // 固定型（深淵觸手）：不會被擊退或硬直
     this.setState('spawn');
     this.setAnim('spawn');
@@ -27,6 +28,16 @@ export class Enemy extends Unit {
     const p = ctx.player;
     if (this.tauntT > 0 && this.tauntBy && this.tauntBy.alive && !this.tauntBy.dying) { this.target = this.tauntBy; return; }
     if (this.targetAltar && ctx.battle.altar && ctx.battle.altar.alive) { this.target = ctx.battle.altar; return; }
+    if (this.targetDefense && ctx.defense) {
+      const t = ctx.defense.nearestTower(this.pos.x, this.pos.z);
+      // 女主角或亡靈擋在路上時會先攻擊他們
+      if (t) {
+        const near = ctx.combat.friendliesIn(this.pos.x, this.pos.z, 5, _n).find((u) => !u.structure);
+        const pd = ctx.player.alive ? this.dist2To(ctx.player) : Infinity;
+        this.target = pd < 25 ? ctx.player : near || t;
+        return;
+      }
+    }
     const det = this.data.detectRange * (this.aggro ? 2.5 : 1);
     let best = null, bd = Infinity;
     if (p.alive) {

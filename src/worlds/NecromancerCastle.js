@@ -155,7 +155,7 @@ export class NecromancerCastle {
     col.addCircle(0, 0, 1.3);
     this.altar = altar;
     // 西側：魔物收藏大廳（台座）
-    const types = Object.keys(this.game.data.monsters.monsters).filter((t) => !this.game.data.monsters.monsters[t].soulless && !this.game.data.monsters.monsters[t].uncapturable);
+    const types = Object.keys(this.game.data.monsters.monsters).filter((t) => !this.game.data.monsters.monsters[t].soulless && !this.game.data.monsters.monsters[t].uncapturable && !this.game.data.monsters.monsters[t].cyber);
     this.pedestals = [];
     const pedMat = M.darkStone;
     types.forEach((t, i) => {
@@ -181,14 +181,35 @@ export class NecromancerCastle {
     col.addBox(20, -6, 1.6, 2.2); col.addCircle(18.5, -3.4, 0.8);
     this.forgeFire = fire;
     s.add(this._label('白骨鍛造工坊', 20, 5.5, -6));
-    // 東南：軍團訓練場（尚未實作）
-    for (let i = 0; i < 3; i++) {
+    // 東南：軍團訓練場（尚未實作）→ 第八章通關後改為亡靈伺服器
+    const hasServer = this.game.progression.hasServer();
+    this.hasServer = hasServer;
+    if (hasServer) {
+      const sv = GB.undeadServer();
+      sv.position.set(19, 0, 14);
+      sv.rotation.y = -Math.PI / 2;
+      s.add(sv);
+      col.addBox(19.5, 14, 1.6, 3.8);
+      this.server = sv;
+      s.add(this._label('亡靈伺服器', 19, 4.4, 14));
+      // 地堡工程師諾亞
+      const eng = MonsterFactory.buildGroup('engineer', factionMaterials('friendly'));
+      eng.root.position.set(16.2, 0, 16.6);
+      eng.root.rotation.y = -Math.PI * 0.62;
+      s.add(eng.root);
+      this.engineer = eng;
+      col.addCircle(16.2, 16.6, 0.5);
+      const el = this._label('工程師・諾亞', 16.2, 2.5, 16.6);
+      el.scale.set(3.6, 0.66, 1);
+      s.add(el);
+    }
+    if (!hasServer) for (let i = 0; i < 3; i++) {
       const d = new THREE.Mesh(merge([T(G.cyl(0.25, 0.3, 1.6, 8), [0, 0.8, 0]), T(G.box(1.2, 0.2, 0.2), [0, 1.3, 0]), T(G.sphere(0.3, 8, 6), [0, 1.8, 0])]), M.wood);
       d.position.set(15 + i * 2.5, 0, 16);
       s.add(d);
       col.addCircle(15 + i * 2.5, 16, 0.4);
     }
-    s.add(this._label('軍團訓練場（未開放）', 17.5, 3, 16));
+    if (!hasServer) s.add(this._label('軍團訓練場（未開放）', 17.5, 3, 16));
     // 南側：深淵傳送門
     const portal = GB.portal();
     portal.position.set(0, 0, 27);
@@ -260,7 +281,7 @@ export class NecromancerCastle {
       { id: 'altar', x: 0, z: 0, r: 4.2, label: '亡靈召喚祭壇：轉化骸骨・編成軍團' },
       { id: 'hall', x: -16, z: -2, r: 7, label: '魔物收藏大廳：查看收伏的魔物' },
       { id: 'forge', x: 17, z: -6, r: 4.2, label: '白骨鍛造工坊：升級白骨鐮刀' },
-      { id: 'training', x: 17.5, z: 14, r: 4, label: '軍團訓練場（尚未實作）' },
+      hasServer ? { id: 'server', x: 17, z: 14.5, r: 4.4, label: '亡靈伺服器・工程師諾亞：匯入晶片・編組賽博亡靈' } : { id: 'training', x: 17.5, z: 14, r: 4, label: '軍團訓練場（尚未實作）' },
       { id: 'portal', x: 0, z: 24, r: 4.5, label: '深淵傳送門：選擇關卡' },
     ];
   }
@@ -331,7 +352,8 @@ export class NecromancerCastle {
         <div class="portrait"><img class="portrait-img" src="${this.game.portraitURL || ''}"/><div class="lv">Lv.<b>${prog.profile.level}</b></div></div>
         <div class="bars"><div class="name">瑟蕾娜 <span class="title-txt">${prog.title()}</span></div>
         <div class="castle-info">亡靈城堡・骨晶 <b>${prog.profile.boneCrystals}</b>・天賦點 <b>${prog.profile.talentPoints}</b></div>
-        <div class="castle-info">已收伏 <b>${Object.keys(prog.profile.collection).length}</b> 種・出戰軍團 <b>${prog.profile.army.length}</b>／${prog.armyCap().summonCap}</div></div>
+        <div class="castle-info">已收伏 <b>${Object.keys(prog.profile.collection).length}</b> 種・${prog.hasServer() && prog.profile.legion === 'cyber' && prog.profile.cyberArmy.length ? `出戰：<b class="cy">賽博軍團</b> <b>${prog.cyberLoad()}</b>／${prog.serverSlots()}` : `出戰軍團 <b>${prog.profile.army.length}</b>／${prog.armyCap().summonCap}`}</div>
+        ${prog.pendingChips() ? `<div class="castle-info cy">待匯入晶片 <b>${prog.pendingChips()}</b>${prog.hasServer() ? '：交給伺服器旁的工程師' : ''}</div>` : ''}</div>
       </div>
       <div class="castle-help gothic-frame">WASD 移動・F 互動・Tab 圖鑑／軍團／天賦・點擊台座上的魔物查看・Esc 選單</div>
       <div class="prompt" data-k="prompt"></div>`;
@@ -350,6 +372,7 @@ export class NecromancerCastle {
     else if (n.id === 'forge') m.forge();
     else if (n.id === 'portal') m.portal();
     else if (n.id === 'training') m.training();
+    else if (n.id === 'server') m.server();
   }
   onStatsChanged() {
     const p = this.ctx.player;
@@ -429,6 +452,15 @@ export class NecromancerCastle {
     this.altar.userData.crystal.rotation.y += dt;
     if (this.trophyCore) { this.trophyCore.rotation.y += dt * 0.8; this.trophyCore.position.y = 4.2 + Math.sin(ctx.time * 2) * 0.2; }
     this.portal.userData.swirl.rotation.z -= dt * 2;
+    if (this.server) {
+      const h = this.server.userData.holo;
+      h.rotation.y += dt * 0.8;
+      h.position.y = 1.9 + Math.sin(ctx.time * 1.6) * 0.06;
+      h.visible = Math.sin(ctx.time * 31) > -0.92;
+      this.server.userData.light.intensity = 12 + Math.sin(ctx.time * 3) * 2;
+      if (Math.random() < dt * 5) ctx.particles.emit({ x: 19 + (Math.random() - 0.5) * 0.6, y: 1.2, z: 14 + (Math.random() - 0.5) * 0.6, count: 1, speed: 0.2, up: 1.4, color: Math.random() < 0.5 ? 0x38d8ff : 0xb060ff, size: 0.18, life: 1 });
+    }
+    if (this.engineer) animateGroup(this.engineer, { anim: 'idle', t: ctx.time, at: 0, time: ctx.time, phase: 0, speed: 0, seed: 1 });
     if (Math.random() < dt * 8) ctx.particles.emit({ x: 0, y: 3, z: 27, count: 1, radius: 2.4, speed: 0.5, up: 0.4, color: 0x9a40ff, size: 0.5, life: 1 });
     if (Math.random() < dt * 5) ctx.particles.emit({ x: 0, y: 3.2, z: 0, count: 1, radius: 0.6, speed: 0.3, up: 1, color: 0xc080ff, size: 0.35, life: 1.2 });
     if (Math.random() < dt * 6) ctx.particles.emit({ x: 19, y: 1, z: -6, count: 1, radius: 0.6, speed: 0.4, up: 2, color: 0xff7020, size: 0.3, life: 0.8 });

@@ -57,6 +57,18 @@ export function baseMaterials() {
     chaosPupil: new THREE.MeshBasicMaterial({ color: 0x050208 }),
     voidGlow: new THREE.MeshStandardMaterial({ color: 0x062420, emissive: 0x30ffc8, emissiveIntensity: 2.0 }),
     voidRobe: std(0x14101c, { roughness: 0.95, side: THREE.DoubleSide }),
+    // 第二部：賽博亡靈時代（敵方：白色陶瓷裝甲＋紅色警示燈；靈魂石為青色）
+    cyberShell: std(0xd8dce4, { roughness: 0.35, metalness: 0.2 }),
+    cyberDark: std(0x1c1e26, { roughness: 0.45, metalness: 0.6 }),
+    cyberMetal: std(0x5a5e6a, { roughness: 0.35, metalness: 0.85 }),
+    visor: std(0x050608, { roughness: 0.1, metalness: 0.9 }),
+    neon: new THREE.MeshStandardMaterial({ color: 0x300008, emissive: 0xff2a48, emissiveIntensity: 2.6 }),
+    soulStone: new THREE.MeshStandardMaterial({ color: 0x043040, emissive: 0x40e8ff, emissiveIntensity: 2.2, roughness: 0.15, metalness: 0.2 }),
+    hoodie: std(0x3a4a3c, { roughness: 0.95, side: THREE.DoubleSide }),
+    // 第十章：啟示錄的全息造物（撒拉弗）
+    holoBody: new THREE.MeshStandardMaterial({ color: 0x0a2830, emissive: 0x9ff0ff, emissiveIntensity: 1.1, roughness: 0.3, transparent: true, opacity: 0.78, depthWrite: false }),
+    holoWing: new THREE.MeshBasicMaterial({ color: 0x40e8ff, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+    denim: std(0x2a3448, { roughness: 0.9 }),
   };
   return _cache;
 }
@@ -83,6 +95,13 @@ export function factionMaterials(faction) {
     v.lava = new THREE.MeshStandardMaterial({ color: 0x240830, emissive: 0xb048ff, emissiveIntensity: 2.4, roughness: 0.5 });
     v.bloodGlow = new THREE.MeshStandardMaterial({ color: 0x200830, emissive: 0xc050ff, emissiveIntensity: 2.2 });
     v.crimson = new THREE.MeshStandardMaterial({ color: 0x3a1450, roughness: 0.85, side: THREE.DoubleSide });
+    // 反組譯後的賽博亡靈：裝甲染成暗紫、警示燈轉為青色、靈魂石轉為冥紫
+    v.cyberShell = std(0x6a5a88, { roughness: 0.35, metalness: 0.3, emissive: 0x1a0a30, emissiveIntensity: 0.5 });
+    v.cyberDark = std(0x16121e, { roughness: 0.45, metalness: 0.6, emissive: 0x0a0414, emissiveIntensity: 0.4 });
+    v.neon = new THREE.MeshStandardMaterial({ color: 0x042030, emissive: 0x38d8ff, emissiveIntensity: 2.6 });
+    v.soulStone = new THREE.MeshStandardMaterial({ color: 0x200830, emissive: 0xb060ff, emissiveIntensity: 2.4, roughness: 0.15 });
+    v.holoBody = new THREE.MeshStandardMaterial({ color: 0x1a0a30, emissive: 0xc8a0ff, emissiveIntensity: 1.1, roughness: 0.3, transparent: true, opacity: 0.78, depthWrite: false });
+    v.holoWing = new THREE.MeshBasicMaterial({ color: 0xa060ff, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   }
   if (faction === 'ancient' || faction === 'blood' || faction === 'living' || faction === 'pastSelena') {
     // 第七章：千年前的兩大死靈軍團
@@ -123,6 +142,14 @@ export function factionMaterials(faction) {
     const glow = new THREE.MeshStandardMaterial({ color: 0x202000, emissive: 0xd8ff40, emissiveIntensity: 2.4 });
     for (const k of Object.keys(v)) v[k] = ph;
     v.eye = glow; v.glow = glow; v.bloodGlow = glow; v.lava = glow; v.holyFire = glow; v.toxic = glow;
+  }
+  if (faction === 'holo' || faction === 'holoFriend') {
+    // 數位死靈術的資料複製體：半透明全息（敵方青白、友方冥紫）
+    const enemyH = faction === 'holo';
+    const hb = new THREE.MeshStandardMaterial({ color: enemyH ? 0x062028 : 0x140828, emissive: enemyH ? 0x60e8ff : 0xb070ff, emissiveIntensity: 1.0, roughness: 0.4, transparent: true, opacity: 0.55, depthWrite: false });
+    const hg = new THREE.MeshStandardMaterial({ color: 0x101010, emissive: enemyH ? 0xffffff : 0xe0c0ff, emissiveIntensity: 2.2 });
+    for (const k of Object.keys(v)) v[k] = hb;
+    v.neon = hg; v.soulStone = hg; v.eye = hg; v.glow = hg;
   }
   if (faction === 'silhouette') {
     const black = new THREE.MeshBasicMaterial({ color: 0x08060c });

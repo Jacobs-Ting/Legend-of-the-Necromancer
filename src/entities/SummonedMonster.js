@@ -8,6 +8,7 @@ const notSelf = (self) => (u) => u !== self && u.alive && !u.dying && !u.structu
 export class SummonedMonster extends Unit {
   init(type, data, opts = {}) {
     super.init(type, data, 'friendly', opts);
+    this.clone = false; this.expireT = undefined; this.renderFaction = null;
     this.skillUnlocked = !!opts.skillUnlocked;
     this.advanced = !!opts.advanced;
     this.atkDur = data.roleKey === 'ranged' ? 0.9 : data.roleKey === 'tank' ? 1.0 : 0.7;
