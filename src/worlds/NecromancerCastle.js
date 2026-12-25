@@ -155,7 +155,7 @@ export class NecromancerCastle {
     col.addCircle(0, 0, 1.3);
     this.altar = altar;
     // 西側：魔物收藏大廳（台座）
-    const types = Object.keys(this.game.data.monsters.monsters).filter((t) => !this.game.data.monsters.monsters[t].soulless && !this.game.data.monsters.monsters[t].uncapturable && !this.game.data.monsters.monsters[t].cyber);
+    const types = Object.keys(this.game.data.monsters.monsters).filter((t) => { const d = this.game.data.monsters.monsters[t]; return !d.soulless && !d.uncapturable && !d.cyber && !d.nuah && !d.human && !d.noCapture && !d.mirrorLegion; });
     this.pedestals = [];
     const pedMat = M.darkStone;
     types.forEach((t, i) => {
@@ -210,6 +210,98 @@ export class NecromancerCastle {
       col.addCircle(15 + i * 2.5, 16, 0.4);
     }
     if (!hasServer) s.add(this._label('軍團訓練場（未開放）', 17.5, 3, 16));
+    // 西南：高維井（第十四章通關後）——至高尊者留在城堡地底的井，井中是一處微型蟲洞
+    const hasWell = this.game.progression.hasWell();
+    if (hasWell) {
+      const w = new THREE.Group();
+      const ring = new THREE.Mesh(merge([T(G.cyl(2.3, 2.5, 0.9, 6, false), [0, 0.45, 0]), T(G.cyl(2.6, 2.6, 0.15, 6, false), [0, 0.95, 0])]), M.darkStone);
+      w.add(ring);
+      const pearl = new THREE.MeshStandardMaterial({ color: 0xd8dae6, roughness: 0.25, metalness: 0.4 });
+      w.add(new THREE.Mesh(merge([0, 1, 2, 3, 4, 5].map((i) => { const a = (i / 6) * Math.PI * 2 + Math.PI / 6; return T(G.box(0.3, 2.6, 0.3), [Math.cos(a) * 2.45, 1.3, Math.sin(a) * 2.45]); })), pearl));
+      const tc = document.createElement('canvas'); tc.width = tc.height = 256;
+      const tg = tc.getContext('2d');
+      const grd = tg.createRadialGradient(128, 128, 4, 128, 128, 128);
+      grd.addColorStop(0, '#fff6d8'); grd.addColorStop(0.25, '#ffcc70'); grd.addColorStop(0.6, '#6a2880'); grd.addColorStop(1, '#05030a');
+      tg.fillStyle = grd; tg.fillRect(0, 0, 256, 256);
+      tg.strokeStyle = 'rgba(255,230,170,0.55)'; tg.lineWidth = 3;
+      for (let k = 0; k < 5; k++) { tg.beginPath(); for (let a = 0; a < 7; a += 0.05) { const rr = 10 + a * 16; const x = 128 + Math.cos(a + k * 1.25) * rr, y = 128 + Math.sin(a + k * 1.25) * rr; a === 0 ? tg.moveTo(x, y) : tg.lineTo(x, y); } tg.stroke(); }
+      const tex = new THREE.CanvasTexture(tc); tex.colorSpace = THREE.SRGBColorSpace;
+      const swirl = new THREE.Mesh(new THREE.CircleGeometry(2.15, 40), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+      swirl.rotation.x = -Math.PI / 2; swirl.position.y = 0.92; w.add(swirl);
+      const rings = new THREE.Group();
+      const rm = new THREE.MeshBasicMaterial({ color: 0xffdc90, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthWrite: false });
+      for (const [rr, y] of [[1.6, 2.6], [2.0, 3.3], [1.2, 4.0]]) { const t = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.03, 4, 48), rm); t.position.y = y; t.rotation.x = Math.PI / 2; rings.add(t); }
+      w.add(rings);
+      const wl = new THREE.PointLight(0xffd080, 14, 14, 1.6); wl.position.y = 2.5; w.add(wl);
+      w.position.set(-9, 0, 12);
+      s.add(w);
+      col.addCircle(-9, 12, 2.6);
+      s.add(this._label('高維井', -9, 5.2, 12));
+      this.well = { group: w, swirl, rings, light: wl };
+    }
+    // 東南：異次元培養皿（第十五章通關後）——努阿人封存混沌樣本的容器
+    const hasDish = this.game.progression.hasDish();
+    if (hasDish) {
+      const d = new THREE.Group();
+      const pearl = new THREE.MeshStandardMaterial({ color: 0xb8bac8, roughness: 0.25, metalness: 0.45 });
+      d.add(new THREE.Mesh(merge([T(G.cyl(1.8, 2.1, 0.6, 6), [0, 0.3, 0]), T(G.cyl(1.9, 1.9, 0.12, 6), [0, 3.5, 0]), T(G.cone(0.7, 0.9, 6), [0, 4.0, 0])]), pearl));
+      const glass = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 2.9, 24, 1, true), new THREE.MeshStandardMaterial({ color: 0x40ffd0, transparent: true, opacity: 0.18, roughness: 0.05, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false }));
+      glass.position.y = 2.05; d.add(glass);
+      const fluid = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 2.2, 24), new THREE.MeshStandardMaterial({ color: 0x043028, emissive: 0x20c8a0, emissiveIntensity: 0.6, transparent: true, opacity: 0.55 }));
+      fluid.position.y = 1.75; d.add(fluid);
+      // 浸泡其中、灰暗沉睡的異形輪廓
+      const blob = new THREE.Mesh(merge([T(G.sphere(0.5, 10, 8), [0, 1.9, 0], [0, 0, 0], [1, 1.4, 0.8]), T(G.cone(0.12, 0.8, 5), [0.4, 2.3, 0], [0, 0, -0.9]), T(G.cone(0.12, 0.8, 5), [-0.4, 2.3, 0], [0, 0, 0.9]), T(G.cone(0.1, 0.9, 5), [0, 1.2, 0.2], [2.6, 0, 0])]), new THREE.MeshStandardMaterial({ color: 0x2a3a36, roughness: 0.8 }));
+      d.add(blob);
+      // 第十六章後：甦醒——牠們睜開了眼睛
+      const awake = !!this.game.progression.profile.highNecro;
+      let eyes = null;
+      if (awake) {
+        blob.material.color.set(0x1a4a40); blob.material.emissive = new THREE.Color(0x0a3a30); blob.material.emissiveIntensity = 0.8;
+        eyes = new THREE.Mesh(merge([[-0.16, 2.15], [0.16, 2.15], [0, 2.4], [-0.1, 1.85], [0.12, 1.8]].map(([x, y]) => T(G.sphere(0.06, 6, 4), [x, y, 0.42]))), new THREE.MeshBasicMaterial({ color: 0x80ffe0 }));
+        blob.add(eyes);
+        fluid.material.emissiveIntensity = 1.2;
+      }
+      const dl = new THREE.PointLight(0x30ffc8, awake ? 10 : 6, 10, 1.6); dl.position.y = 2.2; d.add(dl);
+      d.position.set(9, 0, 9);
+      s.add(d);
+      col.addCircle(9, 9, 2.1);
+      s.add(this._label(awake ? '異次元培養皿・混沌軍團' : '異次元培養皿', 9, 5.2, 9));
+      this.dishObj = { blob, fluid, light: dl, eyes, awake };
+    }
+    // 東側：鏡廳的白骨之鏡（第二十二章後蒙著黑布出現；第二十三章後掀開）
+    const prog5 = this.game.progression;
+    const hasHall = prog5.hasHall();
+    if (hasHall || prog5.profile.stages.ch22?.cleared) {
+      const mg = new THREE.Group();
+      const bone = factionMaterials('friendly').bone;
+      const fr = [T(G.box(0.5, 7.2, 0.5), [0, 3.6, -1.9]), T(G.box(0.5, 7.2, 0.5), [0, 3.6, 1.9]), T(G.box(0.6, 0.5, 4.4), [0, 0.25, 0])];
+      for (let i = 0; i <= 8; i++) { const a = (i / 8) * Math.PI; fr.push(T(G.box(0.5, 0.7, 0.5), [0, 7.2 + Math.sin(a) * 1.7, Math.cos(a) * 1.9], [a - Math.PI / 2, 0, 0])); }
+      fr.push(T(skullGeo(2.2), [0.1, 9.2, 0], [0, -Math.PI / 2, 0]));
+      for (let i = 0; i < 6; i++) fr.push(T(boneSeg(0.9, 0.06), [0.1, 1 + i * 1.1, (i % 2 ? 1 : -1) * 2.2], [0, 0, 0.4]));
+      mg.add(new THREE.Mesh(merge(fr), bone));
+      const glassMat = hasHall
+        ? new THREE.MeshStandardMaterial({ color: 0x9aa4b8, metalness: 1, roughness: 0.04, emissive: 0x2a3a58, emissiveIntensity: 0.8 })
+        : new THREE.MeshStandardMaterial({ color: 0x0c0a10, roughness: 1 });
+      const pane = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 7), glassMat);
+      pane.rotation.y = -Math.PI / 2; pane.position.set(-0.05, 3.7, 0); mg.add(pane);
+      const top = new THREE.Mesh(new THREE.CircleGeometry(1.8, 20, 0, Math.PI), glassMat);
+      top.rotation.y = -Math.PI / 2; top.position.set(-0.05, 7.2, 0); mg.add(top);
+      let glow = null, shards = null;
+      if (hasHall) {
+        glow = new THREE.PointLight(0xdcecff, 9, 14, 1.6); glow.position.set(-2, 4, 0); mg.add(glow);
+        shards = new THREE.Mesh(merge(Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2; return T(G.tetra(0.16), [-1.2, 4 + Math.sin(a) * 2.6, Math.cos(a) * 2.6], [i, a, i]); })), new THREE.MeshStandardMaterial({ color: 0x202a38, emissive: 0xdcecff, emissiveIntensity: 2.2 }));
+        mg.add(shards);
+      } else {
+        // 蒙著黑布：垂下的布褶
+        const cloth = new THREE.Mesh(merge([0, 1, 2, 3, 4].map((i) => T(G.box(0.1, 6.6, 0.75), [-0.25 - (i % 2) * 0.08, 3.6, -1.5 + i * 0.75]))), new THREE.MeshStandardMaterial({ color: 0x120c18, roughness: 1 }));
+        mg.add(cloth);
+      }
+      mg.position.set(25, 0, 3);
+      s.add(mg);
+      col.addBox(25, 3, 0.8, 2.4);
+      s.add(this._label(hasHall ? '鏡廳・鏡像軍團' : '蒙著黑布的鏡子', 23, 10.4, 3));
+      this.mirrorObj = { glow, shards, pane };
+    }
     // 南側：深淵傳送門
     const portal = GB.portal();
     portal.position.set(0, 0, 27);
@@ -284,6 +376,10 @@ export class NecromancerCastle {
       hasServer ? { id: 'server', x: 17, z: 14.5, r: 4.4, label: '亡靈伺服器・工程師諾亞：匯入晶片・編組賽博亡靈' } : { id: 'training', x: 17.5, z: 14, r: 4, label: '軍團訓練場（尚未實作）' },
       { id: 'portal', x: 0, z: 24, r: 4.5, label: '深淵傳送門：選擇關卡' },
     ];
+    if (hasDish) this.interactables.push({ id: 'dish', x: 9, z: 9, r: 3.6, label: this.game.progression.profile.highNecro ? '異次元培養皿：混沌亡靈・編組混沌軍團' : '異次元培養皿：封存的混沌生物' });
+    if (this.game.progression.hasHall()) this.interactables.push({ id: 'mirrorHall', x: 22, z: 3, r: 3.6, label: '鏡廳・白骨之鏡：鏡像亡靈・編組鏡像軍團' });
+    else if (this.mirrorObj) this.interactables.push({ id: 'veiled', x: 22, z: 3, r: 3.4, label: '蒙著黑布的鏡子' });
+    if (hasWell) this.interactables.push({ id: 'well', x: -9, z: 12, r: 4.2, label: '高維井：努阿亡靈・編組努阿軍團' });
   }
   _label(text, x, y, z) {
     const c = document.createElement('canvas');
@@ -352,7 +448,7 @@ export class NecromancerCastle {
         <div class="portrait"><img class="portrait-img" src="${this.game.portraitURL || ''}"/><div class="lv">Lv.<b>${prog.profile.level}</b></div></div>
         <div class="bars"><div class="name">瑟蕾娜 <span class="title-txt">${prog.title()}</span></div>
         <div class="castle-info">亡靈城堡・骨晶 <b>${prog.profile.boneCrystals}</b>・天賦點 <b>${prog.profile.talentPoints}</b></div>
-        <div class="castle-info">已收伏 <b>${Object.keys(prog.profile.collection).length}</b> 種・${prog.hasServer() && prog.profile.legion === 'cyber' && prog.profile.cyberArmy.length ? `出戰：<b class="cy">賽博軍團</b> <b>${prog.cyberLoad()}</b>／${prog.serverSlots()}` : `出戰軍團 <b>${prog.profile.army.length}</b>／${prog.armyCap().summonCap}`}</div>
+        <div class="castle-info">已收伏 <b>${Object.keys(prog.profile.collection).length}</b> 種・${prog.hasHall() && prog.profile.legion === 'mirror' && prog.profile.mirrorArmy.length ? `出戰：<b class="mi">鏡像軍團</b> <b>${prog.mirrorLoad()}</b>／${prog.hallSlots()}` : prog.profile.highNecro && prog.profile.legion === 'chaos' && prog.profile.chaosArmy.length ? `出戰：<b class="ch">混沌軍團</b> <b>${prog.chaosLoad()}</b>／${prog.dishSlots()}` : prog.hasWell() && prog.profile.legion === 'nuah' && prog.profile.nuahArmy.length ? `出戰：<b class="nu">努阿軍團</b> <b>${prog.nuahLoad()}</b>／${prog.wellSlots()}` : prog.hasServer() && prog.profile.legion === 'cyber' && prog.profile.cyberArmy.length ? `出戰：<b class="cy">賽博軍團</b> <b>${prog.cyberLoad()}</b>／${prog.serverSlots()}` : `出戰軍團 <b>${prog.profile.army.length}</b>／${prog.armyCap().summonCap}`}</div>
         ${prog.pendingChips() ? `<div class="castle-info cy">待匯入晶片 <b>${prog.pendingChips()}</b>${prog.hasServer() ? '：交給伺服器旁的工程師' : ''}</div>` : ''}</div>
       </div>
       <div class="castle-help gothic-frame">WASD 移動・F 互動・Tab 圖鑑／軍團／天賦・點擊台座上的魔物查看・Esc 選單</div>
@@ -373,6 +469,10 @@ export class NecromancerCastle {
     else if (n.id === 'portal') m.portal();
     else if (n.id === 'training') m.training();
     else if (n.id === 'server') m.server();
+    else if (n.id === 'well') m.well();
+    else if (n.id === 'dish') m.dish();
+    else if (n.id === 'mirrorHall') m.mirrorHall();
+    else if (n.id === 'veiled') this.game.hud.say('瑟蕾娜', '……這面鏡子，我已經一千年沒有掀開過了。', 3.5);
   }
   onStatsChanged() {
     const p = this.ctx.player;
@@ -459,6 +559,22 @@ export class NecromancerCastle {
       h.visible = Math.sin(ctx.time * 31) > -0.92;
       this.server.userData.light.intensity = 12 + Math.sin(ctx.time * 3) * 2;
       if (Math.random() < dt * 5) ctx.particles.emit({ x: 19 + (Math.random() - 0.5) * 0.6, y: 1.2, z: 14 + (Math.random() - 0.5) * 0.6, count: 1, speed: 0.2, up: 1.4, color: Math.random() < 0.5 ? 0x38d8ff : 0xb060ff, size: 0.18, life: 1 });
+    }
+    if (this.mirrorObj && this.mirrorObj.shards) { const o = this.mirrorObj; o.shards.rotation.x += dt * 0.4; o.glow.intensity = 9 + Math.sin(ctx.time * 1.6) * 2; }
+    if (this.dishObj) {
+      const o = this.dishObj;
+      o.blob.rotation.y += dt * 0.15;
+      o.blob.position.y = Math.sin(ctx.time * 0.6) * 0.08;
+      o.light.intensity = (o.awake ? 9 : 5) + Math.sin(ctx.time * 1.4) * 1.5;
+      if (o.eyes) o.eyes.visible = (ctx.time % 5) > 0.15; // 偶爾眨眼
+      if (Math.random() < dt * 4) ctx.particles.emit({ x: 9 + (Math.random() - 0.5) * 2, y: 0.8, z: 9 + (Math.random() - 0.5) * 2, count: 1, speed: 0, up: 1.2, color: 0x30ffc8, size: 0.15, life: 1.5 });
+    }
+    if (this.well) {
+      const w = this.well;
+      w.swirl.rotation.z -= dt * 0.9;
+      w.rings.children.forEach((t, i) => { t.rotation.z += dt * (0.6 + i * 0.4) * (i % 2 ? -1 : 1); t.rotation.x = Math.PI / 2 + Math.sin(ctx.time * 0.7 + i) * 0.25; });
+      w.light.intensity = 13 + Math.sin(ctx.time * 2.2) * 3;
+      if (Math.random() < dt * 6) { const a = Math.random() * Math.PI * 2; ctx.particles.emit({ x: -9 + Math.cos(a) * 1.8, y: 1, z: 12 + Math.sin(a) * 1.8, count: 1, speed: 0.1, up: 1.6, color: Math.random() < 0.75 ? 0xffdc90 : 0xff70d0, size: 0.2, life: 1.6 }); }
     }
     if (this.engineer) animateGroup(this.engineer, { anim: 'idle', t: ctx.time, at: 0, time: ctx.time, phase: 0, speed: 0, seed: 1 });
     if (Math.random() < dt * 8) ctx.particles.emit({ x: 0, y: 3, z: 27, count: 1, radius: 2.4, speed: 0.5, up: 0.4, color: 0x9a40ff, size: 0.5, life: 1 });

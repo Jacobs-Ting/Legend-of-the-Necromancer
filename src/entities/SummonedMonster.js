@@ -8,7 +8,9 @@ const notSelf = (self) => (u) => u !== self && u.alive && !u.dying && !u.structu
 export class SummonedMonster extends Unit {
   init(type, data, opts = {}) {
     super.init(type, data, 'friendly', opts);
-    this.clone = false; this.expireT = undefined; this.renderFaction = null;
+    this.clone = false; this.shardGroup = null; this.expireT = undefined; this.renderFaction = null;
+    this.erosion = 0; this.frenzy = 0; this.frenzyT = 0; this.rampageT = 0; this.guardUntil = 0;
+    this.ally = false; this.dismissed = false; this.aegisCd = undefined; this.aegisT = 0; this._armor0 = undefined; this.armor = undefined;
     this.skillUnlocked = !!opts.skillUnlocked;
     this.advanced = !!opts.advanced;
     this.atkDur = data.roleKey === 'ranged' ? 0.9 : data.roleKey === 'tank' ? 1.0 : 0.7;
@@ -65,7 +67,7 @@ export class SummonedMonster extends Unit {
         }
       }
       if (this.stateT >= this.atkDur / atkSpeed) {
-        this.attackCd = this.data.attackCooldown * (this.buffT > 0 ? 0.6 : 1);
+        this.attackCd = this.data.attackCooldown * (this.buffT > 0 ? 0.6 : 1) / (1 + (this.frenzyAspd || 0));
         this.setState('MoveToTarget');
       }
     } else if (this.state === 'CastSkill') {

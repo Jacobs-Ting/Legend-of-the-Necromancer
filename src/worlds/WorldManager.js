@@ -11,6 +11,17 @@ import { buildBunker } from './Bunker.js';
 import { buildDataCenter } from './DataCenter.js';
 import { buildArkSurface } from './ArkSurface.js';
 import { buildEternityTower } from './EternityTower.js';
+import { buildCastleGates } from './CastleGates.js';
+import { buildNuahShip } from './NuahShip.js';
+import { buildNuahHull } from './NuahHull.js';
+import { buildPreceptSanctum } from './PreceptSanctum.js';
+import { buildSupremeRealm } from './SupremeRealm.js';
+import { buildRiftCity } from './RiftCity.js';
+import { buildMirrorCity } from './MirrorCity.js';
+import { buildFrontFortress } from './FrontFortress.js';
+import { buildChaosRim } from './ChaosRim.js';
+import { buildEmperorFortress } from './EmperorFortress.js';
+import { buildThroneHall } from './ThroneHall.js';
 
 const builders = {
   graveyard: buildGraveyard,
@@ -25,6 +36,17 @@ const builders = {
   dataCenter: buildDataCenter,
   arkSurface: buildArkSurface,
   eternityTower: buildEternityTower,
+  castleGates: buildCastleGates,
+  nuahShip: buildNuahShip,
+  nuahHull: buildNuahHull,
+  preceptSanctum: buildPreceptSanctum,
+  supremeRealm: buildSupremeRealm,
+  riftCity: buildRiftCity,
+  mirrorCity: buildMirrorCity,
+  frontFortress: buildFrontFortress,
+  chaosRim: buildChaosRim,
+  emperorFortress: buildEmperorFortress,
+  throneHall: buildThroneHall,
 };
 
 export const WorldManager = {

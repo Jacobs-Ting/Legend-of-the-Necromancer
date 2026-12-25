@@ -517,3 +517,61 @@ kbd { display: inline-block; min-width: 1.6em; padding: 0 .35em; border: 1px sol
 .def-panel .dt .dt-bar { height: 5px; background: rgba(0,0,0,.6); border: 1px solid rgba(128,255,176,.4); }
 .def-panel .dt .dt-bar i { display: block; height: 100%; background: #60f0a0; }
 .def-panel .dt.low .dt-bar i { background: #ffb040; } .def-panel .dt.off { color: #ff7070; } .def-panel .dt small { color: #ff9080; }
+/* 第十三章：劇情敗北（被俘） */
+.results.captured .res-title { color: #ffd0a0; text-shadow: 0 0 18px #c06020; }
+.res-cap { color: #ff9a80; }
+.res-note.capnote { color: #ffdc90; margin: -4px 0 10px; }
+/* 第三部：努阿軍團與高維井 */
+.nu { color: #ffdc90; }
+.st-legion.nu { color: #ffdc90; border-color: rgba(255,220,144,0.5); }
+.legion-bar .lg.nuah.on { border-color: #ffdc90; box-shadow: 0 0 14px rgba(255,220,144,0.45); color: #ffe8b8; }
+.ae-stat.nu b { color: #ffdc90; }
+.sv-eng.nu .sv-av { color: #ffdc90; border-color: #ffdc90; text-shadow: 0 0 10px #ffb040; }
+.slot.nuah { border-color: rgba(255,220,144,0.6); background: rgba(80,60,20,0.35); }
+.nu-in { color: #ffdc90; }
+.well-panel .sv-eng { border-left-color: #ffdc90; background: linear-gradient(90deg, rgba(70,50,15,.45), rgba(0,0,0,0)); }
+.well-panel .sv-av { color: #ffdc90; border-color: #ffdc90; box-shadow: 0 0 12px rgba(255,220,144,.45); background: #1a1406; }
+.well-panel .sv-name { color: #ffe0a0; }
+.well-panel .slot.nuah.wide { flex-basis: calc(2 * var(--slotw, 92px)); min-width: 180px; }
+.army-editor.banned.nuah .ae-ban { border-color: rgba(255,220,144,.5); color: #ffe0a0; background: rgba(40,30,8,.45); }
+.mon-sep.nu { color: #ffdc90; }
+.castle-info.nu, .castle-info b.nu, .hud-bl .nu { color: #ffe0a0; }
+/* 第十五章：異次元培養皿 */
+.dish-panel .sv-eng { border-left-color: #30ffc8; background: linear-gradient(90deg, rgba(10,60,50,.45), rgba(0,0,0,0)); }
+.dish-panel .sv-av { color: #30ffc8; border-color: #30ffc8; box-shadow: 0 0 12px rgba(48,255,200,.4); background: #04140f; }
+.dish-panel .sv-name { color: #8affe0; }
+.ae-stat.ch b { color: #30ffc8; }
+.dish-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 6px 0 10px; }
+.dish-cell { border: 1px solid rgba(48,255,200,.35); background: rgba(8,30,26,.5); padding: 8px 10px; border-radius: 4px; }
+.dish-cell .dn { font-weight: 600; color: #a8ffe8; }
+.dish-cell .dr { font-size: 12px; opacity: .75; }
+.dish-cell .dc { font-size: 12px; color: #30ffc8; margin-top: 4px; }
+.dish-cell.gray { filter: grayscale(1); opacity: .55; }
+/* 第十六章：混沌軍團 */
+.ch { color: #30ffc8; }
+.st-legion.ch { color: #30ffc8; border-color: rgba(48,255,200,.5); }
+.legion-bar .lg.chaos.on { border-color: #30ffc8; box-shadow: 0 0 14px rgba(48,255,200,.45); color: #b8fff0; }
+.slot.chaos { border-color: rgba(48,255,200,.6); background: rgba(8,50,42,.35); }
+.army-editor.banned.chaos .ae-ban { border-color: rgba(48,255,200,.5); color: #b8fff0; background: rgba(6,30,26,.45); }
+.army-row .ero { display: inline-block; width: 38px; height: 4px; background: #102a24; margin-left: 6px; vertical-align: middle; }
+.army-row .ero i { display: block; height: 100%; background: linear-gradient(90deg, #30ffc8, #ff4060); }
+.army-row.betray .an { color: #ff6080; }
+.gc-warn { margin-top: 6px; color: #ffc83a; font-size: 12px; }
+.dmg.bark { font-size: 14px; font-weight: 600; color: #b8fff0; text-shadow: 0 0 3px #000, 0 0 8px #0a6a50; background: rgba(4,16,14,.55); padding: 2px 8px; border-radius: 3px; }
+.crack-fx { position: absolute; inset: -20%; pointer-events: none; opacity: 0; z-index: 5; }
+.crack-fx svg { width: 100%; height: 100%; }
+.crack-fx path { fill: none; stroke: rgba(220,235,255,.85); stroke-width: 2; filter: drop-shadow(0 0 1px #ff4060); vector-effect: non-scaling-stroke; }
+.crack-fx.on { animation: crackfx 1.1s ease-out; }
+@keyframes crackfx { 0% { opacity: 0; } 8% { opacity: 1; } 60% { opacity: .6; } 100% { opacity: 0; } }
+/* 第五部：鏡廳與鏡像軍團（冷白魂火） */
+.mi { color: #dcecff; }
+.hall-panel .sv-eng { border-left-color: #dcecff; background: linear-gradient(90deg, rgba(60,70,90,.45), rgba(0,0,0,0)); }
+.hall-panel .sv-av { color: #f0f6ff; border-color: #dcecff; box-shadow: 0 0 12px rgba(220,236,255,.45); background: #0c1018; }
+.hall-panel .sv-name { color: #f0f6ff; }
+.ae-stat.mi b { color: #dcecff; }
+.st-legion.mi { color: #dcecff; border-color: rgba(220,236,255,.5); }
+.legion-bar .lg.mirror.on { border-color: #dcecff; box-shadow: 0 0 14px rgba(220,236,255,.45); color: #f4f8ff; }
+.slot.mirror { border-color: rgba(220,236,255,.6); background: rgba(40,46,60,.35); }
+.army-editor.banned.mirror .ae-ban { border-color: rgba(220,236,255,.5); color: #f0f6ff; background: rgba(20,24,34,.45); }
+.mon-sep.mi { color: #dcecff; }
+.army-row.shard .an { color: #b8c8e0; font-style: italic; }

@@ -60,6 +60,8 @@ export class Unit {
     // 寶石流派／永夜模式狀態
     this.hexBleedT = 0; this.hexSlowT = 0; this.hexStacks = 0; this.hexTick = 0;
     this.affixes = null; this.affixRaged = false; this.resonant = false;
+    this.invuln = false; this.hpFloor = 0; this.hpMin = 0; this.maxHitFrac = 0; this.hateAura = null; this.y = this.y || 0;
+    this.frenzy = 0; this.frenzyT = 0; this.frenzyAspd = 0; this.berserkT = 0; this.boneArmorT = 0; this.boneArmorK = 1; this.erosion = 0;
     this.tauntBy = null;
     this.buffT = 0;
     this.isBoss = !!opts.boss;

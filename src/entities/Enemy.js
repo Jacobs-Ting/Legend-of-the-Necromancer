@@ -16,7 +16,10 @@ export class Enemy extends Unit {
     this.wx = this.pos.x; this.wz = this.pos.z;
     this.atkDur = data.roleKey === 'ranged' ? 1.0 : 0.85;
     this.ranged = data.roleKey === 'ranged';
-    this.phantom = false; this.renderFaction = null; this.whispered = false; this.invuln = false; this.mirror = false; this.expireT = undefined; this.armor = undefined; // 物件池重用時重置
+    this.escapeTo = opts.escapeTo || null; // 第十五章：搬運者——扛著物資逃向混沌裂隙
+    this.betrayedFrom = null;
+    this.isCarrier = false; this._resolved = false; this.dominatedFrom = false; this.isCarrierEscaped = false;
+    this.phantom = false; this.renderFaction = null; this.whispered = false; this.invuln = false; this.mirror = false; this.shard = false; this.expireT = undefined; this.armor = undefined; // 物件池重用時重置
     if (data.immobile) this.superArmor = true; // 固定型（深淵觸手）：不會被擊退或硬直
     this.setState('spawn');
     this.setAnim('spawn');
@@ -70,12 +73,23 @@ export class Enemy extends Unit {
       this.deathT += dt;
       this.move.set(0, 0, 0);
       this.physics(dt, ctx.collision);
-      if (this.deathT > 0.55) ctx.battle.finishDeath(this);
+      if (this.deathT > (this.data.human ? 2.4 : 0.55)) ctx.battle.finishDeath(this);
       return;
     }
     this.move.set(0, 0, 0);
     const rooted = this.rootT > 0;
     let spd = this.speed * (this.slowT > 0 ? 0.5 : 1);
+    // 搬運者：不戰鬥，只管把物資扛進裂隙
+    if (this.escapeTo && this.state !== 'spawn' && this.state !== 'hit') {
+      const dx = this.escapeTo.x - this.pos.x, dz = this.escapeTo.z - this.pos.z, d = Math.hypot(dx, dz) || 0.01;
+      if (d < 1.6) { ctx.battle.enemyEscaped(this); return; }
+      if (!rooted) { this.move.set((dx / d) * spd, 0, (dz / d) * spd); this.faceTo(this.escapeTo.x, this.escapeTo.z, dt, 6); }
+      this.setAnim(rooted ? 'idle' : 'walk');
+      this.curSpeed = Math.hypot(this.move.x, this.move.z);
+      this.phase += dt * this.curSpeed;
+      this.physics(dt, ctx.collision);
+      return;
+    }
 
     switch (this.state) {
       case 'spawn':
